@@ -892,7 +892,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
 
       {/* Global Footer Disclaimer */}
       <div className="mt-8 pb-6 text-center px-4">
-        <p className="text-[12px] text-[#bbb] dark:text-[#555] leading-relaxed">
+        <p className="text-[12px] text-[#bbb]  leading-relaxed">
           本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
         </p>
       </div>

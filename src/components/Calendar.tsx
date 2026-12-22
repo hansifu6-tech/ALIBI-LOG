@@ -45,7 +45,7 @@ const HabitSquare = memo(({ record, dateStr, onUpdate }: HabitSquareProps) => {
       className={`w-5 h-5 md:aspect-square md:w-full md:h-auto rounded-sm md:rounded-md transition-all duration-200 shrink-0 flex items-center justify-center text-[11px] md:text-sm font-bold select-none active:scale-90 hover:scale-110
         ${isCompleted
           ? 'border-[1.5px] border-transparent'
-          : 'bg-[var(--habit-unchecked-bg)] border-[1.5px] border-dashed border-gray-300 text-[var(--habit-unchecked-text)] dark:hover:bg-gray-200'}
+          : 'bg-[var(--habit-unchecked-bg)] border-[1.5px] border-dashed border-gray-300 text-[var(--habit-unchecked-text)] '}
       `}
       style={isCompleted ? { 
         backgroundColor: record.color?.bg, 
@@ -76,7 +76,7 @@ const MobileHabitSquare = memo(({ record, dateStr, onUpdate }: HabitSquareProps)
       className={`w-[38px] h-[38px] rounded-lg flex items-center justify-center text-xs font-bold transition-all
         ${isCompleted
           ? 'border border-transparent'
-          : 'bg-[var(--habit-unchecked-bg)] text-[var(--habit-unchecked-text)] border border-dashed border-gray-200 dark:hover:bg-gray-200'}`}
+          : 'bg-[var(--habit-unchecked-bg)] text-[var(--habit-unchecked-text)] border border-dashed border-gray-200 '}`}
       style={isCompleted ? { 
         backgroundColor: record.color?.bg, 
         color: record.color?.text,
@@ -151,7 +151,7 @@ const DesktopDayCell = memo(({
           : 'border border-[var(--cell-border)]'}
         ${isCompletedAll && showRainbowBorder ? 'rainbow-card-complete' : ''}
         ${progress === 0 || !isHabitMode ? 'bg-[var(--cell-bg)] hover:bg-white/10' : 'bg-[var(--cell-bg)]'}
-        hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 dark:ring-offset-gray-950`}
+        hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 `}
     >
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
         <span className={`text-[11px] md:text-lg font-bold md:font-bold leading-none`}
@@ -172,7 +172,7 @@ const DesktopDayCell = memo(({
       </div>
 
       {dailyRecords.length > 0 && dayEvents.length > 0 && (
-        <div className="w-[85%] mx-auto border-t border-gray-100 dark:border-gray-800/80 my-2" />
+        <div className="w-[85%] mx-auto border-t border-gray-100  my-2" />
       )}
 
       <div className="event-container flex flex-col gap-2 p-0.5 md:p-1">
@@ -582,7 +582,7 @@ function CalendarInner({
 
   if (!weeks || weeks.length === 0) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-gray-950 font-sans">
+      <div className="flex items-center justify-center h-screen bg-gray-50  font-sans">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
         </div>
@@ -716,10 +716,10 @@ function CalendarInner({
     <div className="relative w-full min-h-screen flex flex-col bg-[var(--bg-color)] text-[var(--text-color)] font-sans transition-colors duration-300">
       
 
-      <div className="fixed md:relative top-[56px] md:top-0 left-0 right-0 z-40 shrink-0 flex items-center justify-center gap-3 sm:gap-6 bg-[var(--bg-color)] md:bg-[var(--bg-color)]/80 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-800/20 px-4 sm:px-6 pt-1 pb-3 shadow-sm min-h-[60px] transition-colors duration-300">
+      <div className="fixed md:relative top-[56px] md:top-0 left-0 right-0 z-40 shrink-0 flex items-center justify-center gap-3 sm:gap-6 bg-[var(--bg-color)] md:bg-[var(--bg-color)]/80 backdrop-blur-xl border-b border-gray-200/50  px-4 sm:px-6 pt-1 pb-3 shadow-sm min-h-[60px] transition-colors duration-300">
         <button 
           onClick={prevMonth}
-          className="p-1 sm:p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300"
+          className="p-1 sm:p-2 rounded-full hover:bg-gray-100  transition-colors text-gray-600 "
         >
           <ChevronLeft size={20} className="sm:w-6 sm:h-6" />
         </button>
@@ -728,26 +728,26 @@ function CalendarInner({
           <select
             value={currentMonth.getFullYear()}
             onChange={(e) => setCurrentMonth(new Date(parseInt(e.target.value), currentMonth.getMonth(), 1))}
-            className="appearance-none bg-transparent hover:bg-gray-100 dark:hover:bg-white px-1 py-0.5 rounded text-lg sm:text-2xl font-bold tracking-wider text-gray-800 dark:text-white force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
+            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-lg sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
           >
             {Array.from({ length: 21 }, (_, i) => new Date().getFullYear() - 10 + i).map(year => (
-              <option key={year} value={year} className="bg-white text-gray-800 dark:bg-gray-900 dark:text-white">{year}年</option>
+              <option key={year} value={year} className="bg-white text-gray-800">{year}年</option>
             ))}
           </select>
           <select
             value={currentMonth.getMonth()}
             onChange={(e) => setCurrentMonth(new Date(currentMonth.getFullYear(), parseInt(e.target.value), 1))}
-            className="appearance-none bg-transparent hover:bg-gray-100 dark:hover:bg-white px-1 py-0.5 rounded text-lg sm:text-2xl font-bold tracking-wider text-gray-800 dark:text-white force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
+            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-lg sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
           >
             {Array.from({ length: 12 }, (_, i) => i).map(month => (
-              <option key={month} value={month} className="bg-white text-gray-800 dark:bg-gray-900 dark:text-white">{month + 1}月</option>
+              <option key={month} value={month} className="bg-white text-gray-800">{month + 1}月</option>
             ))}
           </select>
         </div>
 
         <button 
           onClick={nextMonth}
-          className="p-1 sm:p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300"
+          className="p-1 sm:p-2 rounded-full hover:bg-gray-100  transition-colors text-gray-600 "
         >
           <ChevronRight size={20} className="sm:w-6 sm:h-6" />
         </button>
@@ -1258,9 +1258,9 @@ function CalendarInner({
       {/* Loading Modal */}
       {isPosterLoading && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md transition-opacity duration-300">
-          <div className="bg-white dark:bg-gray-900 px-10 py-8 rounded-3xl shadow-2xl flex flex-col items-center gap-4 transition-all">
+          <div className="bg-white  px-10 py-8 rounded-3xl shadow-2xl flex flex-col items-center gap-4 transition-all">
             <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-lg font-bold text-gray-800 dark:text-gray-100">正在生成预览，请稍候...</p>
+            <p className="text-lg font-bold text-gray-800">正在生成预览，请稍候...</p>
             <button 
               onClick={() => setIsPosterLoading(false)}
               className="mt-2 text-sm text-gray-500 hover:text-blue-500 transition-colors font-medium underline underline-offset-4"

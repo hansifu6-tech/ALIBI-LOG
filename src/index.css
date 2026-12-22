@@ -5,7 +5,7 @@
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color-scheme: light dark;
+  color-scheme: light;
   --bg-color: #FDFCF9;
   --text-color: #0f172a;
   --nav-bg: #FFFFFF;
@@ -25,64 +25,6 @@
   color: var(--text-color);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-color: #1A1A1A;
-    --text-color: #f9fafb;
-    --nav-bg: #262626;
-    --cell-bg: rgba(255, 255, 255, 0.08);
-    --cell-text: #FFFFFF;
-    --cell-border: rgba(255, 255, 255, 0.1);
-    --cell-glow: 0 0 10px rgba(255, 255, 255, 0.15);
-    --header-text: #FFFFFF;
-    --today-date-text: #A5B4FC;
-    --today-weekday-text: #A5B4FC;
-    --grid-weekday-text: #A5B4FC;
-    --today-highlight: 0 0 15px rgba(255, 255, 255, 0.15);
-    --today-border: #FFFFFF;
-    --today-border-width: 2.5px;
-    --habit-unchecked-bg: #F0F0F0;
-    --habit-unchecked-border: rgba(255, 255, 255, 0.2);
-    --habit-unchecked-text: #888888;
-    --weekday-text: #FFFFFF;
-    background-color: var(--bg-color);
-    color: var(--text-color);
-  }
-}
-
-.dark {
-  --bg-color: #1A1A1A;
-  --text-color: #f9fafb;
-  --nav-bg: #262626;
-  --cell-bg: rgba(255, 255, 255, 0.08);
-  --cell-text: #FFFFFF;
-  --cell-border: rgba(255, 255, 255, 0.1);
-  --cell-glow: 0 0 10px rgba(255, 255, 255, 0.15);
-  --header-text: #FFFFFF;
-  --today-date-text: #A5B4FC;
-  --today-weekday-text: #A5B4FC;
-  --grid-weekday-text: #A5B4FC;
-  --today-highlight: 0 0 15px rgba(255, 255, 255, 0.15);
-  --today-border: #FFFFFF;
-  --today-border-width: 2.5px;
-  --habit-unchecked-bg: #F0F0F0;
-  --habit-unchecked-border: rgba(255, 255, 255, 0.2);
-  --habit-unchecked-text: #888888;
-  --weekday-text: #FFFFFF;
-  background-color: var(--bg-color);
-  color: var(--text-color);
-}
-
-/* Force high-contrast text color reversal on hover for Dark Mode */
-.dark .force-white-reverse-hover {
-  color: #FFFFFF !important;
-  transition: color 0.2s ease, background-color 0.2s ease;
-}
-
-.dark .force-white-reverse-hover:hover,
-.dark .group\/header:hover .force-white-reverse-hover {
-  color: #0f172a !important; /* slate-900 */
-}
 
 
 
@@ -259,26 +201,11 @@ body {
   background-color: #f3f4f6 !important;
 }
 
-.dark .amap-sug-result {
-  background-color: #1f2937 !important; /* gray-800 */
-  color: #f3f4f6 !important;
-  border-color: rgba(255,255,255,0.1) !important;
-}
 
-.dark .amap-sug-result .auto-item {
-  color: #f3f4f6 !important;
-}
 
-.dark .amap-sug-result .auto-item:hover {
-  background-color: #374151 !important; /* gray-700 */
-}
 
-/* Travel dashed frame — visibility tweaks per theme */
+/* Travel dashed frame — visibility */
 .travel-dashed-frame {
   filter: saturate(1.5) brightness(0.8);
   transition: filter 0.3s ease, opacity 0.3s ease;
-}
-.dark .travel-dashed-frame {
-  filter: none;
-  opacity: 0.9;
 }

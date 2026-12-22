@@ -282,7 +282,7 @@ function TimelineViewInner({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border backdrop-blur-xl ${
               showDateNav
                 ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-500/20'
-                : 'bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:border-blue-300'
+                : 'bg-white  text-gray-500  border-gray-200  hover:border-blue-300'
             }`}
           >
             <CalendarSearch size={16} />
@@ -295,7 +295,7 @@ function TimelineViewInner({
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border backdrop-blur-xl ${
               showSearch
                 ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-500/20'
-                : 'bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:border-blue-300'
+                : 'bg-white  text-gray-500  border-gray-200  hover:border-blue-300'
             }`}
           >
             <Search size={16} />
@@ -304,7 +304,7 @@ function TimelineViewInner({
 
           {/* Match count badge */}
           {searchKeyword && (
-            <span className="text-xs text-gray-400 dark:text-gray-500 font-medium ml-1">
+            <span className="text-xs text-gray-400  font-medium ml-1">
               共找到 <strong className="text-blue-500">{matchCount}</strong> 条相关记录
             </span>
           )}
@@ -312,7 +312,7 @@ function TimelineViewInner({
 
         {/* Date Navigator Panel */}
         {showDateNav && (
-          <div className="flex items-center gap-2 p-3 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg">
+          <div className="flex items-center gap-2 p-3 bg-white/90  backdrop-blur-xl rounded-xl border border-gray-200  shadow-lg">
             <input
               type="text"
               inputMode="numeric"
@@ -320,7 +320,7 @@ function TimelineViewInner({
               onChange={(e) => setDateYear(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="年"
               maxLength={4}
-              className="w-20 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-center text-gray-700 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
+              className="w-20 px-3 py-2 rounded-lg border border-gray-200  bg-gray-50  text-sm text-center text-gray-700  outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
             />
             <span className="text-gray-400 text-sm font-bold">-</span>
             <input
@@ -330,7 +330,7 @@ function TimelineViewInner({
               onChange={(e) => setDateMonth(e.target.value.replace(/\D/g, '').slice(0, 2))}
               placeholder="月"
               maxLength={2}
-              className="w-14 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-center text-gray-700 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
+              className="w-14 px-3 py-2 rounded-lg border border-gray-200  bg-gray-50  text-sm text-center text-gray-700  outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
             />
             <span className="text-gray-400 text-sm font-bold">-</span>
             <input
@@ -340,12 +340,12 @@ function TimelineViewInner({
               onChange={(e) => setDateDay(e.target.value.replace(/\D/g, '').slice(0, 2))}
               placeholder="日"
               maxLength={2}
-              className="w-14 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-center text-gray-700 dark:text-gray-200 outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
+              className="w-14 px-3 py-2 rounded-lg border border-gray-200  bg-gray-50  text-sm text-center text-gray-700  outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
             />
             <button
               onClick={handleDateJump}
               disabled={!dateYear}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-700 text-white text-sm font-bold rounded-lg transition-all active:scale-95 ml-1"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300  text-white text-sm font-bold rounded-lg transition-all active:scale-95 ml-1"
             >
               跳转
             </button>
@@ -354,20 +354,20 @@ function TimelineViewInner({
 
         {/* Search Panel */}
         {showSearch && (
-          <div className="flex items-center gap-2 p-3 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg animate-in">
+          <div className="flex items-center gap-2 p-3 bg-white/90  backdrop-blur-xl rounded-xl border border-gray-200  shadow-lg animate-in">
             <Search size={16} className="text-gray-400 shrink-0" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => handleSearchInput(e.target.value)}
               placeholder="搜索记录标题、标签、内容..."
-              className="flex-1 px-2 py-2 bg-transparent text-sm text-gray-700 dark:text-gray-200 outline-none placeholder:text-gray-400"
+              className="flex-1 px-2 py-2 bg-transparent text-sm text-gray-700  outline-none placeholder:text-gray-400"
               autoFocus
             />
             {searchInput && (
               <button
                 onClick={() => { setSearchInput(''); setSearchKeyword(''); }}
-                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full text-gray-400 transition-all"
+                className="p-1 hover:bg-gray-100  rounded-full text-gray-400 transition-all"
               >
                 <X size={14} />
               </button>
@@ -418,11 +418,11 @@ function TimelineViewInner({
                   {/* Year Divider */}
                   {isNewYear && (
                     <div className="flex items-center gap-4 py-16">
-                      <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700 to-transparent" />
-                      <span className="text-3xl font-black text-slate-300 dark:text-gray-600 tracking-[0.4em] uppercase italic">
+                      <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200  to-transparent" />
+                      <span className="text-3xl font-black text-slate-300  tracking-[0.4em] uppercase italic">
                         {year}
                       </span>
-                      <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700 to-transparent" />
+                      <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200  to-transparent" />
                     </div>
                   )}
 
@@ -432,16 +432,16 @@ function TimelineViewInner({
                     <span className="text-2xl font-black tracking-tighter" style={{ color: 'var(--text-color)' }}>
                       {startFmt.day}
                     </span>
-                    <span className="text-lg font-bold text-slate-400 dark:text-slate-300 italic tracking-tight uppercase">{startFmt.monthName}</span>
-                    <span className="text-xl font-black text-slate-300 dark:text-slate-500">~</span>
+                    <span className="text-lg font-bold text-slate-400  italic tracking-tight uppercase">{startFmt.monthName}</span>
+                    <span className="text-xl font-black text-slate-300">~</span>
                     <span className="text-2xl font-black tracking-tighter" style={{ color: 'var(--text-color)' }}>
                       {endFmt.day}
                     </span>
-                    <span className="text-lg font-bold text-slate-400 dark:text-slate-300 italic tracking-tight uppercase">{endFmt.monthName}</span>
+                    <span className="text-lg font-bold text-slate-400  italic tracking-tight uppercase">{endFmt.monthName}</span>
                   </div>
 
                   {/* Travel Card Container */}
-                  <div className="bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50 dark:border-emerald-700/30 overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                  <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
                     <div className="p-4 sm:p-6">
                       <div className="flex gap-4">
                         {/* Accent Line */}
@@ -452,49 +452,49 @@ function TimelineViewInner({
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-                                <h3 className="text-lg font-bold text-slate-800 dark:text-gray-100 leading-tight">
+                                <h3 className="text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
                               </div>
 
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
-                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 dark:bg-emerald-900/10 rounded-lg border border-emerald-100/50 dark:border-emerald-800/30 overflow-hidden">
+                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden">
                                 {/* Railway rows */}
                                 {extra.railways && extra.railways.filter(r => r.trainNo).length > 0 && (
-                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                     <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><TrainFront size={12} /></div>
                                     <span className="flex-1">{extra.railways.filter(r => r.trainNo).map(r => `${r.trainNo}${r.seat ? ' ' + r.seat : ''}`).join(' | ')}</span>
                                   </div>
                                 )}
                                 {/* Flight rows */}
                                 {extra.flights && extra.flights.filter(f => f.flightNo || f.airline).length > 0 && (
-                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                     <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><Plane size={12} /></div>
                                     <span className="flex-1">{extra.flights.filter(f => f.flightNo || f.airline).map(f => `${f.airline} ${f.flightNo}${f.departAirport && f.arriveAirport ? ' ' + f.departAirport + '→' + f.arriveAirport : ''}`).join(' | ')}</span>
                                   </div>
                                 )}
                                 {/* Hotel rows */}
                                 {extra.hotels && extra.hotels.filter(h => h.name).length > 0 && (
-                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80 min-w-0">
+                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80  min-w-0">
                                     <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><Hotel size={12} /></div>
                                     <span className="flex-1 truncate">{extra.hotels.map(h => h.name).join(' | ')}</span>
                                   </div>
                                 )}
                                 {extra.destinations && extra.destinations.length > 0 && (
-                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                     <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><MapPin size={12} /></div>
                                     <span className="flex-1">{extra.destinations.join('、')}</span>
                                   </div>
                                 )}
                                 {extra.totalSpend && (
-                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                     <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><Ticket size={12} /></div>
                                     <span className="flex-1">￥{parseFloat(Number(extra.totalSpend).toFixed(2))}</span>
                                   </div>
                                 )}
                                 {extra.attractions && extra.attractions.length > 0 && (
-                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80 min-w-0">
+                                  <div className="flex items-start gap-4 text-xs text-emerald-700/80  min-w-0">
                                     <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><Landmark size={11} /></div>
                                     <span className="flex-1 min-w-0" style={{wordBreak: 'break-word'}}>{extra.attractions.map((att, aIdx) => (<React.Fragment key={aIdx}>{aIdx > 0 && <span className="mx-1 opacity-60">|</span>}<HighlightText text={att.name} keyword={kw} /></React.Fragment>))}</span>
                                   </div>
@@ -509,7 +509,7 @@ function TimelineViewInner({
                                 return (
                                   <div className="flex flex-wrap gap-1.5 mt-3">
                                     {names.map((name: string) => (
-                                      <span key={name} className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-400 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                                      <span key={name} className="px-2 py-0.5 bg-gray-100  text-gray-400  rounded-full text-[10px] font-bold uppercase tracking-wider">
                                         <HighlightText text={name} keyword={kw} />
                                       </span>
                                     ))}
@@ -519,7 +519,7 @@ function TimelineViewInner({
 
                               {/* Reflection */}
                               {record.reflection && (
-                                <div className="mt-4 text-sm text-slate-600 dark:text-gray-400 leading-relaxed whitespace-normal break-all font-medium w-full">
+                                <div className="mt-4 text-sm text-slate-600  leading-relaxed whitespace-normal break-all font-medium w-full">
                                   <HighlightText text={record.reflection} keyword={kw} />
                                 </div>
                               )}
@@ -529,7 +529,7 @@ function TimelineViewInner({
                             <div className="flex flex-col items-end gap-2 shrink-0">
                               <button 
                                 onClick={() => onEditRecord(record, record.dateStr)}
-                                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
                                 title="编辑记录"
                               >
                                 <Edit3 size={18} />
@@ -571,21 +571,21 @@ function TimelineViewInner({
 
                           {/* ── Nested Sub-Timeline: Linked Records ── */}
                           {linkedDateGroups.length > 0 && (
-                            <div className="mt-6 pt-4 border-t border-emerald-100/50 dark:border-emerald-800/30">
-                              <div className="text-xs text-emerald-600/70 dark:text-emerald-400/60 font-bold mb-3 flex items-center gap-1.5">
+                            <div className="mt-6 pt-4 border-t border-emerald-100/50">
+                              <div className="text-xs text-emerald-600/70  font-bold mb-3 flex items-center gap-1.5">
                                 🗂️ 关联记录 ({entry.linkedRecords.length})
                               </div>
-                              <div className="relative pl-4 border-l-2 border-emerald-200/50 dark:border-emerald-700/30 space-y-4">
+                              <div className="relative pl-4 border-l-2 border-emerald-200/50  space-y-4">
                                 {linkedDateGroups.map(([subDate, subItems]) => {
                                   const subFmt = formatDate(subDate);
                                   return (
                                     <div key={subDate}>
                                       {/* Sub-date header */}
                                       <div className="flex items-baseline gap-2 mb-2 -ml-[21px]">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/60 dark:bg-emerald-500/40 shrink-0 ring-2 ring-white dark:ring-gray-800" />
-                                        <span className="text-sm font-bold text-slate-700 dark:text-gray-300">{subFmt.day}</span>
+                                        <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/60  shrink-0 ring-2 ring-white" />
+                                        <span className="text-sm font-bold text-slate-700">{subFmt.day}</span>
                                         <span className="text-xs text-slate-400 italic">{subFmt.monthName}</span>
-                                        <span className="text-[10px] text-slate-300 dark:text-slate-500">{subFmt.weekday}</span>
+                                        <span className="text-[10px] text-slate-300">{subFmt.weekday}</span>
                                       </div>
                                       {/* Sub-record cards — full card style matching main timeline */}
                                       <div className="space-y-3">
@@ -605,7 +605,7 @@ function TimelineViewInner({
                                           return (
                                             <div
                                               key={lr.id}
-                                              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700/50 overflow-hidden shadow-sm"
+                                              className="bg-white  rounded-lg border border-gray-100  overflow-hidden shadow-sm"
                                             >
                                               <div className="p-3 sm:p-4">
                                                 <div className="flex gap-3">
@@ -616,7 +616,7 @@ function TimelineViewInner({
                                                         {/* Title */}
                                                         <div className="flex items-center gap-1.5">
                                                           {getCategoryIcon(lr.parent_tag || '', lr.color?.text || lr.color?.bg)}
-                                                          <h4 className="text-sm font-bold text-slate-800 dark:text-gray-100 leading-tight">
+                                                          <h4 className="text-sm font-bold text-slate-800  leading-tight">
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
                                                         </div>
@@ -630,25 +630,25 @@ function TimelineViewInner({
                                                           const hasInfo = !!(cityVal || ex.theater || ex.price || ex.club || ex.unit || ex.type || ex.seat || ex.actors);
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40 dark:bg-purple-900/10 rounded-lg border border-purple-100/50 dark:border-purple-800/30">
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40  rounded-lg border border-purple-100/50">
                                                               {(cityVal || ex.theater) && (
-                                                                <div className="flex items-start gap-3 text-xs text-purple-700/80 dark:text-purple-300/80">
+                                                                <div className="flex items-start gap-3 text-xs text-purple-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
                                                                   <span className="flex-1"><HighlightText text={[cityVal, ex.theater].filter(Boolean).join(' · ')} keyword={kw} /></span>
                                                                 </div>
                                                               )}
                                                               {(ex.club || ex.unit || ex.type) && (
-                                                                <div className="flex items-start gap-3 text-xs text-purple-600/90 dark:text-purple-400/90">
+                                                                <div className="flex items-start gap-3 text-xs text-purple-600/90">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><Building2 size={11} /></div>
                                                                   <div className="flex-1 flex flex-wrap gap-2">
                                                                     {ex.club && <span><HighlightText text={ex.club} keyword={kw} /></span>}
                                                                     {ex.unit && <span><HighlightText text={ex.unit} keyword={kw} /></span>}
-                                                                    {ex.type && <span className="px-1 py-0.5 bg-purple-100 dark:bg-purple-800/50 rounded text-[9px] uppercase font-bold"><HighlightText text={ex.type} keyword={kw} /></span>}
+                                                                    {ex.type && <span className="px-1 py-0.5 bg-purple-100  rounded text-[9px] uppercase font-bold"><HighlightText text={ex.type} keyword={kw} /></span>}
                                                                   </div>
                                                                 </div>
                                                               )}
                                                               {ex.actors && (
-                                                                <div className="flex items-start gap-3 text-xs text-purple-600/80 dark:text-purple-400/80">
+                                                                <div className="flex items-start gap-3 text-xs text-purple-600/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><Users size={11} /></div>
                                                                   <span className="flex-1"><HighlightText text={ex.actors.split(/[,，、；;.。\s\t\/|｜]+/).filter(Boolean).join(' | ')} keyword={kw} /></span>
                                                                 </div>
@@ -657,7 +657,7 @@ function TimelineViewInner({
                                                                 <div className="flex items-start gap-3">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><Ticket size={11} className="text-purple-400" /></div>
                                                                   <div className="flex-1 flex flex-wrap gap-2">
-                                                                    {ex.price && <span className="text-xs text-purple-700 dark:text-purple-300">¥{ex.price}</span>}
+                                                                    {ex.price && <span className="text-xs text-purple-700">¥{ex.price}</span>}
                                                                     {ex.seat && <span className="text-xs text-purple-500/80"><HighlightText text={ex.seat} keyword={kw} /></span>}
                                                                   </div>
                                                                 </div>
@@ -674,21 +674,21 @@ function TimelineViewInner({
                                                           const hasInfo = !!(ex.address || ex.price || (ex.dishes && ex.dishes.length > 0));
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40 dark:bg-amber-900/10 rounded-lg border border-amber-100/50 dark:border-amber-800/30">
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40  rounded-lg border border-amber-100/50">
                                                               {ex.address && (
-                                                                <div className="flex items-start gap-3 text-xs text-amber-700/80 dark:text-amber-300/80">
+                                                                <div className="flex items-start gap-3 text-xs text-amber-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
                                                                   <span className="flex-1"><HighlightText text={ex.address} keyword={kw} /></span>
                                                                 </div>
                                                               )}
                                                               {ex.price && (
-                                                                <div className="flex items-start gap-3 text-xs text-amber-700/80 dark:text-amber-300/80">
+                                                                <div className="flex items-start gap-3 text-xs text-amber-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><Ticket size={11} /></div>
                                                                   <span className="flex-1">¥{ex.price}</span>
                                                                 </div>
                                                               )}
                                                               {ex.dishes && ex.dishes.filter((d: any) => d.name).map((dish: any, dIdx: number) => (
-                                                                <div key={dIdx} className="flex items-center gap-3 text-xs text-amber-700/80 dark:text-amber-300/80">
+                                                                <div key={dIdx} className="flex items-center gap-3 text-xs text-amber-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0"><UtensilsCrossed size={10} /></div>
                                                                   <span className="flex-1 flex items-center gap-1">
                                                                     <span><HighlightText text={dish.name} keyword={kw} /></span>
@@ -708,21 +708,21 @@ function TimelineViewInner({
 
                                                         {/* Food Comment */}
                                                         {lrIsFoodTag && lrFoodExtra?.comment && (
-                                                          <div className="mt-2 text-xs text-slate-600 dark:text-gray-400 leading-relaxed">
+                                                          <div className="mt-2 text-xs text-slate-600  leading-relaxed">
                                                             <HighlightText text={lrFoodExtra.comment} keyword={kw} />
                                                           </div>
                                                         )}
 
                                                         {/* Reflection */}
                                                         {lr.reflection && (
-                                                          <div className="mt-2 text-xs text-slate-600 dark:text-gray-400 leading-relaxed whitespace-normal break-all">
+                                                          <div className="mt-2 text-xs text-slate-600  leading-relaxed whitespace-normal break-all">
                                                             <HighlightText text={lr.reflection} keyword={kw} />
                                                           </div>
                                                         )}
 
                                                         {/* Location */}
                                                         {lrExtraAny?.location?.name && (
-                                                          <div className="mt-1.5 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                                                          <div className="mt-1.5 text-xs text-gray-400  flex items-center gap-1">
                                                             <MapPin size={10} className="shrink-0" />
                                                             <span>{lrExtraAny.location.name}{lrExtraAny.location.address ? ` · ${lrExtraAny.location.address}` : ''}</span>
                                                           </div>
@@ -735,7 +735,7 @@ function TimelineViewInner({
                                                           return (
                                                             <div className="flex flex-wrap gap-1 mt-2">
                                                               {subNames.map(n => (
-                                                                <span key={n} className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-400 rounded-full text-[9px] font-bold uppercase tracking-wider">
+                                                                <span key={n} className="px-1.5 py-0.5 bg-gray-100  text-gray-400 rounded-full text-[9px] font-bold uppercase tracking-wider">
                                                                   <HighlightText text={n} keyword={kw} />
                                                                 </span>
                                                               ))}
@@ -749,15 +749,15 @@ function TimelineViewInner({
                                                         {score && (
                                                           <div className={`w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
                                                             lrIsFoodTag
-                                                              ? 'bg-amber-50 border-amber-100/50 text-amber-600 dark:bg-amber-900/20 dark:border-amber-800/50 dark:text-amber-400'
-                                                              : 'bg-purple-50 border-purple-100/50 text-purple-600 dark:bg-purple-900/20 dark:border-purple-800/50 dark:text-purple-400'
+                                                              ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                                              : 'bg-purple-50 border-purple-100/50 text-purple-600   '
                                                           }`}>
                                                             <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
                                                           </div>
                                                         )}
                                                         <button
                                                           onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
-                                                          className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                                          className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
                                                         >
                                                           <Edit3 size={14} />
                                                         </button>
@@ -831,30 +831,30 @@ function TimelineViewInner({
                 {/* Year Divider */}
                 {isNewYear && (
                   <div className="flex items-center gap-4 py-16">
-                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700 to-transparent" />
-                    <span className="text-3xl font-black text-slate-300 dark:text-gray-600 tracking-[0.4em] uppercase italic">
+                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200  to-transparent" />
+                    <span className="text-3xl font-black text-slate-300  tracking-[0.4em] uppercase italic">
                       {year}
                     </span>
-                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700 to-transparent" />
+                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-200  to-transparent" />
                   </div>
                 )}
 
                 {/* Date Header */}
-                <div className="flex items-baseline gap-3 mb-4 pl-1 hover:bg-gray-100 dark:hover:bg-white transition-all rounded-xl px-2 -ml-2 cursor-default group/header">
-                  <span className="text-3xl font-black text-slate-900 dark:text-white force-white-reverse-hover tracking-tighter">
+                <div className="flex items-baseline gap-3 mb-4 pl-1 hover:bg-gray-100  transition-all rounded-xl px-2 -ml-2 cursor-default group/header">
+                  <span className="text-3xl font-black text-slate-900  force-white-reverse-hover tracking-tighter">
                     {day}
                   </span>
-                  <span className="text-xl font-bold text-slate-400 dark:text-slate-300 italic tracking-tight uppercase">{monthName}</span>
-                  <span className="text-xs font-bold text-slate-300 dark:text-slate-400 uppercase letter-spacing-[0.1em]">{weekday}</span>
+                  <span className="text-xl font-bold text-slate-400  italic tracking-tight uppercase">{monthName}</span>
+                  <span className="text-xs font-bold text-slate-300  uppercase letter-spacing-[0.1em]">{weekday}</span>
                 </div>
 
                 {/* Card Container */}
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100 dark:border-gray-700/50 overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
                   {items.map((record: EventRecord, index: number) => (
                     <div 
                       key={record.id} 
                       className={`p-4 sm:p-6 transition-colors ${
-                        index > 0 ? 'border-t border-gray-50 dark:border-gray-700/50' : ''
+                        index > 0 ? 'border-t border-gray-50 ' : ''
                       }`}
                     >
                       <div className="flex gap-4">
@@ -867,7 +867,7 @@ function TimelineViewInner({
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-                                <h3 className="text-lg font-bold text-slate-800 dark:text-gray-100 leading-tight">
+                                <h3 className="text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
                               </div>
@@ -896,11 +896,11 @@ function TimelineViewInner({
                                 if (!isTheaterMode || !isTheaterTag || !hasVisibleExtraInfo()) return null;
 
                                 return (
-                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40 dark:bg-purple-900/10 rounded-lg border border-purple-100/50 dark:border-purple-800/30">
+                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40  rounded-lg border border-purple-100/50">
 
                                     {/* Location: Province City Venue */}
                                     {(extra!.city || extra!.theater) && (
-                                      <div className="flex items-start gap-4 text-xs text-purple-700/80 dark:text-purple-300/80">
+                                      <div className="flex items-start gap-4 text-xs text-purple-700/80">
                                         <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                           <MapPin size={12} />
                                         </div>
@@ -915,7 +915,7 @@ function TimelineViewInner({
 
                                   {/* Field A: Club / Unit / Type */}
                                   {(extra!.club || extra!.unit || extra!.type) && (
-                                    <div className="flex items-start gap-4 text-xs text-purple-600/90 dark:text-purple-400/90 font-medium">
+                                    <div className="flex items-start gap-4 text-xs text-purple-600/90  font-medium">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <Building2 size={12} />
                                       </div>
@@ -923,7 +923,7 @@ function TimelineViewInner({
                                         {extra!.club && <span><HighlightText text={extra!.club} keyword={kw} /></span>}
                                         {extra!.unit && <span><HighlightText text={extra!.unit} keyword={kw} /></span>}
                                         {extra!.type && (
-                                          <div className="px-1.5 py-0.5 bg-purple-100 dark:bg-purple-800/50 rounded text-[10px] uppercase tracking-wider font-bold">
+                                          <div className="px-1.5 py-0.5 bg-purple-100  rounded text-[10px] uppercase tracking-wider font-bold">
                                             <HighlightText text={extra!.type} keyword={kw} />
                                           </div>
                                         )}
@@ -933,7 +933,7 @@ function TimelineViewInner({
 
                                   {/* Field C: Actors */}
                                   {extra!.actors && (
-                                    <div className="flex items-start gap-4 text-xs text-purple-600/80 dark:text-purple-400/80 font-medium leading-relaxed">
+                                    <div className="flex items-start gap-4 text-xs text-purple-600/80  font-medium leading-relaxed">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <Users size={12} />
                                       </div>
@@ -949,7 +949,7 @@ function TimelineViewInner({
                                       </div>
                                       <div className="flex-1 flex flex-wrap items-center gap-3">
                                         {extra!.price && (
-                                          <div className="text-xs font-normal text-purple-700 dark:text-purple-300">
+                                          <div className="text-xs font-normal text-purple-700">
                                             ￥{extra!.price}
                                           </div>
                                         )}
@@ -975,9 +975,9 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40 dark:bg-amber-900/10 rounded-lg border border-amber-100/50 dark:border-amber-800/30">
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40  rounded-lg border border-amber-100/50">
                                   {extra.address && (
-                                    <div className="flex items-start gap-4 text-xs text-amber-700/80 dark:text-amber-300/80">
+                                    <div className="flex items-start gap-4 text-xs text-amber-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <MapPin size={12} />
                                       </div>
@@ -987,7 +987,7 @@ function TimelineViewInner({
                                     </div>
                                   )}
                                   {extra.price && (
-                                    <div className="flex items-start gap-4 text-xs text-amber-700/80 dark:text-amber-300/80">
+                                    <div className="flex items-start gap-4 text-xs text-amber-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <Ticket size={12} />
                                       </div>
@@ -999,7 +999,7 @@ function TimelineViewInner({
                                   {extra.dishes && extra.dishes.filter(d => d.name).length > 0 && (
                                     <div className="flex flex-col gap-1 mt-1">
                                       {extra.dishes.filter(d => d.name).map((dish, dIdx) => (
-                                        <div key={dIdx} className="flex items-center gap-4 text-xs text-amber-700/80 dark:text-amber-300/80">
+                                        <div key={dIdx} className="flex items-center gap-4 text-xs text-amber-700/80">
                                           <div className="w-3.5 flex justify-center shrink-0">
                                             <UtensilsCrossed size={11} />
                                           </div>
@@ -1031,9 +1031,9 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 dark:bg-emerald-900/10 rounded-lg border border-emerald-100/50 dark:border-emerald-800/30">
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50">
                                   {extra.endDate && (
-                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <Clock size={12} />
                                       </div>
@@ -1043,7 +1043,7 @@ function TimelineViewInner({
                                     </div>
                                   )}
                                   {extra.destinations && extra.destinations.length > 0 && (
-                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <MapPin size={12} />
                                       </div>
@@ -1053,7 +1053,7 @@ function TimelineViewInner({
                                     </div>
                                   )}
                                   {extra.totalSpend && (
-                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
                                         <Ticket size={12} />
                                       </div>
@@ -1063,7 +1063,7 @@ function TimelineViewInner({
                                     </div>
                                   )}
                                   {extra.attractions && extra.attractions.length > 0 && (
-                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80 dark:text-emerald-300/80 min-w-0">
+                                    <div className="flex items-start gap-4 text-xs text-emerald-700/80  min-w-0">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5"><Landmark size={11} /></div>
                                       <span className="flex-1 min-w-0" style={{wordBreak: 'break-word'}}>{extra.attractions.map((att, aIdx) => (<React.Fragment key={aIdx}>{aIdx > 0 && <span className="mx-1 opacity-60">|</span>}<HighlightText text={att.name} keyword={kw} /></React.Fragment>))}</span>
                                     </div>
@@ -1075,14 +1075,14 @@ function TimelineViewInner({
                                       .filter(Boolean) as EventRecord[];
                                     if (linkedRecs.length === 0) return null;
                                     return (
-                                      <div className="flex flex-col gap-1 mt-2 pt-2 border-t border-emerald-100/50 dark:border-emerald-800/30">
+                                      <div className="flex flex-col gap-1 mt-2 pt-2 border-t border-emerald-100/50">
                                         <div className="text-[10px] text-emerald-500/70 font-bold mb-0.5">🔗 关联记录</div>
                                         {linkedRecs.map((lr, lIdx) => {
                                           let icon = '📝';
                                           if (lr.parent_tag === '演出模式') icon = '🎭';
                                           if (lr.parent_tag === '美食模式') icon = '🍽️';
                                           return (
-                                            <div key={lIdx} className="flex items-center gap-2 text-xs text-emerald-700/80 dark:text-emerald-300/80 pl-1">
+                                            <div key={lIdx} className="flex items-center gap-2 text-xs text-emerald-700/80  pl-1">
                                               <span className="text-[10px] text-gray-400 font-mono w-4 text-center shrink-0">{lIdx + 1}</span>
                                               <span>{icon}</span>
                                               <span className="flex-1 truncate">
@@ -1105,14 +1105,14 @@ function TimelineViewInner({
                               const extra = record.extra_data as FoodMetadata | undefined;
                               if (!extra?.comment) return null;
                               return (
-                                <div className="mt-3 text-sm text-slate-600 dark:text-gray-400 leading-relaxed whitespace-normal break-words overflow-hidden font-medium w-full">
+                                <div className="mt-3 text-sm text-slate-600  leading-relaxed whitespace-normal break-words overflow-hidden font-medium w-full">
                                   <HighlightText text={extra.comment} keyword={kw} />
                                 </div>
                               );
                             })()}
                               {/* Reflection / Review Text */}
                               {record.reflection && (
-                                <div className="mt-4 text-sm text-slate-600 dark:text-gray-400 leading-relaxed whitespace-normal break-all overflow-wrap-anywhere font-medium w-full">
+                                <div className="mt-4 text-sm text-slate-600  leading-relaxed whitespace-normal break-all overflow-wrap-anywhere font-medium w-full">
                                   <HighlightText text={record.reflection} keyword={kw} />
                                 </div>
                               )}
@@ -1122,7 +1122,7 @@ function TimelineViewInner({
                                 const extra = record.extra_data as any;
                                 if (!extra?.location?.name) return null;
                                 return (
-                                  <div className="mt-2 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                                  <div className="mt-2 text-xs text-gray-400  flex items-center gap-1">
                                     <MapPin size={11} className="shrink-0" />
                                     <span>{extra.location.name}{extra.location.address ? ` · ${extra.location.address}` : ''}</span>
                                   </div>
@@ -1136,7 +1136,7 @@ function TimelineViewInner({
                                 return (
                                   <div className="flex flex-wrap gap-1.5 mt-3">
                                     {names.map((name: string) => (
-                                      <span key={name} className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-400 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                                      <span key={name} className="px-2 py-0.5 bg-gray-100  text-gray-400  rounded-full text-[10px] font-bold uppercase tracking-wider">
                                         <HighlightText text={name} keyword={kw} />
                                       </span>
                                     ))}
@@ -1164,8 +1164,8 @@ function TimelineViewInner({
                                     <div className="flex flex-col items-end">
                                       <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
                                         isFood 
-                                          ? 'bg-amber-50 border-amber-100/50 text-amber-600 dark:bg-amber-900/20 dark:border-amber-800/50 dark:text-amber-400' 
-                                          : 'bg-purple-50 border-purple-100/50 text-purple-600 dark:bg-purple-900/20 dark:border-purple-800/50 dark:text-purple-400'
+                                          ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                          : 'bg-purple-50 border-purple-100/50 text-purple-600   '
                                       }`}>
                                         <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
                                           {score.toFixed(1)}
@@ -1186,7 +1186,7 @@ function TimelineViewInner({
                               {/* Edit Button */}
                               <button 
                                 onClick={() => onEditRecord(record, record.dateStr)}
-                                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
                                 title="编辑记录"
                               >
                                 <Edit3 size={18} />
@@ -1240,14 +1240,14 @@ function TimelineViewInner({
       {/* Progressive loading sentinel */}
       {filteredEntries.length > visibleCount && (
         <div ref={sentinelRef} className="flex items-center justify-center py-8">
-          <div className="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500">
-            <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-transparent rounded-full animate-spin" />
+          <div className="flex items-center gap-2 text-sm text-gray-400">
+            <div className="w-4 h-4 border-2 border-gray-300  border-t-transparent rounded-full animate-spin" />
             正在加载更多记录... ({visibleCount}/{filteredEntries.length})
           </div>
         </div>
       )}
       {filteredEntries.length > 0 && visibleCount >= filteredEntries.length && filteredEntries.length > INITIAL_LOAD && (
-        <div className="text-center py-6 text-xs text-gray-300 dark:text-gray-600">已加载全部 {filteredEntries.length} 条记录</div>
+        <div className="text-center py-6 text-xs text-gray-300">已加载全部 {filteredEntries.length} 条记录</div>
       )}
     </div>
   );

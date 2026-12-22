@@ -28,27 +28,27 @@ interface SectionConfig {
 const SECTIONS: SectionConfig[] = [
   {
     key: 'normal', label: '普通记录', icon: <FileText size={16} />,
-    bgHeader: 'bg-gray-100 dark:bg-gray-800', bgRow: 'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-    borderColor: 'border-gray-200 dark:border-gray-700', textColor: 'text-gray-700 dark:text-gray-300',
-    accent: 'bg-gray-50 dark:bg-gray-800/60', accentBorder: 'border-l-gray-400',
+    bgHeader: 'bg-gray-100 ', bgRow: 'hover:bg-gray-50 ',
+    borderColor: 'border-gray-200 ', textColor: 'text-gray-700 ',
+    accent: 'bg-gray-50 ', accentBorder: 'border-l-gray-400',
   },
   {
     key: 'theater', label: '观演记录', icon: <Theater size={16} />,
-    bgHeader: 'bg-purple-50 dark:bg-purple-900/30', bgRow: 'hover:bg-purple-50/50 dark:hover:bg-purple-900/10',
-    borderColor: 'border-purple-200 dark:border-purple-800', textColor: 'text-purple-700 dark:text-purple-400',
-    accent: 'bg-purple-50 dark:bg-purple-900/20', accentBorder: 'border-l-purple-400',
+    bgHeader: 'bg-purple-50 ', bgRow: 'hover:bg-purple-50/50 ',
+    borderColor: 'border-purple-200 ', textColor: 'text-purple-700 ',
+    accent: 'bg-purple-50 ', accentBorder: 'border-l-purple-400',
   },
   {
     key: 'food', label: '美食记录', icon: <Utensils size={16} />,
-    bgHeader: 'bg-orange-50 dark:bg-orange-900/30', bgRow: 'hover:bg-orange-50/50 dark:hover:bg-orange-900/10',
-    borderColor: 'border-orange-200 dark:border-orange-800', textColor: 'text-orange-700 dark:text-orange-400',
-    accent: 'bg-orange-50 dark:bg-orange-900/20', accentBorder: 'border-l-orange-400',
+    bgHeader: 'bg-orange-50 ', bgRow: 'hover:bg-orange-50/50 ',
+    borderColor: 'border-orange-200 ', textColor: 'text-orange-700 ',
+    accent: 'bg-orange-50 ', accentBorder: 'border-l-orange-400',
   },
   {
     key: 'travel', label: '旅行记录', icon: <Palmtree size={16} />,
-    bgHeader: 'bg-emerald-50 dark:bg-emerald-900/30', bgRow: 'hover:bg-emerald-50/50 dark:hover:bg-emerald-900/10',
-    borderColor: 'border-emerald-200 dark:border-emerald-800', textColor: 'text-emerald-700 dark:text-emerald-400',
-    accent: 'bg-emerald-50 dark:bg-emerald-900/20', accentBorder: 'border-l-emerald-400',
+    bgHeader: 'bg-emerald-50 ', bgRow: 'hover:bg-emerald-50/50 ',
+    borderColor: 'border-emerald-200 ', textColor: 'text-emerald-700 ',
+    accent: 'bg-emerald-50 ', accentBorder: 'border-l-emerald-400',
   },
 ];
 
@@ -145,8 +145,8 @@ interface ColumnDef {
   titleStyle?: boolean; // if true, render with bold title styling
 }
 
-const TD = 'px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400';
-const TD_TITLE = 'px-3 py-2.5 text-sm font-bold text-slate-800 dark:text-gray-100 truncate max-w-[200px]';
+const TD = 'px-3 py-2.5 text-xs text-gray-500 ';
+const TD_TITLE = 'px-3 py-2.5 text-sm font-bold text-slate-800  truncate max-w-[200px]';
 
 const ALL_COLUMNS: Record<string, ColumnDef[]> = {
   normal: [
@@ -292,11 +292,11 @@ for (const [key, cols] of Object.entries(ALL_COLUMNS)) {
 function Pagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (p: number) => void }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-gray-50/50 dark:bg-gray-800/30 border-t border-gray-100 dark:border-gray-700">
-      <span className="text-xs text-gray-400 dark:text-gray-500">第 {page}/{totalPages} 页</span>
+    <div className="flex items-center justify-between px-4 py-3 bg-gray-50/50  border-t border-gray-100">
+      <span className="text-xs text-gray-400">第 {page}/{totalPages} 页</span>
       <div className="flex items-center gap-1">
         <button onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page <= 1}
-          className="px-2.5 py-1 text-xs font-bold rounded-lg transition-all disabled:opacity-30 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+          className="px-2.5 py-1 text-xs font-bold rounded-lg transition-all disabled:opacity-30 text-gray-500  hover:bg-gray-100">
           上一页
         </button>
         {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
@@ -307,13 +307,13 @@ function Pagination({ page, totalPages, onPageChange }: { page: number; totalPag
           else pn = page - 3 + i;
           return (
             <button key={pn} onClick={() => onPageChange(pn)}
-              className={`w-7 h-7 text-xs font-bold rounded-lg transition-all ${page === pn ? 'bg-slate-800 dark:bg-white text-white dark:text-slate-900' : 'text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
+              className={`w-7 h-7 text-xs font-bold rounded-lg transition-all ${page === pn ? 'bg-slate-800  text-white ' : 'text-gray-400  hover:bg-gray-100 '}`}>
               {pn}
             </button>
           );
         })}
         <button onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={page >= totalPages}
-          className="px-2.5 py-1 text-xs font-bold rounded-lg transition-all disabled:opacity-30 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+          className="px-2.5 py-1 text-xs font-bold rounded-lg transition-all disabled:opacity-30 text-gray-500  hover:bg-gray-100">
           下一页
         </button>
       </div>
@@ -427,11 +427,11 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
     <div className="max-w-[96vw] mx-auto pt-20 sm:pt-24 pb-32 px-2 sm:px-4 space-y-6">
       {/* Batch delete bar */}
       {selected.size > 0 && (
-        <div className="sticky top-20 z-30 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl p-3 flex items-center justify-between shadow-lg backdrop-blur-sm">
-          <span className="text-sm font-bold text-red-700 dark:text-red-400">已选 {selected.size} 条记录</span>
+        <div className="sticky top-20 z-30 bg-red-50  border border-red-200  rounded-xl p-3 flex items-center justify-between shadow-lg backdrop-blur-sm">
+          <span className="text-sm font-bold text-red-700">已选 {selected.size} 条记录</span>
           <div className="flex items-center gap-2">
             <button onClick={() => setSelected(new Set())}
-              className="px-3 py-1.5 text-xs font-bold text-gray-600 dark:text-gray-300 hover:text-gray-800 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 transition-all">
+              className="px-3 py-1.5 text-xs font-bold text-gray-600  hover:text-gray-800 bg-white  rounded-lg border border-gray-200  transition-all">
               取消选择
             </button>
             <button onClick={handleBatchDelete}
@@ -464,7 +464,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
         const getFields = fieldGetters[section.key];
 
         return (
-          <div key={section.key} className={`rounded-xl border ${section.borderColor} shadow-sm bg-white dark:bg-gray-900`}>
+          <div key={section.key} className={`rounded-xl border ${section.borderColor} shadow-sm bg-white `}>
             {/* Section Header */}
             <div className={`flex items-center justify-between px-4 py-3 rounded-t-xl ${section.bgHeader} transition-colors`}>
               <button onClick={() => toggleCollapse(section.key)} className="flex items-center gap-2 flex-1">
@@ -479,23 +479,23 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                   <div className="relative hidden lg:block" ref={colPickerOpen === section.key ? pickerRef : undefined}>
                     <button
                       onClick={(e) => { e.stopPropagation(); setColPickerOpen(colPickerOpen === section.key ? null : section.key); }}
-                      className={`p-1.5 rounded-lg transition-all ${colPickerOpen === section.key ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                      className={`p-1.5 rounded-lg transition-all ${colPickerOpen === section.key ? 'bg-blue-100  text-blue-600' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100 '}`}
                       title="选择显示列"
                     >
                       <Settings2 size={15} />
                     </button>
                     {colPickerOpen === section.key && (
-                      <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 py-2 z-50 max-h-[300px] overflow-y-auto">
-                        <div className="px-3 py-1.5 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider">显示列</div>
+                      <div className="absolute right-0 top-full mt-1 w-44 bg-white  rounded-xl shadow-xl border border-gray-200  py-2 z-50 max-h-[300px] overflow-y-auto">
+                        <div className="px-3 py-1.5 text-[10px] font-black text-gray-400  uppercase tracking-wider">显示列</div>
                         {allCols.map(col => (
                           <button
                             key={col.key}
                             onClick={() => toggleCol(section.key, col.key)}
-                            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-gray-700  hover:bg-gray-50  transition-colors"
                           >
                             {visCols.has(col.key)
                               ? <CheckSquare size={14} className="text-blue-500 shrink-0" />
-                              : <Square size={14} className="text-gray-300 dark:text-gray-600 shrink-0" />}
+                              : <Square size={14} className="text-gray-300  shrink-0" />}
                             {col.label}
                           </button>
                         ))}
@@ -512,24 +512,24 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
             {!isCollapsed && (
               <>
                 {items.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-gray-400 dark:text-gray-500 italic">暂无记录</div>
+                  <div className="p-8 text-center text-sm text-gray-400  italic">暂无记录</div>
                 ) : (
                   <>
                     {/* ──── Desktop Table (hidden on mobile) ──── */}
                     <div className="hidden lg:block overflow-x-auto">
                       <table className="w-full text-left border-collapse min-w-[600px]">
                         <thead>
-                          <tr className="bg-gray-50 dark:bg-gray-800/80 border-b border-gray-100 dark:border-gray-700">
+                          <tr className="bg-gray-50  border-b border-gray-100">
                             <th className="px-3 py-2 w-8">
-                              <button onClick={() => toggleSelectAll(section.key)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                              <button onClick={() => toggleSelectAll(section.key)} className="text-gray-400 hover:text-gray-600  transition-colors">
                                 {allSel ? <CheckSquare size={16} className="text-blue-500" /> : <Square size={16} />}
                               </button>
                             </th>
                             {activeCols.map(col => (
-                              <th key={col.key} className="px-3 py-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                              <th key={col.key} className="px-3 py-2 text-[10px] font-black text-gray-400  uppercase tracking-wider whitespace-nowrap">
                                 <button
                                   onClick={() => handleSort(section.key, col.key)}
-                                  className="inline-flex items-center gap-0.5 hover:text-gray-600 dark:hover:text-gray-300 transition-colors group"
+                                  className="inline-flex items-center gap-0.5 hover:text-gray-600  transition-colors group"
                                 >
                                   {col.label}
                                   {sortState?.col === col.key ? (
@@ -542,13 +542,13 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                                 </button>
                               </th>
                             ))}
-                            <th className="px-3 py-2 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider w-12">操作</th>
+                            <th className="px-3 py-2 text-[10px] font-black text-gray-400  uppercase tracking-wider w-12">操作</th>
                           </tr>
                         </thead>
                         <tbody>
                           {pageItems.map(r => (
                             <tr key={r.id}
-                              className={`border-b border-gray-50 dark:border-gray-800 transition-all ${section.bgRow} ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 dark:bg-blue-900/20' : ''}`}>
+                              className={`border-b border-gray-50  transition-all ${section.bgRow} ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 ' : ''}`}>
                               <td className="px-3 py-2.5 w-8">
                                 <button onClick={() => toggleSelect(r.id)} className="text-gray-400 hover:text-blue-500 transition-colors">
                                   {selected.has(r.id) ? <CheckSquare size={14} className="text-blue-500" /> : <Square size={14} />}
@@ -557,7 +557,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               {activeCols.map(col => <React.Fragment key={col.key}>{col.render(r)}</React.Fragment>)}
                               <td className="px-3 py-2.5 w-12">
                                 <button onClick={() => onEditRecord(r, r.dateStr)}
-                                  className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all" title="编辑">
+                                  className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all" title="编辑">
                                   <Pencil size={14} />
                                 </button>
                               </td>
@@ -568,20 +568,20 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                     </div>
 
                     {/* ──── Mobile Card Layout (visible on mobile) ──── */}
-                    <div className="lg:hidden divide-y divide-gray-100 dark:divide-gray-800">
+                    <div className="lg:hidden divide-y divide-gray-100">
                       {pageItems.map(r => {
                         const fields = getFields(r);
                         return (
                           <div key={r.id}
-                            className={`p-3 border-l-4 ${section.accentBorder} transition-all ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 dark:bg-blue-900/15' : ''}`}>
+                            className={`p-3 border-l-4 ${section.accentBorder} transition-all ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 ' : ''}`}>
                             {/* Title row */}
                             <div className="flex items-center gap-2 mb-2">
                               <button onClick={() => toggleSelect(r.id)} className="text-gray-400 hover:text-blue-500 transition-colors shrink-0">
                                 {selected.has(r.id) ? <CheckSquare size={16} className="text-blue-500" /> : <Square size={16} />}
                               </button>
-                              <span className="text-sm font-black text-slate-800 dark:text-gray-100 truncate flex-1">{r.title}</span>
+                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span>
                               <button onClick={() => onEditRecord(r, r.dateStr)}
-                                className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shrink-0" title="编辑">
+                                className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all shrink-0" title="编辑">
                                 <Pencil size={14} />
                               </button>
                             </div>
@@ -589,8 +589,8 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                             <div className="grid grid-cols-2 gap-x-4 gap-y-1 ml-6">
                               {fields.map((f, i) => (
                                 <div key={i} className="flex items-start gap-1 min-w-0">
-                                  <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 shrink-0 mt-0.5">{f.label}</span>
-                                  <span className="text-xs text-gray-600 dark:text-gray-300 truncate">{f.value}</span>
+                                  <span className="text-[10px] font-bold text-gray-400  shrink-0 mt-0.5">{f.label}</span>
+                                  <span className="text-xs text-gray-600  truncate">{f.value}</span>
                                 </div>
                               ))}
                             </div>
@@ -610,7 +610,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
       })}
 
       {visibleSections.length === 0 && (
-        <div className="text-center py-20 text-gray-400 dark:text-gray-500">
+        <div className="text-center py-20 text-gray-400">
           <div className="text-4xl mb-4">📋</div>
           <div className="text-lg font-bold">没有可用的记录板块</div>
           <div className="text-sm mt-1">请在设置中开启至少一个功能模式</div>

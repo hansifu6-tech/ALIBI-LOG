@@ -87,19 +87,19 @@ export function GlobalFilter({
     }
 
     return (
-      <div key={parentTag.id} className="section-container pb-6 mb-6 border-b border-gray-100 dark:border-gray-700/50 last:border-0 last:pb-0 last:mb-0 animate-in slide-in-from-bottom-2 duration-300">
+      <div key={parentTag.id} className="section-container pb-6 mb-6 border-b border-gray-100  last:border-0 last:pb-0 last:mb-0 animate-in slide-in-from-bottom-2 duration-300">
         <div className="flex flex-col gap-3 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
                <div className="w-1.5 h-6 rounded-full" style={{ backgroundColor: accentHex }} />
-               <h4 className="text-xl font-black text-gray-800 dark:text-gray-100 tracking-tight leading-none">{parentName}</h4>
+               <h4 className="text-xl font-black text-gray-800  tracking-tight leading-none">{parentName}</h4>
             </div>
             <button
               onClick={() => toggleFunction(parentTag.id)}
               className={`p-2 rounded-xl transition-all border-2 flex items-center justify-center ${
                 isParentSelected
                   ? 'border-transparent text-white shadow-lg'
-                  : 'bg-white dark:bg-gray-900/50 border-gray-100 dark:border-gray-800 text-gray-200'
+                  : 'bg-white  border-gray-100  text-gray-200'
               }`}
               style={{ 
                 backgroundColor: isParentSelected ? accentHex : undefined,
@@ -116,7 +116,7 @@ export function GlobalFilter({
                  const ids = relatedSubTags.map(t => t.id);
                  setSelectedSubTagIds(prev => [...new Set([...prev, ...ids])]);
                }}
-               className="px-2 py-0.5 bg-gray-50 dark:bg-gray-800/50 rounded-md text-[9px] font-bold text-gray-500/70 hover:text-blue-500 transition-colors uppercase tracking-tight border border-gray-100 dark:border-gray-700"
+               className="px-2 py-0.5 bg-gray-50  rounded-md text-[9px] font-bold text-gray-500/70 hover:text-blue-500 transition-colors uppercase tracking-tight border border-gray-100 "
              >
                全选
              </button>
@@ -125,7 +125,7 @@ export function GlobalFilter({
                  const ids = relatedSubTags.map(t => t.id);
                  setSelectedSubTagIds(prev => prev.filter(tid => !ids.includes(tid)));
                }}
-               className="px-2 py-0.5 bg-gray-50 dark:bg-gray-800/50 rounded-md text-[9px] font-bold text-gray-500/70 hover:text-red-500 transition-colors uppercase tracking-tight border border-gray-100 dark:border-gray-700"
+               className="px-2 py-0.5 bg-gray-50  rounded-md text-[9px] font-bold text-gray-500/70 hover:text-red-500 transition-colors uppercase tracking-tight border border-gray-100 "
              >
                全不选
              </button>
@@ -173,21 +173,21 @@ export function GlobalFilter({
           onClick={onClose}
         >
           <div 
-            className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
+            className="bg-white  rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 pb-4 border-b border-gray-100 dark:border-gray-800/50 shrink-0">
+            <div className="flex items-center justify-between p-6 pb-4 border-b border-gray-100  shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50  flex items-center justify-center text-blue-600">
                   <SlidersHorizontal size={20} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-black text-slate-800 dark:text-gray-100">标签筛选</h3>
+                  <h3 className="text-2xl font-black text-slate-800">标签筛选</h3>
                   <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">分模块查看记录</p>
                 </div>
               </div>
-              <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800/50 rounded-full text-gray-400 transition-colors">
+              <button onClick={onClose} className="p-2 hover:bg-gray-100  rounded-full text-gray-400 transition-colors">
                 <X size={20} />
               </button>
             </div>
@@ -204,12 +204,12 @@ export function GlobalFilter({
                  const globalTags = tags.filter(t => t.tag_type === 'general');
                  if (globalTags.length === 0) return null;
                  return (
-                   <div className="section-container pb-6 mb-6 border-b border-gray-100 dark:border-gray-700/50 last:border-0 last:pb-0 last:mb-0 animate-in slide-in-from-bottom-2 duration-300">
+                   <div className="section-container pb-6 mb-6 border-b border-gray-100  last:border-0 last:pb-0 last:mb-0 animate-in slide-in-from-bottom-2 duration-300">
                      <div className="flex flex-col gap-3 mb-4">
                        <div className="flex items-center justify-between">
                          <div className="flex items-center gap-3">
                            <div className="w-1.5 h-6 rounded-full bg-blue-500" />
-                           <h4 className="text-xl font-black text-gray-800 dark:text-gray-100 tracking-tight leading-none">{'\ud83c\udf10'} 全局标签</h4>
+                           <h4 className="text-xl font-black text-gray-800  tracking-tight leading-none">{'\ud83c\udf10'} 全局标签</h4>
                          </div>
                        </div>
                        <div className="flex gap-2 pl-4.5">
@@ -218,7 +218,7 @@ export function GlobalFilter({
                              const ids = globalTags.map(t => t.id);
                              setSelectedSubTagIds(prev => [...new Set([...prev, ...ids])]);
                            }}
-                           className="px-2 py-0.5 bg-gray-50 dark:bg-gray-800/50 rounded-md text-[9px] font-bold text-gray-500/70 hover:text-blue-500 transition-colors uppercase tracking-tight border border-gray-100 dark:border-gray-700"
+                           className="px-2 py-0.5 bg-gray-50  rounded-md text-[9px] font-bold text-gray-500/70 hover:text-blue-500 transition-colors uppercase tracking-tight border border-gray-100 "
                          >
                            全选
                          </button>
@@ -227,7 +227,7 @@ export function GlobalFilter({
                              const ids = globalTags.map(t => t.id);
                              setSelectedSubTagIds(prev => prev.filter(tid => !ids.includes(tid)));
                            }}
-                           className="px-2 py-0.5 bg-gray-50 dark:bg-gray-800/50 rounded-md text-[9px] font-bold text-gray-500/70 hover:text-red-500 transition-colors uppercase tracking-tight border border-gray-100 dark:border-gray-700"
+                           className="px-2 py-0.5 bg-gray-50  rounded-md text-[9px] font-bold text-gray-500/70 hover:text-red-500 transition-colors uppercase tracking-tight border border-gray-100 "
                          >
                            全不选
                          </button>
@@ -262,7 +262,7 @@ export function GlobalFilter({
                })()}
 
                {(!isTheaterMode || !isFoodMode || !isTravelMode) && (
-                 <div className="mt-4 p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-2xl border border-blue-100/50 dark:border-blue-900/30">
+                 <div className="mt-4 p-4 bg-blue-50/50  rounded-2xl border border-blue-100/50">
                     <p className="text-[10px] text-blue-500/70 font-bold text-center">
                       更多模式可在【功能实验室】中开启
                     </p>
@@ -271,13 +271,13 @@ export function GlobalFilter({
             </div>
 
             {/* Footer Actions — Phase 160: Renamed Reset to Deselect All, Added Select All */}
-            <div className="p-6 bg-gray-50/80 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-800 shrink-0 flex gap-3">
+            <div className="p-6 bg-gray-50/80  border-t border-gray-100  shrink-0 flex gap-3">
               <button
                 onClick={() => {
                   setSelectedFunctionIds([]);
                   setSelectedSubTagIds([]);
                 }}
-                className="flex-1 py-4 text-sm font-black uppercase tracking-widest text-slate-400 hover:text-red-500 transition-colors border-2 border-transparent hover:border-red-100 dark:hover:border-red-900/30 rounded-xl"
+                className="flex-1 py-4 text-sm font-black uppercase tracking-widest text-slate-400 hover:text-red-500 transition-colors border-2 border-transparent hover:border-red-100  rounded-xl"
               >
                 全不选
               </button>
@@ -286,7 +286,7 @@ export function GlobalFilter({
                   setSelectedFunctionIds(functionTags.map(t => t.id));
                   setSelectedSubTagIds(subTags.map(t => t.id));
                 }}
-                className="flex-1 py-4 text-sm font-black uppercase tracking-widest text-slate-500 hover:text-blue-600 transition-colors border-2 border-transparent hover:border-blue-100 dark:hover:border-blue-900/30 rounded-xl"
+                className="flex-1 py-4 text-sm font-black uppercase tracking-widest text-slate-500 hover:text-blue-600 transition-colors border-2 border-transparent hover:border-blue-100  rounded-xl"
               >
                 全选
               </button>

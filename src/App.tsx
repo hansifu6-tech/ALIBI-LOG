@@ -6,7 +6,7 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Bookmark, Sparkles, House, Heart, LogOut, User as UserIcon, LayoutGrid, List, Table2, X, Moon, Sun, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, ChevronDown, ChartNoAxesCombined, Palmtree } from 'lucide-react';
+import { Bookmark, Sparkles, House, Heart, LogOut, User as UserIcon, LayoutGrid, List, Table2, X, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, ChevronDown, ChartNoAxesCombined, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { TheaterSummary } from './components/TheaterSummary';
@@ -97,23 +97,6 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
   
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const savedTheme = localStorage.getItem('alibi_theme');
-    if (savedTheme) {
-      return savedTheme as 'light' | 'dark';
-    }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  });
-
-  useEffect(() => {
-    localStorage.setItem('alibi_theme', theme);
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
-
   // -- Rainbow Border Toggle --
   const [showRainbowBorder, setShowRainbowBorder] = useState<boolean>(() => {
     const saved = localStorage.getItem('alibi_show_rainbow_border');
@@ -340,7 +323,7 @@ function App() {
   // ── Loading spinner ──────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 ">
         <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -361,35 +344,35 @@ function App() {
             <header className="fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
               <div className="flex items-center gap-3">
                 <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
-                <button className="flex items-center gap-2 font-bold text-sm" onClick={() => setPanel('account')}>
-                  <House className="text-indigo-500" size={17}/>我的空间<ChevronDown size={14}/>
+                <button className="flex items-center gap-1.5 font-bold text-base" onClick={() => setPanel('account')}>
+                  <House className="text-indigo-500" size={19}/>我的空间<ChevronDown size={14}/>
                 </button>
               </div>
-              <div className="view-tabs ml-auto flex items-center gap-1 md:absolute md:left-[36%] lg:left-1/2 md:-translate-x-1/2">
+              <div className="view-tabs ml-auto flex items-center gap-1 md:absolute md:left-[36%] lg:left-[44%] xl:left-1/2 md:-translate-x-1/2">
                 {([['calendar','日历',LayoutGrid],['timeline','时间轴',List],['table','表格',Table2]] as const).map(([id,label,Icon]) =>
                   <button key={id} title={label} aria-label={label} aria-pressed={viewMode===id}
                     onClick={() => setViewMode(id)}
-                    className="flex items-center justify-center gap-2 size-9 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500 dark:text-slate-400 aria-pressed:bg-slate-900 aria-pressed:text-white dark:aria-pressed:bg-indigo-600">
+                    className="flex items-center justify-center gap-2 size-9 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500  aria-pressed:bg-slate-900 aria-pressed:text-white ">
                     <Icon size={17}/><span className="hidden lg:inline">{label}</span>
                   </button>)}
               </div>
-              <button aria-label="筛选" className="md:hidden size-9 ml-1 grid place-items-center rounded-xl text-slate-500 dark:text-slate-300 aria-pressed:bg-indigo-100 aria-pressed:text-indigo-600" onClick={()=>setIsFilterOpen(true)}
+              <button aria-label="筛选" className="md:hidden size-9 ml-1 grid place-items-center rounded-xl text-slate-500  aria-pressed:bg-indigo-100 aria-pressed:text-indigo-600" onClick={()=>setIsFilterOpen(true)}
                 aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={18}/></button>
             </header>
-            <nav aria-label="常用操作" className="journal-nav fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-0 lg:gap-3 md:border-none">
-              <button className="md:hidden flex flex-col items-center gap-1 text-xs p-2 text-indigo-500" onClick={() => {setViewMode('calendar'); window.scrollTo({top:0,behavior:'smooth'})}}>
+            <nav aria-label="常用操作" className="journal-nav fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-0 xl:gap-3 md:border-none">
+              <button className="md:hidden flex flex-col items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 text-indigo-500" onClick={() => {setViewMode('calendar'); window.scrollTo({top:0,behavior:'smooth'})}}>
                 <CalendarCheck size={20}/>日历
               </button>
-              <button title="筛选" aria-label="筛选" className="hidden md:flex flex-col md:flex-row items-center gap-1 text-xs p-2 aria-pressed:text-indigo-500" onClick={() => setIsFilterOpen(true)}
+              <button title="筛选" aria-label="筛选" className="hidden md:flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 aria-pressed:text-indigo-500" onClick={() => setIsFilterOpen(true)}
                 aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={19}/>筛选</button>
-              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={()=>setPanel('collection')}><Bookmark size={20}/>收藏</button>
+              <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={()=>setPanel('collection')}><Bookmark size={20}/>收藏</button>
               <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => handleOpenModal(new Date())}><Plus size={23}/></button>
-              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={() => setPanel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
-              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={() => setPanel('account')}><UserIcon size={20}/>我的</button>
+              <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => setPanel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
+              <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => setPanel('account')}><UserIcon size={20}/>我的</button>
             </nav>
             {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'我的'}
               onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
-              className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">
+              className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white  text-slate-800  shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">
               <div className="p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center gap-3 text-xl font-black">
                   <span className="grid place-items-center size-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-400 text-white shadow-md shadow-indigo-400/20">
@@ -402,7 +385,7 @@ function App() {
                 {panel==='collection' ? <div className="text-center rounded-2xl bg-amber-400/10 p-5">
                   <Bookmark className="mx-auto mb-3 text-amber-500" size={28}/>
                   <p>收藏夹正在开发中</p>
-                  <p className="mt-2 text-xs font-normal leading-5 text-slate-500 dark:text-slate-300">这里将收纳你挑选的餐厅、菜品和活动。<br/>日历记录不会自动加入收藏。</p>
+                  <p className="mt-2 text-xs font-normal leading-5 text-slate-500 ">这里将收纳你挑选的餐厅、菜品和活动。<br/>日历记录不会自动加入收藏。</p>
                 </div> : <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
                   {panel==='reports' ? <>
@@ -414,7 +397,6 @@ function App() {
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
                     <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
-                    <button data-tone="purple" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}{theme==='dark'?'切换浅色模式':'切换深色模式'}</button>
                     {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
                     <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
                   </>}
@@ -514,7 +496,7 @@ function App() {
 
             {/* Global Footer Disclaimer */}
             <div className="mt-12 pb-6 text-center px-4">
-              <p className="text-[12px] text-[#bbb] dark:text-[#555] leading-relaxed">
+              <p className="text-[12px] text-[#bbb]  leading-relaxed">
                 本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
               </p>
             </div>

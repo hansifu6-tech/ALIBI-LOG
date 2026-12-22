@@ -1394,7 +1394,7 @@ export function RecordModal({
           })}
         </div>
         <div className="flex items-center gap-1.5 min-w-[3rem] shrink-0">
-          <span className="text-lg font-black text-slate-800 dark:text-gray-100">{value.toFixed(1)}</span>
+          <span className="text-lg font-black text-slate-800">{value.toFixed(1)}</span>
           {value > 0 && (
             <button 
               onClick={(e) => { e.stopPropagation(); onChange(0); }}
@@ -1419,12 +1419,12 @@ export function RecordModal({
   if (!isOpen) return null;
   const tagControls = (id: string, label: string) => (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      <strong className="mr-auto text-sm dark:text-gray-200">{label}</strong>
+      <strong className="mr-auto text-sm">{label}</strong>
       <button type="button" className="text-blue-500 py-2 px-1"
         onClick={() => { setTagSearch(''); setTagPanel(tagPanel===id?'':id); setRenamingTagId(null) }}>
         {tagPanel===id?'收起':'全部与管理'}
       </button>
-      {tagPanel===id && <input type="search" aria-label={'搜索'+label} placeholder="搜索标签" className="w-full border border-gray-300 rounded-lg p-2 dark:bg-gray-900 dark:text-white" value={tagSearch} onChange={e=>setTagSearch(e.target.value)}/>}
+      {tagPanel===id && <input type="search" aria-label={'搜索'+label} placeholder="搜索标签" className="w-full border border-gray-300 rounded-lg p-2  " value={tagSearch} onChange={e=>setTagSearch(e.target.value)}/>}
     </div>
   )
   const visibleTags = (items: RecordTag[], id: string) => {
@@ -1448,13 +1448,13 @@ export function RecordModal({
       }}
     >
       <div
-        className="bg-white dark:bg-gray-800 sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90dvh]"
+        className="bg-white  sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2 border-b border-gray-100 dark:border-gray-700 shrink-0">
-          <button onClick={onClose} className="justify-self-start text-sm py-2 dark:text-gray-200">{activeTab==='habit'?'关闭':'取消'}</button>
-          <h2 className="text-lg font-black bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent dark:from-blue-300 dark:to-violet-300">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2 border-b border-gray-100  shrink-0">
+          <button onClick={onClose} className="justify-self-start text-sm py-2">{activeTab==='habit'?'关闭':'取消'}</button>
+          <h2 className="text-lg font-black bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent">
             {editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}
           </h2>
           {activeTab!=='habit' && <button onClick={handleSaveSpecial} disabled={!specialTitle.trim() || isUploading}
@@ -1465,7 +1465,7 @@ export function RecordModal({
 
         {/* Dynamic Tabs */}
         {!editingRecord && (isHabitMode || isTheaterMode || isFoodMode || isTravelMode) && (
-          <div className="flex border-b border-gray-100 dark:border-gray-700/50 shrink-0 overflow-x-auto scrollbar-hide">
+          <div className="flex border-b border-gray-100  shrink-0 overflow-x-auto scrollbar-hide">
             {(Object.entries(modulesConfig) as [keyof typeof modulesConfig, any][]).map(([key, config]) => {
               // Check if mode is enabled
               const stateKey = config.stateKey;
@@ -1508,13 +1508,13 @@ export function RecordModal({
               {/* Part 1: New Habit form (Refined) */}
               <div className="space-y-6">
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🚀 新建习惯</label>
+                  <label className="text-sm font-bold text-gray-700">🚀 新建习惯</label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={dailyContent}
                       onChange={(e) => setDailyContent(e.target.value)}
-                      className="flex-1 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900 dark:text-slate-100"
+                      className="flex-1 p-3.5 rounded-xl border border-gray-200  bg-white  shadow-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900 "
                       placeholder="习惯名称，例如：阅读..."
                       maxLength={20}
                     />
@@ -1529,13 +1529,13 @@ export function RecordModal({
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">📅 周期选择</label>
+                  <label className="text-sm font-bold text-gray-700">📅 周期选择</label>
                   <div className="flex justify-between gap-1">
                     {WEEKDAYS.map((day) => (
                       <button
                         key={day.value}
                         onClick={() => setRepeatDays(prev => prev.includes(day.value) ? prev.filter(d => d !== day.value) : [...prev, day.value].sort())}
-                        className={`flex-1 py-1.5 rounded-lg border-[1.5px] font-bold text-xs transition-all ${repeatDays.includes(day.value) ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-400'
+                        className={`flex-1 py-1.5 rounded-lg border-[1.5px] font-bold text-xs transition-all ${repeatDays.includes(day.value) ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white  border-gray-200  text-gray-400'
                           }`}
                       >
                         {day.label}
@@ -1595,7 +1595,7 @@ export function RecordModal({
 
               {/* Part 2: Manage list (Advanced Inline Editing) */}
               <div className="flex flex-col min-h-0">
-                <div className="sticky top-[-24px] z-20 bg-white dark:bg-gray-800 py-4 mb-2 flex items-center justify-between">
+                <div className="sticky top-[-24px] z-20 bg-white  py-4 mb-2 flex items-center justify-between">
                   <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest text-[10px] md:text-sm">现有习惯管理</h3>
                   
                   {/* Rainbow Toggle Switch */}
@@ -1603,7 +1603,7 @@ export function RecordModal({
                     <span className="text-[10px] md:text-xs text-gray-400 font-medium">开启打卡视觉奖励</span>
                     <button
                       onClick={() => setShowRainbowBorder(!showRainbowBorder)}
-                      className={`relative w-8 h-4.5 rounded-full transition-colors duration-200 outline-none ${showRainbowBorder ? 'bg-blue-500' : 'bg-gray-200 dark:bg-gray-700'}`}
+                      className={`relative w-8 h-4.5 rounded-full transition-colors duration-200 outline-none ${showRainbowBorder ? 'bg-blue-500' : 'bg-gray-200 '}`}
                     >
                       <div className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 bg-white rounded-full transition-transform duration-200 ${showRainbowBorder ? 'translate-x-3.5' : 'translate-x-0'}`} />
                     </button>
@@ -1616,12 +1616,12 @@ export function RecordModal({
 
                     if (isEditing) {
                       return (
-                        <div key={habit.id} className="flex flex-col gap-4 p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-2xl border-2 border-blue-400/50 shadow-md">
+                        <div key={habit.id} className="flex flex-col gap-4 p-4 bg-blue-50/50  rounded-2xl border-2 border-blue-400/50 shadow-md">
                           <input
                             type="text"
                             value={editHabitName}
                             onChange={(e) => setEditHabitName(e.target.value)}
-                            className="bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100"
+                            className="bg-white  border border-blue-200  rounded-lg px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 "
                             placeholder="习惯名称..."
                             autoFocus
                           />
@@ -1637,7 +1637,7 @@ export function RecordModal({
                                     onClick={() => setEditHabitDays(prev =>
                                       active ? prev.filter(d => d !== day.value) : [...prev, day.value].sort()
                                     )}
-                                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all shrink-0 ${active ? 'bg-blue-600 text-white' : 'bg-[#F0F0F0] text-[var(--habit-unchecked-text)] border border-gray-100 dark:border-[rgba(255,255,255,0.2)] dark:hover:bg-gray-200'
+                                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all shrink-0 ${active ? 'bg-blue-600 text-white' : 'bg-[#F0F0F0] text-[var(--habit-unchecked-text)] border border-gray-100  '
                                       }`}
                                   >
                                     {day.label}
@@ -1684,7 +1684,7 @@ export function RecordModal({
 
                           <div className="space-y-2">
                             <label className="text-[10px] font-bold text-blue-400 uppercase tracking-widest">更换主题色</label>
-                            <div className="flex flex-wrap gap-1.5 w-full bg-white/50 dark:bg-black/20 p-2 rounded-xl">
+                            <div className="flex flex-wrap gap-1.5 w-full bg-white/50  p-2 rounded-xl">
                               {defaultColors.map((color, i) => (
                                 <button
                                   key={i}
@@ -1699,7 +1699,7 @@ export function RecordModal({
                           <div className="flex justify-end gap-2 mt-1">
                             <button
                               onClick={() => setEditingHabitId(null)}
-                              className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:text-gray-700 bg-gray-100 dark:bg-gray-800 rounded-lg"
+                              className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:text-gray-700 bg-gray-100  rounded-lg"
                             >
                               取消
                             </button>
@@ -1726,12 +1726,12 @@ export function RecordModal({
                     }
 
                     return (
-                      <div key={habit.id} className="flex flex-col gap-3 p-4 bg-white dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm group hover:border-blue-200 transition-colors">
+                      <div key={habit.id} className="flex flex-col gap-3 p-4 bg-white  rounded-2xl border border-gray-100  shadow-sm group hover:border-blue-200 transition-colors">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 flex-1 min-w-0">
                             <div className="w-3 h-3 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: habit.color?.bg }} />
                             <span
-                              className="text-sm font-semibold text-gray-800 dark:text-gray-100 w-full overflow-hidden truncate cursor-pointer hover:text-blue-600"
+                              className="text-sm font-semibold text-gray-800  w-full overflow-hidden truncate cursor-pointer hover:text-blue-600"
                               onClick={() => {
                                 setEditingHabitId(habit.id);
                                 setEditHabitName(habit.content);
@@ -1774,7 +1774,7 @@ export function RecordModal({
                             return (
                               <div
                                 key={day.value}
-                                className={`w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold transition-all ${isSelected ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400' : 'bg-[#F0F0F0] text-[var(--habit-unchecked-text)] dark:hover:bg-gray-200'
+                                className={`w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold transition-all ${isSelected ? 'bg-blue-100 text-blue-600  ' : 'bg-[#F0F0F0] text-[var(--habit-unchecked-text)] '
                                   }`}
                               >
                                 {day.label}
@@ -1795,9 +1795,9 @@ export function RecordModal({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="space-y-4 border-b border-gray-100 dark:border-gray-700 pb-4">
+              <div className="space-y-4 border-b border-gray-100  pb-4">
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">
+                  <label className="text-sm font-bold text-gray-700">
                     {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : '📝 事件名称'}
                   </label>
                   
@@ -1805,12 +1805,12 @@ export function RecordModal({
                     <div className="flex flex-col gap-3">
                       {/* Province/City Selectors */}
                       <div className="flex gap-2 text-xs">
-                        <div className="flex-1 flex items-center gap-1.5 p-2 rounded-lg bg-orange-50/50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30">
+                        <div className="flex-1 flex items-center gap-1.5 p-2 rounded-lg bg-orange-50/50  border border-orange-100">
                           <span className="text-orange-400 font-medium whitespace-nowrap">省份</span>
                           <select 
                             value={foodProvince}
                             onChange={(e) => setFoodProvince(e.target.value)}
-                            className="bg-transparent outline-none w-full text-slate-700 dark:text-slate-300 cursor-pointer"
+                            className="bg-transparent outline-none w-full text-slate-700  cursor-pointer"
                           >
                             <option value="">全部</option>
                             {provinceData.map(p => (
@@ -1818,12 +1818,12 @@ export function RecordModal({
                             ))}
                           </select>
                         </div>
-                        <div className="flex-1 flex items-center gap-1.5 p-2 rounded-lg bg-orange-50/50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30">
+                        <div className="flex-1 flex items-center gap-1.5 p-2 rounded-lg bg-orange-50/50  border border-orange-100">
                           <span className="text-orange-400 font-medium whitespace-nowrap">城市</span>
                           <select 
                             value={foodCity}
                             onChange={(e) => setFoodCity(e.target.value)}
-                            className="bg-transparent outline-none w-full text-slate-700 dark:text-slate-300 cursor-pointer"
+                            className="bg-transparent outline-none w-full text-slate-700  cursor-pointer"
                           >
                             <option value="全国">全国</option>
                             {(provinceData.find(p => foodProvince && (p.name === foodProvince || foodProvince.includes(p.name)))?.cities || []).map(c => (
@@ -1835,7 +1835,7 @@ export function RecordModal({
                           type="button"
                           onClick={handleManualLocation}
                           title="精准定位当前城市"
-                          className="flex items-center justify-center p-2 rounded-lg bg-orange-50/50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-900/40 transition-colors"
+                          className="flex items-center justify-center p-2 rounded-lg bg-orange-50/50  border border-orange-100  text-orange-400 hover:bg-orange-100  transition-colors"
                         >
                           <LocateFixed size={16} className={isLocationLoading ? 'animate-spin' : ''} />
                         </button>
@@ -1903,7 +1903,7 @@ export function RecordModal({
                           });
                         }
                       }}
-                      className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm focus:ring-2 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900 dark:text-slate-100"
+                      className="w-full p-3 rounded-xl border border-gray-200  bg-white  shadow-sm focus:ring-2 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900 "
                       style={{ '--tw-ring-color': themeColor } as any}
                       placeholder={activeTab === 'food' ? "搜索店名或手动输入" : activeTab === 'theatre' ? "请输入演出名称" : activeTab === 'travel' ? "请输入旅行主题，如“春游江南”" : "请输入事件名称"}
                       maxLength={30}
@@ -1911,7 +1911,7 @@ export function RecordModal({
                     
                     {/* 自定义联想结果列表 */}
                     {showSuggestions && foodSuggestions.length > 0 && (
-                      <div className="absolute top-full left-0 right-0 z-[9999] mt-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-2xl max-h-64 overflow-y-auto overflow-x-hidden animate-in fade-in zoom-in-95 duration-200">
+                      <div className="absolute top-full left-0 right-0 z-[9999] mt-2 bg-white  border border-gray-100  rounded-2xl shadow-2xl max-h-64 overflow-y-auto overflow-x-hidden animate-in fade-in zoom-in-95 duration-200">
                         {foodSuggestions.map((item, idx) => (
                           <div 
                             key={`${item.id}-${idx}`}
@@ -1919,13 +1919,13 @@ export function RecordModal({
                               e.preventDefault(); // 极其重要：防止 input blur 抢先关掉列表
                               (window as any).handlePoiSelect(item);
                             }}
-                            className="p-3.5 hover:bg-orange-50 dark:hover:bg-orange-950/30 cursor-pointer border-b last:border-0 border-gray-50 dark:border-gray-700 transition-colors group"
+                            className="p-3.5 hover:bg-orange-50  cursor-pointer border-b last:border-0 border-gray-50  transition-colors group"
                           >
-                            <div className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                            <div className="text-sm font-bold text-slate-800  group-hover:text-orange-600  transition-colors">
                               {item.name}
                             </div>
                             {item.address && (
-                              <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-1 line-clamp-1 flex items-center gap-1">
+                              <div className="text-[10px] text-gray-400  mt-1 line-clamp-1 flex items-center gap-1">
                                 <MapPin size={10} /> {item.address}
                               </div>
                             )}
@@ -1939,19 +1939,19 @@ export function RecordModal({
                 {activeTab === 'food' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1 duration-300">
                     <div className="space-y-2">
-                       <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                       <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                          📍 地址
                        </label>
                        <input 
                          type="text"
                          value={foodAddress}
                          onChange={(e) => setFoodAddress(e.target.value)}
-                         className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm outline-none focus:ring-1 focus:ring-orange-400"
+                         className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm outline-none focus:ring-1 focus:ring-orange-400"
                          placeholder="餐厅详细地址"
                        />
                     </div>
                     <div className="space-y-2">
-                       <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                       <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                          💰 人均/总价
                        </label>
                        <div className="relative">
@@ -1960,13 +1960,13 @@ export function RecordModal({
                            type="number"
                            value={foodPrice}
                            onChange={(e) => setFoodPrice(e.target.value)}
-                           className="w-full pl-8 pr-3 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm outline-none focus:ring-1 focus:ring-orange-400"
+                           className="w-full pl-8 pr-3 py-3 rounded-xl border border-gray-200  bg-white  text-sm outline-none focus:ring-1 focus:ring-orange-400"
                            placeholder="0.00"
                          />
                        </div>
                     </div>
                     <div className="col-span-full space-y-2 pb-2">
-                       <label className="text-sm font-bold text-gray-700 dark:text-gray-300">⭐ 综合评分</label>
+                       <label className="text-sm font-bold text-gray-700">⭐ 综合评分</label>
                        <DecimalRating value={foodRating} onChange={setFoodRating} />
                     </div>
 
@@ -1979,7 +1979,7 @@ export function RecordModal({
                             <button
                               type="button"
                               onClick={() => setFoodDishes([{ name: '', rating: 0 }])}
-                              className="text-xs font-bold text-gray-400 hover:text-red-500 transition-colors px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20"
+                              className="text-xs font-bold text-gray-400 hover:text-red-500 transition-colors px-2 py-1 rounded-lg hover:bg-red-50 "
                             >
                               清空
                             </button>
@@ -1987,7 +1987,7 @@ export function RecordModal({
                           <button
                             type="button"
                             onClick={() => setFoodDishes(prev => [...prev, { name: '', rating: 0 }])}
-                            className="text-xs font-bold text-orange-500 hover:text-orange-600 transition-colors px-2 py-1 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900/20"
+                            className="text-xs font-bold text-orange-500 hover:text-orange-600 transition-colors px-2 py-1 rounded-lg hover:bg-orange-50 "
                           >
                             + 添加菜品
                           </button>
@@ -1995,7 +1995,7 @@ export function RecordModal({
                       </div>
                       <div className="space-y-2">
                         {foodDishes.map((dish, idx) => (
-                          <div key={idx} className="flex items-center gap-2 bg-orange-50/50 dark:bg-orange-900/10 rounded-xl p-2.5 border border-orange-100/50 dark:border-orange-800/30">
+                          <div key={idx} className="flex items-center gap-2 bg-orange-50/50  rounded-xl p-2.5 border border-orange-100/50">
                             <input
                               type="text"
                               value={dish.name}
@@ -2004,7 +2004,7 @@ export function RecordModal({
                                 updated[idx] = { ...updated[idx], name: e.target.value };
                                 setFoodDishes(updated);
                               }}
-                              className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm outline-none focus:ring-1 focus:ring-orange-400 text-gray-800 dark:text-gray-100"
+                              className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-gray-200  bg-white  text-sm outline-none focus:ring-1 focus:ring-orange-400 text-gray-800 "
                               placeholder="菜品名称"
                               maxLength={20}
                             />
@@ -2038,7 +2038,7 @@ export function RecordModal({
                               <button
                                 type="button"
                                 onClick={() => setFoodDishes(prev => prev.filter((_, i) => i !== idx))}
-                                className="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all text-sm"
+                                className="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50  transition-all text-sm"
                               >
                                 ✕
                               </button>
@@ -2060,7 +2060,7 @@ export function RecordModal({
                           setNormalProvince(e.target.value);
                           setNormalCity('全国');
                         }}
-                        className="flex-1 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-blue-400"
+                        className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400"
                       >
                         <option value="">选择省份</option>
                         {provinceData.map(p => (
@@ -2071,7 +2071,7 @@ export function RecordModal({
                         value={normalCity}
                         onChange={(e) => setNormalCity(e.target.value)}
                         disabled={!normalProvince}
-                        className="flex-1 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-blue-400 disabled:opacity-50"
+                        className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400 disabled:opacity-50"
                       >
                         <option value="全国">选择城市</option>
                         {normalProvince && provinceData.find(p => p.name === normalProvince)?.cities.map(c => (
@@ -2082,7 +2082,7 @@ export function RecordModal({
                         type="button"
                         onClick={handleNormalManualLocation}
                         disabled={isNormalLocationLoading}
-                        className="shrink-0 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all active:scale-95 disabled:opacity-50"
+                        className="shrink-0 p-2.5 rounded-xl border border-gray-200  bg-white  text-blue-500 hover:bg-blue-50  transition-all active:scale-95 disabled:opacity-50"
                         title="自动定位"
                       >
                         <LocateFixed size={16} className={isNormalLocationLoading ? 'animate-spin' : ''} />
@@ -2098,20 +2098,20 @@ export function RecordModal({
                           value={normalLocationName}
                           onChange={e => handleNormalPoiSearch(e.target.value)}
                           onFocus={() => { if (normalSuggestions.length > 0) setShowNormalSuggestions(true); }}
-                          className="w-full pl-9 pr-3 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-blue-400"
+                          className="w-full pl-9 pr-3 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400"
                           placeholder="搜索地点名称..."
                         />
                       </div>
                       {showNormalSuggestions && normalSuggestions.length > 0 && (
-                        <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
+                        <div className="absolute left-0 right-0 top-full mt-1 bg-white  border border-gray-200  rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
                           {normalSuggestions.map((poi: any, idx: number) => (
                             <button
                               key={poi.id || idx}
                               type="button"
                               onClick={() => handleNormalPoiSelect(poi)}
-                              className="w-full text-left px-3 py-2.5 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+                              className="w-full text-left px-3 py-2.5 hover:bg-blue-50  transition-colors border-b border-gray-100  last:border-b-0"
                             >
-                              <div className="text-sm font-medium text-gray-800 dark:text-gray-100">{poi.name}</div>
+                              <div className="text-sm font-medium text-gray-800">{poi.name}</div>
                               <div className="text-xs text-gray-400 mt-0.5">{poi.district}{poi.address}</div>
                             </button>
                           ))}
@@ -2129,15 +2129,15 @@ export function RecordModal({
 
                 {activeTab !== 'travel' && (
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">📅 选择日期</label>
+                  <label className="text-sm font-bold text-gray-700">📅 选择日期</label>
                   <div className="grid grid-cols-3 gap-2">
-                    <select value={selYear} onChange={e => setSelYear(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 outline-none text-sm text-gray-800 dark:text-gray-100">
+                    <select value={selYear} onChange={e => setSelYear(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200  bg-white  outline-none text-sm text-gray-800">
                       {currentYears.map(v => <option key={v} value={v}>{v}年</option>)}
                     </select>
-                    <select value={selMonth} onChange={e => setSelMonth(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 outline-none text-sm text-gray-800 dark:text-gray-100">
+                    <select value={selMonth} onChange={e => setSelMonth(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200  bg-white  outline-none text-sm text-gray-800">
                       {currentMonths.map(v => <option key={v} value={v}>{v}月</option>)}
                     </select>
-                    <select value={selDay} onChange={e => setSelDay(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 outline-none text-sm text-gray-800 dark:text-gray-100">
+                    <select value={selDay} onChange={e => setSelDay(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200  bg-white  outline-none text-sm text-gray-800">
                       {currentDays.map(v => <option key={v} value={v}>{v}日</option>)}
                     </select>
                   </div>
@@ -2174,7 +2174,7 @@ export function RecordModal({
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs transition-all shadow-sm ${
                             selectedTagIds.includes(tag.id) 
                               ? 'text-white border-transparent' 
-                              : 'bg-white text-gray-800 border-gray-200 dark:bg-gray-900 dark:text-gray-200'
+                              : 'bg-white text-gray-800 border-gray-200  '
                           }`}
                           style={{ 
                             backgroundColor: selectedTagIds.includes(tag.id) ? themeColor : undefined,
@@ -2194,7 +2194,7 @@ export function RecordModal({
                                   }
                                   if (e.key === 'Escape') setRenamingTagId(null);
                                 }}
-                                className="px-1.5 py-0.5 rounded border border-purple-400 text-xs w-20 bg-white dark:bg-gray-900 outline-none text-gray-800 dark:text-gray-200"
+                                className="px-1.5 py-0.5 rounded border border-purple-400 text-xs w-20 bg-white  outline-none text-gray-800 "
                               />
                               <button onClick={() => { if (renameValue.trim()) { onRenameTag(tag.id, renameValue.trim()); } setRenamingTagId(null); }} className="p-0.5 text-green-500 hover:text-green-600"><Check size={12} /></button>
                               <button onClick={() => setRenamingTagId(null)} className="p-0.5 text-gray-400 hover:text-gray-600"><X size={12} /></button>
@@ -2210,7 +2210,7 @@ export function RecordModal({
                               {tagPanel==='mode' && <>
                               <button
                                 onClick={(e) => { e.stopPropagation(); setRenamingTagId(tag.id); setRenameValue(tag.name); }}
-                                className="text-gray-400 hover:text-blue-500 ml-0.5 transition-colors p-0.5 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                className="text-gray-400 hover:text-blue-500 ml-0.5 transition-colors p-0.5 rounded-full hover:bg-blue-50 "
                                 title="重命名标签"
                               >
                                 <Pencil size={10} />
@@ -2221,7 +2221,7 @@ export function RecordModal({
                                   onDeleteTag(tag.id);
                                   setSelectedTagIds(prev => prev.filter(id => id !== tag.id));
                                 }} 
-                                className="text-gray-400 hover:text-red-500 ml-0.5 transition-colors p-0.5 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20"
+                                className="text-gray-400 hover:text-red-500 ml-0.5 transition-colors p-0.5 rounded-full hover:bg-red-50 "
                                 title="从数据库中永久删除此标签"
                               >
                                 <X size={12} strokeWidth={3} />
@@ -2239,7 +2239,7 @@ export function RecordModal({
                           value={newTagName}
                           onChange={e => setNewTagName(e.target.value)}
                           onKeyDown={e => e.key === 'Enter' && handleAddNewTag()}
-                          className={`px-3 py-1.5 rounded-full border text-xs w-24 bg-white dark:bg-gray-900 outline-none ${activeTab === 'theatre' ? 'border-purple-400' : 'border-gray-400'}`}
+                          className={`px-3 py-1.5 rounded-full border text-xs w-24 bg-white  outline-none ${activeTab === 'theatre' ? 'border-purple-400' : 'border-gray-400'}`}
                           placeholder="标签名..."
                         />
                         <button
@@ -2317,7 +2317,7 @@ export function RecordModal({
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs transition-all shadow-sm ${
                             selectedTagIds.includes(tag.id) 
                               ? 'text-white border-transparent' 
-                              : 'bg-white text-gray-800 border-gray-200 dark:bg-gray-900 dark:text-gray-200'
+                              : 'bg-white text-gray-800 border-gray-200  '
                           }`}
                           style={{ 
                             backgroundColor: selectedTagIds.includes(tag.id) ? '#2563eb' : undefined,
@@ -2334,7 +2334,7 @@ export function RecordModal({
                                   if (e.key === 'Enter' && renameValue.trim()) { onRenameTag(tag.id, renameValue.trim()); setRenamingTagId(null); }
                                   if (e.key === 'Escape') setRenamingTagId(null);
                                 }}
-                                className="px-1.5 py-0.5 rounded border border-blue-400 text-xs w-20 bg-white dark:bg-gray-900 outline-none text-gray-800 dark:text-gray-200"
+                                className="px-1.5 py-0.5 rounded border border-blue-400 text-xs w-20 bg-white  outline-none text-gray-800 "
                               />
                               <button onClick={() => { if (renameValue.trim()) { onRenameTag(tag.id, renameValue.trim()); } setRenamingTagId(null); }} className="p-0.5 text-green-500 hover:text-green-600"><Check size={12} /></button>
                               <button onClick={() => setRenamingTagId(null)} className="p-0.5 text-gray-400 hover:text-gray-600"><X size={12} /></button>
@@ -2374,7 +2374,7 @@ export function RecordModal({
                           value={newGlobalTagName}
                           onChange={e => setNewGlobalTagName(e.target.value)}
                           onKeyDown={e => e.key === 'Enter' && handleAddGlobalTag()}
-                          className="px-3 py-1.5 rounded-full border border-blue-400 text-xs w-24 bg-white dark:bg-gray-900 outline-none"
+                          className="px-3 py-1.5 rounded-full border border-blue-400 text-xs w-24 bg-white  outline-none"
                           placeholder="标签名..."
                         />
                         <button onClick={handleAddGlobalTag} className="p-1.5 bg-blue-600 text-white rounded-full transition-all active:scale-90"><Check size={14} /></button>
@@ -2418,30 +2418,30 @@ export function RecordModal({
 
                     {/* 起止时间 — Start & End Date Dropdowns */}
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                      <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                         📅 起止时间
                       </label>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-gray-400 shrink-0 font-bold">从</span>
-                        <select value={selYear} onChange={e => setSelYear(Number(e.target.value))} className="flex-1 p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none">
+                        <select value={selYear} onChange={e => setSelYear(Number(e.target.value))} className="flex-1 p-2 rounded-lg border border-gray-200  bg-white  text-sm text-gray-800  outline-none">
                           {currentYears.map(v => <option key={v} value={v}>{v}年</option>)}
                         </select>
-                        <select value={selMonth} onChange={e => setSelMonth(Number(e.target.value))} className="w-16 p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none">
+                        <select value={selMonth} onChange={e => setSelMonth(Number(e.target.value))} className="w-16 p-2 rounded-lg border border-gray-200  bg-white  text-sm text-gray-800  outline-none">
                           {currentMonths.map(v => <option key={v} value={v}>{v}月</option>)}
                         </select>
-                        <select value={selDay} onChange={e => setSelDay(Number(e.target.value))} className="w-16 p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none">
+                        <select value={selDay} onChange={e => setSelDay(Number(e.target.value))} className="w-16 p-2 rounded-lg border border-gray-200  bg-white  text-sm text-gray-800  outline-none">
                           {currentDays.map(v => <option key={v} value={v}>{v}日</option>)}
                         </select>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-gray-400 shrink-0 font-bold">到</span>
-                        <select value={(() => { const p = travelEndDate.split('-').map(Number); return p[0] || selYear; })()} onChange={e => { const p = travelEndDate.split('-').map(Number); setTravelEndDate(`${e.target.value}-${String(p[1] || selMonth).padStart(2,'0')}-${String(p[2] || selDay).padStart(2,'0')}`); }} className="flex-1 p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none">
+                        <select value={(() => { const p = travelEndDate.split('-').map(Number); return p[0] || selYear; })()} onChange={e => { const p = travelEndDate.split('-').map(Number); setTravelEndDate(`${e.target.value}-${String(p[1] || selMonth).padStart(2,'0')}-${String(p[2] || selDay).padStart(2,'0')}`); }} className="flex-1 p-2 rounded-lg border border-gray-200  bg-white  text-sm text-gray-800  outline-none">
                           {currentYears.map(v => <option key={v} value={v}>{v}年</option>)}
                         </select>
-                        <select value={(() => { const p = travelEndDate.split('-').map(Number); return p[1] || selMonth; })()} onChange={e => { const p = travelEndDate.split('-').map(Number); setTravelEndDate(`${p[0] || selYear}-${String(e.target.value).padStart(2,'0')}-${String(p[2] || selDay).padStart(2,'0')}`); }} className="w-16 p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none">
+                        <select value={(() => { const p = travelEndDate.split('-').map(Number); return p[1] || selMonth; })()} onChange={e => { const p = travelEndDate.split('-').map(Number); setTravelEndDate(`${p[0] || selYear}-${String(e.target.value).padStart(2,'0')}-${String(p[2] || selDay).padStart(2,'0')}`); }} className="w-16 p-2 rounded-lg border border-gray-200  bg-white  text-sm text-gray-800  outline-none">
                           {currentMonths.map(v => <option key={v} value={v}>{v}月</option>)}
                         </select>
-                        <select value={(() => { const p = travelEndDate.split('-').map(Number); return p[2] || selDay; })()} onChange={e => { const p = travelEndDate.split('-').map(Number); setTravelEndDate(`${p[0] || selYear}-${String(p[1] || selMonth).padStart(2,'0')}-${String(e.target.value).padStart(2,'0')}`); }} className="w-16 p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none">
+                        <select value={(() => { const p = travelEndDate.split('-').map(Number); return p[2] || selDay; })()} onChange={e => { const p = travelEndDate.split('-').map(Number); setTravelEndDate(`${p[0] || selYear}-${String(p[1] || selMonth).padStart(2,'0')}-${String(e.target.value).padStart(2,'0')}`); }} className="w-16 p-2 rounded-lg border border-gray-200  bg-white  text-sm text-gray-800  outline-none">
                           {Array.from({ length: getDaysInMonth((() => { const p = travelEndDate.split('-').map(Number); return p[0] || selYear; })(), (() => { const p = travelEndDate.split('-').map(Number); return p[1] || selMonth; })()) }, (_, i) => i + 1).map(v => <option key={v} value={v}>{v}日</option>)}
                         </select>
                       </div>
@@ -2450,7 +2450,7 @@ export function RecordModal({
 
                     {/* Destinations Multi-Select */}
                     <div className="space-y-1">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                      <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                         📍 目的地
                       </label>
                       {/* Domestic / Overseas Toggle */}
@@ -2458,18 +2458,18 @@ export function RecordModal({
                         <button
                           type="button"
                           onClick={() => { setTravelDestType('domestic'); setTravelDestProvince(''); }}
-                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${travelDestType === 'domestic' ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}
+                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${travelDestType === 'domestic' ? 'bg-emerald-500 text-white' : 'bg-gray-100  text-gray-500'}`}
                         >🇨🇳 境内</button>
                         <button
                           type="button"
                           onClick={() => { setTravelDestType('overseas'); setTravelDestProvince(''); }}
-                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${travelDestType === 'overseas' ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}
+                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${travelDestType === 'overseas' ? 'bg-emerald-500 text-white' : 'bg-gray-100  text-gray-500'}`}
                         >🌍 境外</button>
                       </div>
                       {travelDestinations.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mb-1">
                           {travelDestinations.map((dest, i) => (
-                            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold">
+                            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50  text-emerald-700  rounded-lg text-xs font-bold">
                               {dest}
                               <button
                                 onClick={() => setTravelDestinations(prev => prev.filter((_, idx) => idx !== i))}
@@ -2484,7 +2484,7 @@ export function RecordModal({
                           <select
                             value={travelDestProvince}
                             onChange={e => setTravelDestProvince(e.target.value)}
-                            className="flex-1 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400"
+                            className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400"
                           >
                             <option value="">选择省份</option>
                             {provinceData.map(p => (
@@ -2500,7 +2500,7 @@ export function RecordModal({
                               e.target.value = '';
                             }}
                             disabled={!travelDestProvince}
-                            className="flex-1 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 disabled:opacity-50"
+                            className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 disabled:opacity-50"
                           >
                             <option value="">选择城市</option>
                             {travelDestProvince && provinceData.find(p => p.name === travelDestProvince)?.cities.map(c => (
@@ -2517,7 +2517,7 @@ export function RecordModal({
                             }
                             e.target.value = '';
                           }}
-                          className="w-full p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400"
+                          className="w-full p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400"
                         >
                           <option value="">选择国家/地区</option>
                            {[
@@ -2566,24 +2566,24 @@ export function RecordModal({
 
 
                      {/* Expense Breakdown Card */}
-                     <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/40 overflow-hidden">
+                     <div className="rounded-xl border border-emerald-200  overflow-hidden">
                        {/* Collapsible Header */}
                        <button
                          type="button"
                          onClick={() => setTravelExpenseExpanded(prev => !prev)}
-                         className="w-full flex items-center justify-between px-3 py-2 bg-emerald-100/60 dark:bg-emerald-800/20 hover:bg-emerald-100/80 dark:hover:bg-emerald-800/30 transition-colors"
+                         className="w-full flex items-center justify-between px-3 py-2 bg-emerald-100/60  hover:bg-emerald-100/80  transition-colors"
                        >
-                         <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                           💰 旅行支出 <span className="font-normal text-emerald-500/60 dark:text-emerald-400/50">(可选)</span>
+                         <span className="text-xs font-bold text-emerald-700">
+                           💰 旅行支出 <span className="font-normal text-emerald-500/60">(可选)</span>
                          </span>
                          <div className="flex items-center gap-2">
                            {!travelExpenseExpanded && Number(travelSimpleTotal) > 0 && (
-                             <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">¥{Number(travelSimpleTotal).toLocaleString()}</span>
+                             <span className="text-xs font-black text-emerald-600">¥{Number(travelSimpleTotal).toLocaleString()}</span>
                            )}
                            {travelExpenseExpanded && EXPENSE_CATEGORIES.reduce((s, c) => s + travelExpenses[c.key].reduce((a, i) => a + (Number(i.amount) || 0), 0), 0) > 0 && (
-                             <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">合计 ¥{EXPENSE_CATEGORIES.reduce((s, c) => s + travelExpenses[c.key].reduce((a, i) => a + (Number(i.amount) || 0), 0), 0).toLocaleString()}</span>
+                             <span className="text-xs font-black text-emerald-600">合计 ¥{EXPENSE_CATEGORIES.reduce((s, c) => s + travelExpenses[c.key].reduce((a, i) => a + (Number(i.amount) || 0), 0), 0).toLocaleString()}</span>
                            )}
-                           <span className="text-emerald-500 dark:text-emerald-400 text-[10px] font-bold">
+                           <span className="text-emerald-500  text-[10px] font-bold">
                              {travelExpenseExpanded ? '▲' : '▼'}
                            </span>
                          </div>
@@ -2591,7 +2591,7 @@ export function RecordModal({
 
                        {/* Collapsed: simple total input */}
                        {!travelExpenseExpanded && (
-                         <div className="px-3 py-2 bg-emerald-50/40 dark:bg-emerald-900/10">
+                         <div className="px-3 py-2 bg-emerald-50/40">
                            <div className="relative">
                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400">¥</span>
                              <input
@@ -2600,31 +2600,31 @@ export function RecordModal({
                                value={travelSimpleTotal}
                                onChange={e => setTravelSimpleTotal(e.target.value)}
                                placeholder="总支出"
-                               className="w-full pl-7 pr-3 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
+                               className="w-full pl-7 pr-3 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
                              />
                            </div>
                          </div>
                        )}
 
                         {travelExpenseExpanded && (
-                          <div className="bg-emerald-50/30 dark:bg-emerald-900/10 divide-y divide-emerald-100/50 dark:divide-emerald-800/20">
+                          <div className="bg-emerald-50/30  divide-y divide-emerald-100/50">
                             {([
                               [EXPENSE_CATEGORIES[0], EXPENSE_CATEGORIES[1]],
                               [EXPENSE_CATEGORIES[2], EXPENSE_CATEGORIES[3]],
                               [EXPENSE_CATEGORIES[4], EXPENSE_CATEGORIES[5]],
                             ] as [typeof EXPENSE_CATEGORIES[0], typeof EXPENSE_CATEGORIES[0]][]).map(([catA, catB], pairIdx) => (
-                              <div key={pairIdx} className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-emerald-100/50 dark:divide-emerald-800/20">
+                              <div key={pairIdx} className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-emerald-100/50">
                                 {[catA, catB].map(cat => {
                                   const catTotal = travelExpenses[cat.key].reduce((s, itm) => s + (Number(itm.amount) || 0), 0);
                                   return (
                                     <div key={cat.key} className="px-2 py-2 space-y-1">
                                       <div className="flex items-center justify-between mb-1">
-                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{cat.emoji} {cat.label}</span>
+                                        <span className="text-xs font-bold text-emerald-600">{cat.emoji} {cat.label}</span>
                                         <div className="flex items-center gap-1.5">
-                                          {catTotal > 0 && <span className="text-[11px] font-bold text-emerald-500 dark:text-emerald-400">{`¥${catTotal.toLocaleString()}`}</span>}
+                                          {catTotal > 0 && <span className="text-[11px] font-bold text-emerald-500">{`¥${catTotal.toLocaleString()}`}</span>}
                                           <button type="button"
                                             onClick={() => setTravelExpenses(prev => ({ ...prev, [cat.key]: [...prev[cat.key], { name: '', amount: '' }] }))}
-                                            className="text-[11px] font-bold text-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors"
+                                            className="text-[11px] font-bold text-emerald-400 hover:text-emerald-600  transition-colors"
                                           >+</button>
                                         </div>
                                       </div>
@@ -2636,7 +2636,7 @@ export function RecordModal({
                                             onChange={e => setTravelExpenses(prev => { const u = [...prev[cat.key]]; u[idx] = { ...u[idx], name: e.target.value }; return { ...prev, [cat.key]: u }; })}
                                             placeholder="项目"
                                             maxLength={12}
-                                            className="flex-1 min-w-0 px-1.5 py-1 rounded border border-emerald-200/70 dark:border-emerald-700/40 bg-white dark:bg-gray-900 text-[11px] text-gray-700 dark:text-gray-200 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
+                                            className="flex-1 min-w-0 px-1.5 py-1 rounded border border-emerald-200/70  bg-white  text-[11px] text-gray-700  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
                                           />
                                           <div className="relative shrink-0 w-16">
                                             <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">¥</span>
@@ -2646,7 +2646,7 @@ export function RecordModal({
                                               value={expItem.amount}
                                               onChange={e => setTravelExpenses(prev => { const u = [...prev[cat.key]]; u[idx] = { ...u[idx], amount: e.target.value }; return { ...prev, [cat.key]: u }; })}
                                               placeholder="0"
-                                              className="w-full pl-4 pr-1 py-1 rounded border border-emerald-200/70 dark:border-emerald-700/40 bg-white dark:bg-gray-900 text-[11px] text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
+                                              className="w-full pl-4 pr-1 py-1 rounded border border-emerald-200/70  bg-white  text-[11px] text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
                                             />
                                           </div>
                                           {travelExpenses[cat.key].length > 1 && (
@@ -2664,8 +2664,8 @@ export function RecordModal({
                             ))}
                             {EXPENSE_CATEGORIES.reduce((s, c) => s + travelExpenses[c.key].reduce((a, itm) => a + (Number(itm.amount) || 0), 0), 0) > 0 && (
                               <div className="px-3 py-1.5 flex items-center justify-between">
-                                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">全程总支出</span>
-                                <span className="text-xs font-black text-emerald-700 dark:text-emerald-300">
+                                <span className="text-xs font-bold text-emerald-600">全程总支出</span>
+                                <span className="text-xs font-black text-emerald-700">
                                   {`¥${EXPENSE_CATEGORIES.reduce((s, c) => s + travelExpenses[c.key].reduce((a, itm) => a + (Number(itm.amount) || 0), 0), 0).toLocaleString()}`}
                                 </span>
                               </div>
@@ -2675,33 +2675,33 @@ export function RecordModal({
                      </div>
 
                      {/* ── Transport & Hotel Card ── */}
-                     <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/40">
+                     <div className="rounded-xl border border-emerald-200">
                        <button
                          type="button"
                          onClick={() => setTravelTransportExpanded(prev => !prev)}
-                         className="w-full flex items-center justify-between px-3 py-2 bg-emerald-100/60 dark:bg-emerald-800/20 hover:bg-emerald-100/80 dark:hover:bg-emerald-800/30 transition-colors rounded-t-xl"
+                         className="w-full flex items-center justify-between px-3 py-2 bg-emerald-100/60  hover:bg-emerald-100/80  transition-colors rounded-t-xl"
                        >
-                         <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                           🧳 交通与住宿 <span className="font-normal text-emerald-500/60 dark:text-emerald-400/50">(可选)</span>
+                         <span className="text-xs font-bold text-emerald-700">
+                           🧳 交通与住宿 <span className="font-normal text-emerald-500/60">(可选)</span>
                          </span>
-                         <span className="text-emerald-500 dark:text-emerald-400 text-[10px] font-bold">
+                         <span className="text-emerald-500  text-[10px] font-bold">
                            {travelTransportExpanded ? '▲' : '▼'}
                          </span>
                        </button>
 
                        {travelTransportExpanded && (
-                         <div className="bg-emerald-50/30 dark:bg-emerald-900/10 p-3 space-y-4">
+                         <div className="bg-emerald-50/30  p-3 space-y-4">
 
                            {/* ── Railway Section ── */}
                            <div className="space-y-1.5">
                              <div className="flex items-center justify-between">
-                               <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">🚄 铁路</span>
+                               <span className="text-xs font-bold text-emerald-600">🚄 铁路</span>
                                <button type="button" onClick={() => setTravelRailways(prev => [...prev, {trainNo: '', seat: ''}])} className="text-emerald-500 hover:text-emerald-700 text-xs font-bold">+ 添加</button>
                              </div>
                              {travelRailways.map((r, i) => (
                                <div key={i} className="flex gap-2 items-center min-w-0">
-                                 <input type="text" value={r.trainNo} onChange={e => { const arr = [...travelRailways]; arr[i] = {...arr[i], trainNo: e.target.value}; setTravelRailways(arr); }} placeholder="车次" className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
-                                 <input type="text" value={r.seat} onChange={e => { const arr = [...travelRailways]; arr[i] = {...arr[i], seat: e.target.value}; setTravelRailways(arr); }} placeholder="坐席" className="w-20 shrink-0 px-2 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
+                                 <input type="text" value={r.trainNo} onChange={e => { const arr = [...travelRailways]; arr[i] = {...arr[i], trainNo: e.target.value}; setTravelRailways(arr); }} placeholder="车次" className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
+                                 <input type="text" value={r.seat} onChange={e => { const arr = [...travelRailways]; arr[i] = {...arr[i], seat: e.target.value}; setTravelRailways(arr); }} placeholder="坐席" className="w-20 shrink-0 px-2 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
                                  {travelRailways.length > 1 && (
                                    <button type="button" onClick={() => setTravelRailways(prev => prev.filter((_, idx) => idx !== i))} className="text-red-400 hover:text-red-600 text-xs shrink-0">×</button>
                                  )}
@@ -2712,14 +2712,14 @@ export function RecordModal({
                            {/* ── Aviation Section ── */}
                            <div className="space-y-1.5">
                              <div className="flex items-center justify-between">
-                               <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">✈️ 航空</span>
+                               <span className="text-xs font-bold text-emerald-600">✈️ 航空</span>
                                <button type="button" onClick={() => setTravelFlights(prev => [...prev, {airline: '', flightNo: '', departAirport: '', arriveAirport: ''}])} className="text-emerald-500 hover:text-emerald-700 text-xs font-bold">+ 添加</button>
                              </div>
                              {travelFlights.map((f, i) => (
                                <div key={i} className="space-y-1.5">
                                  <div className="flex gap-2 items-center">
-                                   <input type="text" value={f.airline} onChange={e => { const arr = [...travelFlights]; arr[i] = {...arr[i], airline: e.target.value}; setTravelFlights(arr); }} placeholder="航司" className="w-20 px-2 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
-                                   <input type="text" value={f.flightNo} onChange={e => { const arr = [...travelFlights]; arr[i] = {...arr[i], flightNo: e.target.value}; setTravelFlights(arr); }} placeholder="航班号" className="flex-1 px-2 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
+                                   <input type="text" value={f.airline} onChange={e => { const arr = [...travelFlights]; arr[i] = {...arr[i], airline: e.target.value}; setTravelFlights(arr); }} placeholder="航司" className="w-20 px-2 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
+                                   <input type="text" value={f.flightNo} onChange={e => { const arr = [...travelFlights]; arr[i] = {...arr[i], flightNo: e.target.value}; setTravelFlights(arr); }} placeholder="航班号" className="flex-1 px-2 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
                                    {travelFlights.length > 1 && (
                                      <button type="button" onClick={() => setTravelFlights(prev => prev.filter((_, idx) => idx !== i))} className="text-red-400 hover:text-red-600 text-xs shrink-0">×</button>
                                    )}
@@ -2740,13 +2740,13 @@ export function RecordModal({
                                            });
                                          }, 100);
                                        } else { setAirportSuggestions(null); }
-                                     }} placeholder="出发机场" className="w-full px-2 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
+                                     }} placeholder="出发机场" className="w-full px-2 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
                                      {airportSuggestions && airportSuggestions.idx === i && airportSuggestions.field === 'departAirport' && airportSuggestions.pois.length > 0 && (
-                                       <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl max-h-40 overflow-y-auto">
+                                       <div className="absolute z-50 left-0 right-0 mt-1 bg-white  border border-gray-200  rounded-lg shadow-xl max-h-40 overflow-y-auto">
                                          {airportSuggestions.pois.map((poi: any, idx: number) => (
-                                           <button key={idx} type="button" className="w-full text-left px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors border-b border-gray-100 dark:border-gray-700 last:border-0"
+                                           <button key={idx} type="button" className="w-full text-left px-3 py-1.5 hover:bg-emerald-50  transition-colors border-b border-gray-100  last:border-0"
                                              onClick={() => { const arr = [...travelFlights]; arr[i] = {...arr[i], departAirport: poi.name || ''}; setTravelFlights(arr); setAirportSuggestions(null); }}>
-                                             <div className="text-sm font-bold text-gray-700 dark:text-gray-200">{poi.name}</div>
+                                             <div className="text-sm font-bold text-gray-700">{poi.name}</div>
                                              {poi.address && <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>}
                                            </button>
                                          ))}
@@ -2769,13 +2769,13 @@ export function RecordModal({
                                            });
                                          }, 100);
                                        } else { setAirportSuggestions(null); }
-                                     }} placeholder="到达机场" className="w-full px-2 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
+                                     }} placeholder="到达机场" className="w-full px-2 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300" />
                                      {airportSuggestions && airportSuggestions.idx === i && airportSuggestions.field === 'arriveAirport' && airportSuggestions.pois.length > 0 && (
-                                       <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl max-h-40 overflow-y-auto">
+                                       <div className="absolute z-50 left-0 right-0 mt-1 bg-white  border border-gray-200  rounded-lg shadow-xl max-h-40 overflow-y-auto">
                                          {airportSuggestions.pois.map((poi: any, idx: number) => (
-                                           <button key={idx} type="button" className="w-full text-left px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors border-b border-gray-100 dark:border-gray-700 last:border-0"
+                                           <button key={idx} type="button" className="w-full text-left px-3 py-1.5 hover:bg-emerald-50  transition-colors border-b border-gray-100  last:border-0"
                                              onClick={() => { const arr = [...travelFlights]; arr[i] = {...arr[i], arriveAirport: poi.name || ''}; setTravelFlights(arr); setAirportSuggestions(null); }}>
-                                             <div className="text-sm font-bold text-gray-700 dark:text-gray-200">{poi.name}</div>
+                                             <div className="text-sm font-bold text-gray-700">{poi.name}</div>
                                              {poi.address && <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>}
                                            </button>
                                          ))}
@@ -2789,12 +2789,12 @@ export function RecordModal({
 
                            {/* ── Hotel Section ── */}
                            <div className="space-y-1.5">
-                             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">🏨 酒店</span>
+                             <span className="text-xs font-bold text-emerald-600">🏨 酒店</span>
                              {/* Hotel chips */}
                              {travelHotels.length > 0 && (
                                <div className="flex flex-wrap gap-1.5 mb-1">
                                  {travelHotels.map((h, i) => (
-                                   <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-bold max-w-[200px]">
+                                   <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50  text-blue-700  rounded-lg text-xs font-bold max-w-[200px]">
                                       <span className="truncate">{h.name}</span>
                                      <button type="button" onClick={() => setTravelHotels(prev => prev.filter((_, idx) => idx !== i))} className="text-blue-400 hover:text-red-500 transition-colors">×</button>
                                    </span>
@@ -2806,11 +2806,11 @@ export function RecordModal({
                                <div>
                              {/* City selector + auto-locate */}
                              <div className="flex gap-2 items-center mb-1.5">
-                               <select value={travelHotelProvince} onChange={e => { setTravelHotelProvince(e.target.value); setTravelHotelCity(''); }} className="w-24 px-1.5 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-xs text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400">
+                               <select value={travelHotelProvince} onChange={e => { setTravelHotelProvince(e.target.value); setTravelHotelCity(''); }} className="w-24 px-1.5 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-xs text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400">
                                  <option value="">省份</option>
                                  {provinceData.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
                                </select>
-                               <select value={travelHotelCity} onChange={e => setTravelHotelCity(e.target.value)} className="w-24 px-1.5 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-xs text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400">
+                               <select value={travelHotelCity} onChange={e => setTravelHotelCity(e.target.value)} className="w-24 px-1.5 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-xs text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400">
                                  <option value="">城市</option>
                                  {(provinceData.find(p => p.name === travelHotelProvince)?.cities || []).map(c => <option key={c} value={c}>{c}</option>)}
                                </select>
@@ -2860,7 +2860,7 @@ export function RecordModal({
                                     () => { doIpFallback(); },
                                     { enableHighAccuracy: false, timeout: 5000 }
                                   );
-                                }} className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 transition-colors shrink-0" title="自动定位">
+                                }} className="p-1.5 rounded-lg bg-emerald-50  text-emerald-600  hover:bg-emerald-100 transition-colors shrink-0" title="自动定位">
                                  <LocateFixed size={14} />
                                </button>
                              </div>
@@ -2903,15 +2903,15 @@ export function RecordModal({
                                    const c = travelHotelCity || (travelDestinations.length > 0 ? travelDestinations[0] : '');
                                    return c ? `在${c}搜索酒店…` : '搜索酒店…';
                                  })()}
-                                 className="w-full px-3 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
+                                 className="w-full px-3 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
                                />
                                {showTravelHotelSuggestions && travelHotelSuggestions.length > 0 && (
-                                 <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl max-h-48 overflow-y-auto">
+                                 <div className="absolute z-50 left-0 right-0 mt-1 bg-white  border border-gray-200  rounded-lg shadow-xl max-h-48 overflow-y-auto">
                                    {travelHotelSuggestions.map((poi: any, idx: number) => {
                                      const lat = poi.location?.getLat ? poi.location.getLat() : poi.location?.lat;
                                      const lng = poi.location?.getLng ? poi.location.getLng() : poi.location?.lng;
                                      return (
-                                       <button key={idx} type="button" className="w-full text-left px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors border-b border-gray-100 dark:border-gray-700 last:border-0"
+                                       <button key={idx} type="button" className="w-full text-left px-3 py-2 hover:bg-emerald-50  transition-colors border-b border-gray-100  last:border-0"
                                          onClick={() => {
                                            setTravelHotels(prev => [...prev, { name: poi.name || '', lat, lng, address: poi.address || '', poiId: poi.id || '' }]);
                                            setTravelHotelInput('');
@@ -2919,7 +2919,7 @@ export function RecordModal({
                                            setTravelHotelSuggestions([]);
                                            blockTravelHotelSuggestRef.current = true;
                                          }}>
-                                         <div className="text-sm font-bold text-gray-700 dark:text-gray-200">{poi.name}</div>
+                                         <div className="text-sm font-bold text-gray-700">{poi.name}</div>
                                          {poi.address && <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>}
                                        </button>
                                      );
@@ -2942,7 +2942,7 @@ export function RecordModal({
                                      }
                                    }}
                                    placeholder="输入酒店名称…"
-                                   className="flex-1 px-3 py-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-700/50 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
+                                   className="flex-1 px-3 py-1.5 rounded-lg border border-emerald-200/80  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-300"
                                  />
                                  <button
                                    type="button"
@@ -2964,13 +2964,13 @@ export function RecordModal({
 
                     {/* Attractions — domestic + overseas */}
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                      <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                         🏞️ 景点 <span className="text-xs font-normal text-gray-400">{travelDestType === 'domestic' ? '(高德搜索，可选)' : '(手动输入，可选)'}</span>
                       </label>
                       {travelAttractions.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mb-1">
                           {travelAttractions.map((att, i) => (
-                            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold max-w-[200px]">
+                            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50  text-emerald-700  rounded-lg text-xs font-bold max-w-[200px]">
                               <span className="truncate">{att.name}</span>
                               <button
                                 onClick={() => setTravelAttractions(prev => prev.filter((_, idx) => idx !== i))}
@@ -2989,7 +2989,7 @@ export function RecordModal({
                               setTravelAttractionCity('');
                               travelAttractionAcRef.current = null;
                             }}
-                            className="w-[72px] p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-[11px] text-gray-800 dark:text-gray-100 outline-none shrink-0"
+                            className="w-[72px] p-1.5 rounded-lg border border-gray-200  bg-white  text-[11px] text-gray-800  outline-none shrink-0"
                           >
                             <option value="">省份</option>
                             {provinceData.map(p => (
@@ -3003,7 +3003,7 @@ export function RecordModal({
                               travelAttractionAcRef.current = null;
                             }}
                             disabled={!travelAttractionProvince}
-                            className="w-[72px] p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-[11px] text-gray-800 dark:text-gray-100 outline-none disabled:opacity-40 shrink-0"
+                            className="w-[72px] p-1.5 rounded-lg border border-gray-200  bg-white  text-[11px] text-gray-800  outline-none disabled:opacity-40 shrink-0"
                           >
                             <option value="">城市</option>
                             {travelAttractionProvince && provinceData.find(p => p.name === travelAttractionProvince)?.cities.map(c => (
@@ -3057,7 +3057,7 @@ export function RecordModal({
                                 { enableHighAccuracy: false, timeout: 5000 }
                               );
                             }}
-                            className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 transition-colors shrink-0"
+                            className="p-1.5 rounded-lg bg-emerald-50  text-emerald-600  hover:bg-emerald-100 transition-colors shrink-0"
                             title="自动定位"
                           >
                             <LocateFixed size={14} />
@@ -3105,14 +3105,14 @@ export function RecordModal({
                                 const c = travelAttractionCity || (travelDestinations.length > 0 ? travelDestinations[0] : '');
                                 return c ? `在${c}搜索…` : '搜索景点…';
                               })()}
-                              className="w-full p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-[11px] outline-none focus:ring-1 focus:ring-emerald-400 text-gray-800 dark:text-gray-100"
+                              className="w-full p-1.5 rounded-lg border border-gray-200  bg-white  text-[11px] outline-none focus:ring-1 focus:ring-emerald-400 text-gray-800 "
                             />
                             {showTravelAttractionSuggestions && travelAttractionSuggestions.length > 0 && (
-                              <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 max-h-48 overflow-y-auto">
+                              <div className="absolute z-50 w-full mt-1 bg-white  rounded-xl shadow-xl border border-gray-200  max-h-48 overflow-y-auto">
                                 {travelAttractionSuggestions.map((poi: any, i: number) => (
                                   <button
                                     key={i}
-                                    className="w-full text-left px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-sm transition-colors border-b border-gray-50 dark:border-gray-700/30 last:border-0"
+                                    className="w-full text-left px-3 py-2 hover:bg-emerald-50  text-sm transition-colors border-b border-gray-50  last:border-0"
                                     onClick={() => {
                                       blockTravelSuggestRef.current = true;
                                       const newAttraction: TravelAttraction = {
@@ -3128,7 +3128,7 @@ export function RecordModal({
                                       setTravelAttractionSuggestions([]);
                                     }}
                                   >
-                                    <div className="font-bold text-gray-800 dark:text-gray-100 text-xs">{poi.name}</div>
+                                    <div className="font-bold text-gray-800  text-xs">{poi.name}</div>
                                     <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>
                                   </button>
                                 ))}
@@ -3150,7 +3150,7 @@ export function RecordModal({
                               }
                             }}
                             placeholder="输入景点名称…"
-                            className="flex-1 p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-[11px] outline-none focus:ring-1 focus:ring-emerald-400 text-gray-800 dark:text-gray-100"
+                            className="flex-1 p-1.5 rounded-lg border border-gray-200  bg-white  text-[11px] outline-none focus:ring-1 focus:ring-emerald-400 text-gray-800 "
                           />
                           <button
                             type="button"
@@ -3168,7 +3168,7 @@ export function RecordModal({
 
                     {/* Linked Records */}
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                      <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                         🔗 关联记录 <span className="text-xs font-normal text-gray-400">(可选，可排序)</span>
                       </label>
                       <p className="text-[10px] text-gray-400">选择旅行日期范围内的已有记录关联到本次旅行，勾选后可上下调整顺序</p>
@@ -3206,8 +3206,8 @@ export function RecordModal({
                           <div className="space-y-2">
                             {/* Already linked — drag to reorder */}
                             {linkedRecords.length > 0 && (
-                              <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 overflow-hidden">
-                                <div className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/30 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">已关联 ({linkedRecords.length}) — 拖拽排序</div>
+                              <div className="rounded-xl border border-emerald-200  overflow-hidden">
+                                <div className="px-3 py-1.5 bg-emerald-50  text-[10px] text-emerald-600  font-bold">已关联 ({linkedRecords.length}) — 拖拽排序</div>
                                 {linkedRecords.map((ev, idx) => (
                                   <div
                                     key={ev.id}
@@ -3257,13 +3257,13 @@ export function RecordModal({
                                       }
                                       setTravelLinkedRecordIds(newIds);
                                     }}
-                                    className="flex items-center gap-1.5 px-2 py-1.5 border-t-2 border-t-transparent border-b border-b-emerald-100 dark:border-b-emerald-900/20 last:border-b-0 bg-emerald-50/50 dark:bg-emerald-900/10 cursor-grab active:cursor-grabbing select-none transition-colors"
+                                    className="flex items-center gap-1.5 px-2 py-1.5 border-t-2 border-t-transparent border-b border-b-emerald-100  last:border-b-0 bg-emerald-50/50  cursor-grab active:cursor-grabbing select-none transition-colors"
                                   >
                                     <GripVertical size={14} className="text-emerald-400/60 shrink-0" />
                                     <span className="text-[10px] text-gray-400 font-mono w-4 text-center shrink-0">{idx + 1}</span>
                                     <span className="text-sm">{getModeIcon(ev)}</span>
                                     <div className="flex-1 min-w-0">
-                                      <div className="text-xs font-bold text-gray-800 dark:text-gray-100 truncate">{ev.title}</div>
+                                      <div className="text-xs font-bold text-gray-800  truncate">{ev.title}</div>
                                       <div className="text-[10px] text-gray-400">{ev.dateStr}</div>
                                     </div>
                                     <button
@@ -3277,21 +3277,21 @@ export function RecordModal({
                             )}
                             {/* Unlinked — checkbox list to add */}
                             {unlinked.length > 0 && (
-                              <div className="max-h-32 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700">
+                              <div className="max-h-32 overflow-y-auto rounded-xl border border-gray-200">
                                 {unlinked.map(r => {
                                   const ev = r as EventRecord;
                                   return (
                                     <button
                                       key={ev.id}
                                       onClick={() => setTravelLinkedRecordIds(prev => [...prev, ev.id])}
-                                      className="w-full flex items-center gap-3 px-3 py-2 text-left text-sm border-b border-gray-100 dark:border-gray-700/30 last:border-0 hover:bg-emerald-50 dark:hover:bg-emerald-900/10 transition-colors"
+                                      className="w-full flex items-center gap-3 px-3 py-2 text-left text-sm border-b border-gray-100  last:border-0 hover:bg-emerald-50  transition-colors"
                                     >
                                       <span className="text-base">{getModeIcon(ev)}</span>
                                       <div className="flex-1 min-w-0">
-                                        <div className="font-bold text-gray-800 dark:text-gray-100 truncate">{ev.title}</div>
+                                        <div className="font-bold text-gray-800  truncate">{ev.title}</div>
                                         <div className="text-[10px] text-gray-400">{ev.dateStr}</div>
                                       </div>
-                                      <div className="w-5 h-5 rounded-md border-2 border-gray-300 dark:border-gray-600 flex items-center justify-center"></div>
+                                      <div className="w-5 h-5 rounded-md border-2 border-gray-300  flex items-center justify-center"></div>
                                     </button>
                                   );
                                 })}
@@ -3311,7 +3311,7 @@ export function RecordModal({
                     {/* City Selector */}
                     <div className="flex gap-3 items-end">
                       <div className="flex-1 space-y-2">
-                        <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                        <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                           📍 省份
                         </label>
                         <select 
@@ -3320,21 +3320,21 @@ export function RecordModal({
                             setTheaterProvince(e.target.value);
                             setTheaterCity('');
                           }}
-                          className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                          className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                         >
                           <option value="">选择省份</option>
                           {provinceData.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
                         </select>
                       </div>
                       <div className="flex-1 space-y-2">
-                        <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                        <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                           📍 城市
                         </label>
                         <select 
                           value={theaterCity}
                           onChange={(e) => setTheaterCity(e.target.value)}
                           disabled={!theaterProvince}
-                          className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400 disabled:opacity-50"
+                          className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400 disabled:opacity-50"
                         >
                           <option value="">选择城市</option>
                           {theaterProvince && provinceData.find(p => p.name === theaterProvince)?.cities.map(c => (
@@ -3346,7 +3346,7 @@ export function RecordModal({
                         type="button"
                         onClick={handleTheaterManualLocation}
                         disabled={isLocationLoading}
-                        className="shrink-0 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all active:scale-95 disabled:opacity-50 mb-0"
+                        className="shrink-0 p-3 rounded-xl border border-gray-200  bg-white  text-purple-500 hover:bg-purple-50  transition-all active:scale-95 disabled:opacity-50 mb-0"
                         title="自动定位"
                       >
                         <LocateFixed size={16} className={isLocationLoading ? 'animate-spin' : ''} />
@@ -3358,19 +3358,19 @@ export function RecordModal({
                       <>
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                            <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                               🏢 俱乐部
                             </label>
                             <input 
                               type="text"
                               value={theaterClub}
                               onChange={e => setTheaterClub(e.target.value)}
-                              className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                              className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                               placeholder="如：笑果..."
                             />
                           </div>
                           <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                            <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                               🎤 演出场地
                             </label>
                             <div className="relative" data-theater-poi-container>
@@ -3380,19 +3380,19 @@ export function RecordModal({
                                 value={theaterVenue}
                                 onChange={e => handleTheaterPoiSearch(e.target.value)}
                                 onFocus={() => { if (theaterSuggestions.length > 0) setShowTheaterSuggestions(true); }}
-                                className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                                className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                                 placeholder="搜索演出场地..."
                               />
                               {showTheaterSuggestions && theaterSuggestions.length > 0 && (
-                                <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
+                                <div className="absolute left-0 right-0 top-full mt-1 bg-white  border border-gray-200  rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
                                   {theaterSuggestions.map((poi: any, idx: number) => (
                                     <button
                                       key={poi.id || idx}
                                       type="button"
                                       onClick={() => handleTheaterPoiSelect(poi)}
-                                      className="w-full text-left px-3 py-2.5 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+                                      className="w-full text-left px-3 py-2.5 hover:bg-purple-50  transition-colors border-b border-gray-100  last:border-b-0"
                                     >
-                                      <div className="text-sm font-medium text-gray-800 dark:text-gray-100">{poi.name}</div>
+                                      <div className="text-sm font-medium text-gray-800">{poi.name}</div>
                                       <div className="text-xs text-gray-400 mt-0.5">{poi.district}{poi.address}</div>
                                     </button>
                                   ))}
@@ -3409,13 +3409,13 @@ export function RecordModal({
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🎬 演出类型</label>
+                          <label className="text-sm font-bold text-gray-700">🎬 演出类型</label>
                           <div className="flex flex-wrap gap-2">
                             {["脱口秀", "Sketch", "新喜剧", "漫才", "其他"].map(t => (
                               <button
                                 key={t}
                                 onClick={() => setTheaterType(t)}
-                                className={`px-4 py-2 rounded-xl border text-xs font-bold transition-all ${theaterType === t ? 'bg-purple-600 border-purple-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-400 border-gray-200 dark:border-gray-700 hover:border-purple-300'}`}
+                                className={`px-4 py-2 rounded-xl border text-xs font-bold transition-all ${theaterType === t ? 'bg-purple-600 border-purple-600 text-white' : 'bg-white  text-gray-400 border-gray-200  hover:border-purple-300'}`}
                               >
                                 {t}
                               </button>
@@ -3430,7 +3430,7 @@ export function RecordModal({
                       <>
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                            <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                               🎭 演出地点
                             </label>
                             <div className="relative" data-theater-poi-container>
@@ -3440,19 +3440,19 @@ export function RecordModal({
                                 value={theaterVenue}
                                 onChange={e => handleTheaterPoiSearch(e.target.value)}
                                 onFocus={() => { if (theaterSuggestions.length > 0) setShowTheaterSuggestions(true); }}
-                                className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                                className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                                 placeholder="搜索演出地点..."
                               />
                               {showTheaterSuggestions && theaterSuggestions.length > 0 && (
-                                <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
+                                <div className="absolute left-0 right-0 top-full mt-1 bg-white  border border-gray-200  rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
                                   {theaterSuggestions.map((poi: any, idx: number) => (
                                     <button
                                       key={poi.id || idx}
                                       type="button"
                                       onClick={() => handleTheaterPoiSelect(poi)}
-                                      className="w-full text-left px-3 py-2.5 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+                                      className="w-full text-left px-3 py-2.5 hover:bg-purple-50  transition-colors border-b border-gray-100  last:border-b-0"
                                     >
-                                      <div className="text-sm font-medium text-gray-800 dark:text-gray-100">{poi.name}</div>
+                                      <div className="text-sm font-medium text-gray-800">{poi.name}</div>
                                       <div className="text-xs text-gray-400 mt-0.5">{poi.district}{poi.address}</div>
                                     </button>
                                   ))}
@@ -3467,28 +3467,28 @@ export function RecordModal({
                             )}
                           </div>
                           <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                            <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                               👥 演出单位
                             </label>
                             <input 
                               type="text"
                               value={theaterUnit}
                               onChange={e => setTheaterUnit(e.target.value)}
-                              className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                              className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                               placeholder="如：剧团名称..."
                             />
                           </div>
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                          <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                             💺 座位
                           </label>
                           <input 
                             type="text"
                             value={theaterSeat}
                             onChange={e => setTheaterSeat(e.target.value)}
-                            className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                            className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                             placeholder="如：1排12座"
                           />
                         </div>
@@ -3497,7 +3497,7 @@ export function RecordModal({
 
                     <DetailGroup name="actors" label="参演卡司" hint={theaterActors || '添加演员'}>
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                      <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                         👥 参演卡司
                         <span className="text-[10px] font-normal text-gray-400 ml-1">多个演员请用空格分开</span>
                       </label>
@@ -3505,7 +3505,7 @@ export function RecordModal({
                         type="text"
                         value={theaterActors}
                         onChange={e => setTheaterActors(e.target.value)}
-                        className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                        className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                         placeholder="例如：演员A 演员B 演员C"
                       />
                     </div>
@@ -3513,19 +3513,19 @@ export function RecordModal({
                     {/* Shared: Price and Score */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                        <label className="text-sm font-bold text-gray-700  flex items-center gap-1">
                           🎫 票价
                         </label>
                         <input 
                           type="number"
                           value={theaterPrice}
                           onChange={e => setTheaterPrice(e.target.value)}
-                          className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-1 focus:ring-purple-400"
+                          className="w-full p-3 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-purple-400"
                           placeholder="￥ 0.00"
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700 dark:text-gray-300">⭐ 打分评价</label>
+                        <label className="text-sm font-bold text-gray-700">⭐ 打分评价</label>
                         <DecimalRating value={theaterScore} onChange={setTheaterScore} />
                       </div>
                     </div>
@@ -3533,10 +3533,10 @@ export function RecordModal({
                 )}
 
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🖼️ 附件图片 (可多选)</label>
+                  <label className="text-sm font-bold text-gray-700">🖼️ 附件图片 (可多选)</label>
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-3">
-                      <label className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed transition-all cursor-pointer border-gray-200 dark:border-gray-700 hover:border-purple-400`}>
+                      <label className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed transition-all cursor-pointer border-gray-200  hover:border-purple-400`}>
                         <input
                           type="file"
                           className="hidden"
@@ -3562,9 +3562,9 @@ export function RecordModal({
 
                     {/* Preview Gallery — existing cloud URLs */}
                     {(existingImageUrls.length > 0 || newImageFiles.length > 0) && (
-                      <div className="flex flex-wrap gap-2.5 mt-1 bg-gray-50 dark:bg-gray-900/50 p-3 rounded-2xl border border-gray-100 dark:border-gray-800">
+                      <div className="flex flex-wrap gap-2.5 mt-1 bg-gray-50  p-3 rounded-2xl border border-gray-100">
                         {existingImageUrls.map((img, idx) => (
-                          <div key={`existing-${idx}`} className="relative group w-16 h-16 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm cursor-zoom-in active:scale-95 transition-transform" onClick={() => onPreviewImage(img)}>
+                          <div key={`existing-${idx}`} className="relative group w-16 h-16 rounded-lg overflow-hidden border border-gray-200  shadow-sm cursor-zoom-in active:scale-95 transition-transform" onClick={() => onPreviewImage(img)}>
                             <img src={img} className="w-full h-full object-cover" alt="preview" />
                             <button
                               onClick={(e) => {
@@ -3579,7 +3579,7 @@ export function RecordModal({
                         ))}
                         {/* New (pending upload) files shown as local previews */}
                         {newImagePreviews.map((preview, idx) => (
-                          <div key={`new-${idx}`} className="relative group w-16 h-16 rounded-lg overflow-hidden border-2 border-purple-300 dark:border-purple-600 shadow-sm cursor-zoom-in active:scale-95 transition-transform" onClick={() => onPreviewImage(preview)}>
+                          <div key={`new-${idx}`} className="relative group w-16 h-16 rounded-lg overflow-hidden border-2 border-purple-300  shadow-sm cursor-zoom-in active:scale-95 transition-transform" onClick={() => onPreviewImage(preview)}>
                             <img src={preview} className="w-full h-full object-cover" alt="new preview" />
                             <div className="absolute bottom-0 left-0 right-0 h-3 bg-purple-500/60 flex items-center justify-center">
                               <span className="text-[8px] text-white font-bold">待传</span>
@@ -3601,11 +3601,11 @@ export function RecordModal({
                 </div>
 
                 <div className="space-y-2 mt-4">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">📖 感想 (可选)</label>
+                  <label className="text-sm font-bold text-gray-700">📖 感想 (可选)</label>
                   <textarea
                     value={reflection}
                     onChange={(e) => setReflection(e.target.value)}
-                    className="w-full min-h-[120px] p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 focus:ring-1 focus:ring-purple-400 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900 dark:text-slate-100 resize-none"
+                    className="w-full min-h-[120px] p-3.5 rounded-xl border border-gray-200  bg-white  focus:ring-1 focus:ring-purple-400 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900  resize-none"
                     placeholder={activeTab === 'food' ? "例如：排了两小时终于吃上了…" : activeTab === 'theatre' ? "例如：今年看过最精彩的演出，舞台设计令人惊艳..." : activeTab === 'travel' ? "例如：在大自然中放松了身心…" : "例如：今天天气很好，玩得很开心…"}
                   />
                 </div>

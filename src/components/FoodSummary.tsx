@@ -381,47 +381,47 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-amber-50 dark:bg-amber-900/20 rounded-xl flex items-center justify-center text-amber-500">
+              <div className="w-10 h-10 bg-amber-50  rounded-xl flex items-center justify-center text-amber-500">
                 <Store size={20} />
               </div>
               <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">探店数</span>
             </div>
-            <p className="text-3xl font-black text-slate-800 dark:text-gray-100">{stats.uniqueCount}</p>
+            <p className="text-3xl font-black text-slate-800">{stats.uniqueCount}</p>
             <p className="text-[10px] text-gray-400 mt-1">家不同的店</p>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-orange-50 dark:bg-orange-900/20 rounded-xl flex items-center justify-center text-orange-500">
+              <div className="w-10 h-10 bg-orange-50  rounded-xl flex items-center justify-center text-orange-500">
                 <DollarSign size={20} />
               </div>
               <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">总花费</span>
             </div>
-            <p className="text-3xl font-black text-slate-800 dark:text-gray-100">￥{stats.totalSpend.toLocaleString()}</p>
+            <p className="text-3xl font-black text-slate-800">￥{stats.totalSpend.toLocaleString()}</p>
             <p className="text-[10px] text-gray-400 mt-1">累计消费</p>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-rose-50 dark:bg-rose-900/20 rounded-xl flex items-center justify-center text-rose-500">
+              <div className="w-10 h-10 bg-rose-50  rounded-xl flex items-center justify-center text-rose-500">
                 <MapPin size={20} />
               </div>
               <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">城市</span>
             </div>
-            <p className="text-3xl font-black text-slate-800 dark:text-gray-100">{stats.cityCount}</p>
+            <p className="text-3xl font-black text-slate-800">{stats.cityCount}</p>
             <p className="text-[10px] text-gray-400 mt-1">座城市</p>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-violet-50 dark:bg-violet-900/20 rounded-xl flex items-center justify-center text-violet-500">
+              <div className="w-10 h-10 bg-violet-50  rounded-xl flex items-center justify-center text-violet-500">
                 <Utensils size={20} />
               </div>
               <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">记录</span>
             </div>
-            <p className="text-3xl font-black text-slate-800 dark:text-gray-100">{filteredRecords.length}</p>
+            <p className="text-3xl font-black text-slate-800">{filteredRecords.length}</p>
             <p className="text-[10px] text-gray-400 mt-1">条美食记录</p>
           </div>
         </div>
@@ -429,8 +429,8 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
         {/* Category Pie + Map Placeholder */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Pie Chart */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
-            <h3 className="text-base font-black text-slate-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
+            <h3 className="text-base font-black text-slate-800  mb-4 flex items-center gap-2">
               <TrendingUp size={16} className="text-amber-500" />
               标签占比
             </h3>
@@ -441,8 +441,8 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
             )}
           </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
-            <h3 className="text-base font-black text-slate-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
+            <h3 className="text-base font-black text-slate-800  mb-4 flex items-center gap-2">
               <MapIcon size={16} className="text-amber-500" />
               美食地图
             </h3>
@@ -462,26 +462,26 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
             {foodTags.map(tag => {
               const topItems = (stats.categoryRatings[tag.name] || []).slice(0, 3);
               return (
-                <div key={tag.id} className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-100 dark:border-gray-700 shadow-sm">
+                <div key={tag.id} className="bg-white  rounded-2xl p-5 border border-gray-100  shadow-sm">
                   <div className="flex items-center gap-2 mb-4">
                     <div className="w-2 h-6 rounded-full bg-amber-400" />
-                    <h4 className="text-sm font-black text-slate-700 dark:text-gray-200 uppercase tracking-wide">{tag.name}</h4>
+                    <h4 className="text-sm font-black text-slate-700  uppercase tracking-wide">{tag.name}</h4>
                     <span className="text-[10px] text-gray-400 font-bold ml-auto">{stats.categoryCount[tag.name] || 0} 条</span>
                   </div>
                   {topItems.length > 0 ? (
                     <div className="space-y-3">
                       {topItems.map((item, i) => {
                         const medalColors = ['text-amber-500', 'text-gray-400', 'text-orange-400'];
-                        const bgColors = ['bg-amber-50 dark:bg-amber-900/10', 'bg-gray-50 dark:bg-gray-800/50', 'bg-orange-50 dark:bg-orange-900/10'];
+                        const bgColors = ['bg-amber-50 ', 'bg-gray-50 ', 'bg-orange-50 '];
                         return (
                           <div key={`${tag.id}-${i}`} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl ${bgColors[i] || 'bg-gray-50'}`}>
                             <span className={`text-lg font-black ${medalColors[i] || 'text-gray-400'}`}>
                               {i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}
                             </span>
-                            <span className="flex-1 text-sm font-bold text-slate-700 dark:text-gray-200 truncate">{item.name}</span>
+                            <span className="flex-1 text-sm font-bold text-slate-700  truncate">{item.name}</span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {item.count > 1 && (
-                                <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500">{item.count}次</span>
+                                <span className="text-[10px] font-bold text-gray-400">{item.count}次</span>
                               )}
                               <Star size={12} className="text-amber-400" fill="currentColor" />
                               <span className="text-sm font-black text-amber-600">{item.rating.toFixed(1)}</span>
@@ -501,7 +501,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
         {/* Global Footer Disclaimer */}
         <div className="mt-8 pb-6 text-center">
-          <p className="text-[12px] text-[#bbb] dark:text-[#555] leading-relaxed">
+          <p className="text-[12px] text-[#bbb]  leading-relaxed">
             本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
           </p>
         </div>

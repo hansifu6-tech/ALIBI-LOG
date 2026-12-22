@@ -11,7 +11,6 @@
 }
 .view-tabs [aria-pressed=true] {box-shadow: 0 3px 8px #222a5020;}
 .journal-nav {color: #64748b;}
-.dark .journal-nav {color: #b9c6dd;}
 .journal-nav button {font-weight: 600;transition: transform .18s, color .18s;}
 .journal-nav button:active {transform: scale(.94);}
 .journal-nav button[aria-label="添加记录"] {box-shadow:0 6px 16px #515bff42;}
@@ -60,4 +59,3 @@
 }
 .journal-detail>button[aria-expanded=true] {border-radius:13px 13px 0 0;}
 .journal-detail>button:hover {background:color-mix(in srgb,var(--accent) 16%,transparent);}
-.dark .journal-detail>button {color:color-mix(in srgb,var(--accent) 50%,white);}

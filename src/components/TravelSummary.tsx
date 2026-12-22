@@ -873,7 +873,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/')} className="p-2.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl transition-all border border-gray-100 dark:border-gray-700 shadow-sm text-slate-700 dark:text-white">
+            <button onClick={() => navigate('/')} className="p-2.5 bg-white  hover:bg-gray-50  rounded-xl transition-all border border-gray-100  shadow-sm text-slate-700">
               <ArrowLeft size={20} />
             </button>
             <div>
@@ -886,7 +886,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
           <div className="flex items-center gap-1.5 sm:gap-3 w-2/3 sm:w-auto">
             {/* Mode Tabs */}
-            <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 sm:p-1 shrink-0">
+            <div className="flex bg-gray-100  rounded-lg p-0.5 sm:p-1 shrink-0">
               <button onClick={() => setSummaryMode('all')} className={`h-7 sm:h-auto px-2.5 sm:px-4 sm:py-1.5 rounded-md text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${summaryMode === 'all' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
                 全部
               </button>
@@ -895,12 +895,12 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               </button>
             </div>
             {summaryMode === 'all' && (
-              <button onClick={() => setShowFilterPanel(!showFilterPanel)} className={`h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md whitespace-nowrap ${showFilterPanel ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-gray-800 text-emerald-600'}`}>
+              <button onClick={() => setShowFilterPanel(!showFilterPanel)} className={`h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md whitespace-nowrap ${showFilterPanel ? 'bg-emerald-600 text-white' : 'bg-white  text-emerald-600'}`}>
                 <Filter size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" /> 筛选
               </button>
             )}
             {summaryMode === 'all' && filteredRecords.length > 0 && (
-              <button onClick={() => setShowPosterDialog(true)} className="h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md bg-white dark:bg-gray-800 text-emerald-600 hover:bg-emerald-50 whitespace-nowrap">
+              <button onClick={() => setShowPosterDialog(true)} className="h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md bg-white  text-emerald-600 hover:bg-emerald-50 whitespace-nowrap">
                 <Image size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" /> 生成海报
               </button>
             )}
@@ -912,32 +912,32 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
           <>
             {/* Filter Panel */}
             {showFilterPanel && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300">
+              <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
-                    <h4 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest flex items-center gap-2">
+                    <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
                       <Calendar size={14} className="text-emerald-500" /> 年份
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {years.map(y => (
                         <button key={y} onClick={() => setSelectedYears(prev => prev.includes(y) ? prev.filter(i => i !== y) : [...prev, y])}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${selectedYears.includes(y) ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600' : 'border-gray-100 dark:border-gray-600 text-gray-400 opacity-60'}`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${selectedYears.includes(y) ? 'border-emerald-600 bg-emerald-50  text-emerald-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
                         >{y}年</button>
                       ))}
                       {years.length > 0 && (
-                        <button onClick={() => setSelectedYears([])} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedYears.length === 0 ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400 opacity-60'}`}>全选</button>
+                        <button onClick={() => setSelectedYears([])} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedYears.length === 0 ? 'bg-emerald-600 text-white' : 'bg-gray-100  text-gray-400 opacity-60'}`}>全选</button>
                       )}
                     </div>
                   </div>
                   <div className="space-y-4">
-                    <h4 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest flex items-center gap-2">
+                    <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
                       <TrendingUp size={14} className="text-blue-500" /> 月份
                     </h4>
                     <div className="flex flex-wrap gap-2">
-                      <button onClick={() => setSelectedMonths([])} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedMonths.length === 0 ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400 opacity-60'}`}>全部月份</button>
+                      <button onClick={() => setSelectedMonths([])} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedMonths.length === 0 ? 'bg-blue-600 text-white' : 'bg-gray-100  text-gray-400 opacity-60'}`}>全部月份</button>
                       {Array.from({ length: 12 }, (_, i) => (i + 1).toString()).map(m => (
                         <button key={m} onClick={() => setSelectedMonths(prev => prev.includes(m) ? prev.filter(i => i !== m) : [...prev, m])}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${selectedMonths.includes(m) ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/30 text-blue-600' : 'border-gray-100 dark:border-gray-600 text-gray-400 opacity-60'}`}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${selectedMonths.includes(m) ? 'border-blue-600 bg-blue-50  text-blue-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
                         >{m}月</button>
                       ))}
                     </div>
@@ -947,33 +947,33 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
             )}
             {/* Stats Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+              <div className="bg-white  p-5 rounded-xl border border-gray-100  shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg"><Palmtree size={18} className="text-emerald-600" /></div>
+                  <div className="p-2 bg-emerald-100  rounded-lg"><Palmtree size={18} className="text-emerald-600" /></div>
                   <span className="text-sm font-black text-slate-500 uppercase tracking-tighter">旅行次数</span>
                 </div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">{stats.tripCount}</span>
+                  <span className="text-3xl font-black tracking-tighter text-slate-900">{stats.tripCount}</span>
                   <span className="text-xs font-bold text-gray-400 uppercase">次</span>
                 </div>
               </div>
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+              <div className="bg-white  p-5 rounded-xl border border-gray-100  shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg"><Calendar size={18} className="text-blue-600" /></div>
+                  <div className="p-2 bg-blue-100  rounded-lg"><Calendar size={18} className="text-blue-600" /></div>
                   <span className="text-sm font-black text-slate-500 uppercase tracking-tighter">总天数</span>
                 </div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">{stats.totalDays}</span>
+                  <span className="text-3xl font-black tracking-tighter text-slate-900">{stats.totalDays}</span>
                   <span className="text-xs font-bold text-gray-400 uppercase">天</span>
                 </div>
               </div>
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+              <div className="bg-white  p-5 rounded-xl border border-gray-100  shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg"><MapPin size={18} className="text-purple-600" /></div>
+                  <div className="p-2 bg-purple-100  rounded-lg"><MapPin size={18} className="text-purple-600" /></div>
                   <span className="text-sm font-black text-slate-500 uppercase tracking-tighter">目的地</span>
                 </div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black tracking-tighter text-slate-900 dark:text-white">{stats.destCount}</span>
+                  <span className="text-3xl font-black tracking-tighter text-slate-900">{stats.destCount}</span>
                   <span className="text-xs font-bold text-gray-400 uppercase">个</span>
                 </div>
               </div>
@@ -995,8 +995,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               const sideCards: React.ReactNode[] = [];
               if (stats.totalSpend > 0) {
                 sideCards.push(
-                  <div key="expense" className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm p-4">
-                    <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2 mb-2">
+                  <div key="expense" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4">
+                    <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2">
                       <Ticket size={18} className="text-emerald-600" /> 支出类目占比
                     </h3>
                     <ReactECharts ref={expensePieRef} option={expensePieOption} style={{ height: '220px' }} />
@@ -1005,33 +1005,33 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               }
               if (stats.favoriteRegion) {
                 sideCards.push(
-                  <div key="region" className="bg-emerald-50 dark:bg-emerald-900/20 p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/30">
-                    <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <div key="region" className="bg-emerald-50  p-5 rounded-2xl border border-emerald-100">
+                    <div className="text-sm font-black text-emerald-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                       <MapPin size={16} className="text-emerald-600" /> 最爱地区
                     </div>
                     <div className="flex items-baseline justify-between">
-                      <span className="text-xl font-black text-slate-800 dark:text-white">{stats.favoriteRegion.name}</span>
-                      <span className="text-sm font-bold text-slate-500"><span className="text-slate-900 dark:text-white text-lg mr-1 font-black">{stats.favoriteRegion.count}</span>次</span>
+                      <span className="text-xl font-black text-slate-800">{stats.favoriteRegion.name}</span>
+                      <span className="text-sm font-bold text-slate-500"><span className="text-slate-900  text-lg mr-1 font-black">{stats.favoriteRegion.count}</span>次</span>
                     </div>
                   </div>
                 );
               }
               if (isTheaterMode && stats.linkedTheaterCount > 0) {
                 sideCards.push(
-                  <div key="theater" className="bg-purple-50 dark:bg-purple-900/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-800/30">
-                    <div className="text-sm font-black text-purple-700 dark:text-purple-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <div key="theater" className="bg-purple-50  p-5 rounded-2xl border border-purple-100">
+                    <div className="text-sm font-black text-purple-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                       <Theater size={16} className="text-purple-600" /> 关联观演记录
                     </div>
                     <div className="flex items-baseline gap-1 mb-3">
-                      <span className="text-2xl font-black text-slate-800 dark:text-white">{stats.linkedTheaterCount}</span>
+                      <span className="text-2xl font-black text-slate-800">{stats.linkedTheaterCount}</span>
                       <span className="text-sm font-bold text-gray-400">条</span>
                     </div>
                     {stats.topTheaters.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-xs font-black text-purple-600 dark:text-purple-400">🎭 最爱演出</div>
+                        <div className="text-xs font-black text-purple-600">🎭 最爱演出</div>
                         {stats.topTheaters.map((item, i) => (
                           <div key={item.name} className="flex items-center text-sm">
-                            <span className="font-bold text-slate-700 dark:text-gray-200 truncate">{i + 1}. {item.name}</span>
+                            <span className="font-bold text-slate-700  truncate">{i + 1}. {item.name}</span>
                           </div>
                         ))}
                       </div>
@@ -1041,20 +1041,20 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               }
               if (isFoodMode && stats.linkedFoodCount > 0) {
                 sideCards.push(
-                  <div key="food" className="bg-orange-50 dark:bg-orange-900/20 p-5 rounded-2xl border border-orange-100 dark:border-orange-800/30">
-                    <div className="text-sm font-black text-orange-700 dark:text-orange-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <div key="food" className="bg-orange-50  p-5 rounded-2xl border border-orange-100">
+                    <div className="text-sm font-black text-orange-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                       <Utensils size={16} className="text-orange-600" /> 关联美食记录
                     </div>
                     <div className="flex items-baseline gap-1 mb-3">
-                      <span className="text-2xl font-black text-slate-800 dark:text-white">{stats.linkedFoodCount}</span>
+                      <span className="text-2xl font-black text-slate-800">{stats.linkedFoodCount}</span>
                       <span className="text-sm font-bold text-gray-400">条</span>
                     </div>
                     {stats.topFoods.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-xs font-black text-orange-600 dark:text-orange-400">🍽️ 最爱美食</div>
+                        <div className="text-xs font-black text-orange-600">🍽️ 最爱美食</div>
                         {stats.topFoods.map((item, i) => (
                           <div key={item.name} className="flex items-center text-sm">
-                            <span className="font-bold text-slate-700 dark:text-gray-200 truncate">{i + 1}. {item.name}</span>
+                            <span className="font-bold text-slate-700  truncate">{i + 1}. {item.name}</span>
                           </div>
                         ))}
                       </div>
@@ -1066,12 +1066,12 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               const hasSide = sideCards.length > 0;
               return (
                 <div className={`grid gap-6 ${hasSide ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
-                  <div className={`bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
+                  <div className={`bg-white  rounded-xl border border-gray-100  shadow-sm min-h-[420px] relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
                     <div className="flex items-center justify-between p-4">
-                      <h3 className="text-xl font-black flex items-center gap-2 text-slate-800 dark:text-white">
+                      <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
                         <MapPin size={22} className="text-emerald-600" /> 旅行足迹
                       </h3>
-                      <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5">
+                      <div className="flex bg-gray-100  rounded-lg p-0.5">
                         <button onClick={() => setMapScope('china')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'china' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
                           <Map size={12} /> 中国
                         </button>
@@ -1101,30 +1101,30 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         {summaryMode === 'single' && (
           <div className="space-y-6">
             {/* Year/Month selector */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-6 shadow-sm space-y-8">
+            <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  <h4 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest flex items-center gap-2">
+                  <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
                     <Calendar size={14} className="text-emerald-500" /> 年份
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {years.map(y => (
                       <button key={y} onClick={() => { setSingleYear(singleYear === y ? '' : y); setSelectedTripId(null); }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${singleYear === y ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600' : 'border-gray-100 dark:border-gray-600 text-gray-400 opacity-60'}`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${singleYear === y ? 'border-emerald-600 bg-emerald-50  text-emerald-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
                       >{y}年</button>
                     ))}
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest flex items-center gap-2">
+                  <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
                     <TrendingUp size={14} className="text-blue-500" /> 月份
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     <button onClick={() => { setSingleMonth(''); setSelectedTripId(null); }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${!singleMonth ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400 opacity-60'}`}>全部月份</button>
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${!singleMonth ? 'bg-blue-600 text-white' : 'bg-gray-100  text-gray-400 opacity-60'}`}>全部月份</button>
                     {Array.from({ length: 12 }, (_, i) => (i + 1).toString()).map(m => (
                       <button key={m} onClick={() => { setSingleMonth(singleMonth === m ? '' : m); setSelectedTripId(null); }}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${singleMonth === m ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/30 text-blue-600' : 'border-gray-100 dark:border-gray-600 text-gray-400 opacity-60'}`}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${singleMonth === m ? 'border-blue-600 bg-blue-50  text-blue-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
                       >{m}月</button>
                     ))}
                   </div>
@@ -1134,7 +1134,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               {/* Trip selection */}
               {singleTripOptions.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-sm font-black text-gray-800 dark:text-gray-200 uppercase tracking-widest flex items-center gap-2">
+                  <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
                     <Palmtree size={14} className="text-emerald-500" /> 选择旅行 ({singleTripOptions.length})
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1142,8 +1142,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                       const ex = r.extra_data as TravelMetadata | undefined;
                       return (
                         <button key={r.id} onClick={() => setSelectedTripId(selectedTripId === r.id ? null : r.id)}
-                          className={`p-3 rounded-xl text-left transition-all border-2 ${selectedTripId === r.id ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 shadow-md' : 'border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600'}`}>
-                          <div className="text-sm font-black text-slate-800 dark:text-white truncate">{r.title}</div>
+                          className={`p-3 rounded-xl text-left transition-all border-2 ${selectedTripId === r.id ? 'border-emerald-500 bg-emerald-50  shadow-md' : 'border-gray-100  hover:border-gray-200 '}`}>
+                          <div className="text-sm font-black text-slate-800  truncate">{r.title}</div>
                           <div className="text-[10px] text-gray-400 mt-1">{ex?.startDate} ~ {ex?.endDate}</div>
                           {(ex?.destinations || []).length > 0 && (
                             <div className="text-[10px] text-emerald-500 mt-0.5 truncate">📍 {(ex?.destinations || []).join('、')}</div>
@@ -1192,18 +1192,18 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                 <div className="space-y-6">
                   {/* Trip info cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                    <div className="bg-white  p-4 rounded-xl border border-gray-100  shadow-sm">
                       <div className="text-xs font-black text-gray-400 uppercase mb-1">旅行主题</div>
-                      <div className="text-lg font-black text-slate-900 dark:text-white truncate">{selectedTrip.title}</div>
+                      <div className="text-lg font-black text-slate-900  truncate">{selectedTrip.title}</div>
                     </div>
-                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                    <div className="bg-white  p-4 rounded-xl border border-gray-100  shadow-sm">
                       <div className="text-xs font-black text-gray-400 uppercase mb-1">持续时间</div>
-                      <div className="text-lg font-black text-slate-900 dark:text-white">{days} <span className="text-sm text-gray-400">天</span></div>
+                      <div className="text-lg font-black text-slate-900">{days} <span className="text-sm text-gray-400">天</span></div>
                       <div className="text-[10px] text-gray-400 mt-0.5">{extra.startDate} ~ {extra.endDate}</div>
                     </div>
-                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                    <div className="bg-white  p-4 rounded-xl border border-gray-100  shadow-sm">
                       <div className="text-xs font-black text-gray-400 uppercase mb-1">目的地</div>
-                      <div className="text-sm font-bold text-slate-700 dark:text-gray-200">{(extra.destinations || []).join('、') || '-'}</div>
+                      <div className="text-sm font-bold text-slate-700">{(extra.destinations || []).join('、') || '-'}</div>
                     </div>
                     <div className="bg-emerald-600 p-4 rounded-xl shadow-lg text-white">
                       <div className="text-xs font-black text-emerald-100 uppercase mb-1">总支出</div>
@@ -1216,14 +1216,14 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     const cards: React.ReactNode[] = [];
                     if (isTheaterMode && theaterRecs.length > 0) {
                       cards.push(
-                        <div key="theater" className="bg-purple-50 dark:bg-purple-900/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-800/30">
-                          <div className="text-sm font-black text-purple-700 dark:text-purple-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <div key="theater" className="bg-purple-50  p-5 rounded-2xl border border-purple-100">
+                          <div className="text-sm font-black text-purple-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                             <Theater size={16} className="text-purple-600" /> 观演排行榜
                           </div>
                           <div className="space-y-2">
                             {[...theaterRecs].sort((a, b) => ((b.extra_data as TheaterMetadata)?.score || 0) - ((a.extra_data as TheaterMetadata)?.score || 0)).map((r, i) => (
                               <div key={r.id} className="flex items-center justify-between text-sm">
-                                <span className="font-bold text-slate-700 dark:text-gray-200 truncate pr-2">{i + 1}. {r.title}</span>
+                                <span className="font-bold text-slate-700  truncate pr-2">{i + 1}. {r.title}</span>
                                 {(r.extra_data as TheaterMetadata)?.score && (() => { const s = (r.extra_data as TheaterMetadata).score!; return <span className="text-xs shrink-0 whitespace-nowrap">{Array.from({length:5},(_,i) => <span key={i} style={{color: i < Math.round(s) ? '#8b5cf6' : '#e5e7eb', fontSize: '13px', lineHeight: 1}}>★</span>)} <span className="font-bold text-purple-500">{s}</span></span>; })()}
                               </div>
                             ))}
@@ -1233,8 +1233,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     }
                     if (isFoodMode && foodRecs.length > 0) {
                       cards.push(
-                        <div key="food" className="bg-orange-50 dark:bg-orange-900/20 p-5 rounded-2xl border border-orange-100 dark:border-orange-800/30">
-                          <div className="text-sm font-black text-orange-700 dark:text-orange-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <div key="food" className="bg-orange-50  p-5 rounded-2xl border border-orange-100">
+                          <div className="text-sm font-black text-orange-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                             <Utensils size={16} className="text-orange-600" /> 美食排行榜
                           </div>
                           <div className="space-y-2">
@@ -1242,7 +1242,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                               const fe = r.extra_data as FoodMetadata | undefined;
                               return (
                                 <div key={r.id} className="flex items-center justify-between text-sm">
-                                  <span className="font-bold text-slate-700 dark:text-gray-200 truncate pr-2">{i + 1}. {fe?.restaurant || r.title}</span>
+                                  <span className="font-bold text-slate-700  truncate pr-2">{i + 1}. {fe?.restaurant || r.title}</span>
                                   {fe?.rating && (() => { const s = fe.rating!; return <span className="text-xs shrink-0 whitespace-nowrap">{Array.from({length:5},(_,i) => <span key={i} style={{color: i < Math.round(s) ? '#f59e0b' : '#e5e7eb', fontSize: '13px', lineHeight: 1}}>★</span>)} <span className="font-bold text-orange-500">{s}</span></span>; })()}
                                 </div>
                               );
@@ -1253,16 +1253,16 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     }
                     if (extra.attractions && extra.attractions.length > 0) {
                       cards.push(
-                        <div key="attractions" className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm p-5">
-                          <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2 mb-4">
+                        <div key="attractions" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-5">
+                          <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-4">
                             <Palmtree size={18} className="text-emerald-600" /> 景点列表 ({extra.attractions.length})
                           </h3>
                           <div className="space-y-2">
                             {extra.attractions.map((att, i) => (
-                              <div key={i} className="flex items-center gap-2 px-3 py-2 bg-emerald-50 dark:bg-emerald-900/10 rounded-lg">
+                              <div key={i} className="flex items-center gap-2 px-3 py-2 bg-emerald-50  rounded-lg">
                                 <MapPin size={14} className="text-emerald-500 shrink-0" />
                                 <div>
-                                  <div className="text-sm font-bold text-slate-700 dark:text-gray-200">{att.name}</div>
+                                  <div className="text-sm font-bold text-slate-700">{att.name}</div>
                                   {att.address && <div className="text-[10px] text-gray-400">{att.address}</div>}
                                 </div>
                               </div>
@@ -1273,8 +1273,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     }
                     if (singlePieData.length > 0) {
                       cards.push(
-                        <div key="pie" className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm p-4">
-                          <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2 mb-2">
+                        <div key="pie" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4">
+                          <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2">
                             <Ticket size={18} className="text-emerald-600" /> 支出占比
                           </h3>
                           <ReactECharts ref={singlePieRef} option={singlePieOption} style={{ height: '220px' }} />
@@ -1333,8 +1333,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                       };
 
                       rowItems.push(
-                        <div key="amap" className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm p-4">
-                          <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2 mb-3">
+                        <div key="amap" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4">
+                          <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-3">
                             <MapPin size={18} className="text-emerald-600" /> 地点标注 ({markers.length})
                           </h3>
                           <div className="flex flex-wrap gap-3 mb-3">
@@ -1418,8 +1418,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                       };
 
                       rowItems.push(
-                        <div key="wordcloud" className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm p-4 flex flex-col">
-                          <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2 mb-2 flex-shrink-0">
+                        <div key="wordcloud" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4 flex flex-col">
+                          <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2 flex-shrink-0">
                             ☁️ 旅行词云
                           </h3>
                           <div className="flex-1 flex items-center justify-center min-h-0">
@@ -1439,7 +1439,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
             {!selectedTripId && (
               <div className="flex flex-col items-center justify-center py-20 space-y-4">
-                <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-900/20 rounded-3xl flex items-center justify-center">
+                <div className="w-20 h-20 bg-emerald-50  rounded-3xl flex items-center justify-center">
                   <Palmtree size={40} className="text-emerald-500" />
                 </div>
                 <p className="text-sm text-gray-400 font-medium">请选择年月和旅行记录查看详情</p>
@@ -1450,7 +1450,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
         {/* Footer */}
         <div className="mt-8 pb-6 text-center">
-          <p className="text-[12px] text-[#bbb] dark:text-[#555] leading-relaxed">
+          <p className="text-[12px] text-[#bbb]  leading-relaxed">
             本站为非营利性技术实验项目。用户数据存储于受保护的私有数据库。
           </p>
         </div>
