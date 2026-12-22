@@ -1,0 +1,25 @@
+.space-top,.space-foot {
+  position:fixed;inset-inline:0;z-index:55;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:0 4%;background:color-mix(in srgb,var(--space) 7%,white);border-bottom:1px solid #0001;
+  color:color-mix(in srgb,var(--space) 78%,black);font-weight:700
+}
+.space-top{top:0;height:56px}
+@media(min-width:768px){.space-top{height:72px}}
+.space-foot{bottom:0;min-height:64px;font-size:13px;padding-block:12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -4px 18px #50388a0c}
+.space-shell>main{padding-bottom:100px;--today-date-text:var(--space);--today-border:var(--space);--today-weekday-text:var(--space)}
+.space-top button,.space-foot button,.space-primary,.space-row{display:flex;align-items:center;gap:8px}
+.space-top button:last-child{flex-shrink:0}
+.space-dialog{margin:auto;width:min(92vw,390px);border-radius:26px;color:#26344b;box-shadow:0 20px 70px #19244938;background:linear-gradient(140deg,color-mix(in srgb,var(--space) 9%,white),white 45%);max-height:90dvh;overscroll-behavior:contain}
+.space-dialog::backdrop{background:#101b344d;backdrop-filter:blur(5px)}
+.space-dialog fieldset{font-size:14px;font-weight:600;grid-template-columns:minmax(0,1fr)}
+.space-dialog small{color:#64748b;font-size:12px;overflow-wrap:anywhere;font-weight:500}
+.space-dialog header button{padding:8px;background:#64748b0d;border-radius:100px}
+.space-row,.space-primary,.space-picker button{padding:12px;border-radius:15px;background:color-mix(in srgb,var(--space) 8%,white);border:1px solid color-mix(in srgb,var(--space) 16%,transparent)}
+.space-row svg{color:var(--space);flex-shrink:0}
+.space-primary{justify-content:center;color:white;background:color-mix(in srgb,var(--space) 83%,black)}
+.space-dialog button:not(:disabled):hover{filter:brightness(.95)}
+.space-dialog button:disabled{opacity:.6}
+.space-dialog input{display:block;appearance:none;min-width:0;width:100%;background:white;padding:11px;font-size:16px;border:1px solid #dde3ef;border-radius:12px;margin-top:6px;outline-color:var(--space)}
+.space-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.space-picker button{display:grid;place-items:center;aspect-ratio:1;font-size:20px;padding:0;border-radius:12px}
+.space-picker button[aria-pressed=true]{outline:2px solid var(--space)}

@@ -1,3 +1,4 @@
+import { Spaces } from './components/Spaces'
 import { useState, useEffect, useMemo } from 'react';
 import { Calendar as CalendarView } from './components/Calendar';
 import { TimelineView } from './components/TimelineView';
@@ -340,11 +341,12 @@ function App() {
         <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
         <Route path="/" element={
+          <Spaces key={userId} userId={userId}>{openSpaces=>(
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
             <header className="fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
               <div className="flex items-center gap-3">
                 <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
-                <button className="flex items-center gap-1.5 font-bold text-base" onClick={() => setPanel('account')}>
+                <button className="flex items-center gap-1.5 font-bold text-base" onClick={() => openSpaces('switch')}>
                   <House className="text-indigo-500" size={19}/>我的空间<ChevronDown size={14}/>
                 </button>
               </div>
@@ -396,6 +398,7 @@ function App() {
                     {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
+                    <button data-tone="purple" onClick={()=>openSpaces('profile')}><UserIcon size={18}/>个人资料</button>
                     <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
                     {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
                     <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
@@ -501,6 +504,7 @@ function App() {
               </p>
             </div>
           </div>
+          )}</Spaces>
         } />
       </Routes>
   );
