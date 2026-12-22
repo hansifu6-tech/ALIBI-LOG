@@ -147,22 +147,22 @@ export function Spaces({userId,children,journal}:{journal:SharedJournal;userId:s
  const [prefs,setPrefs]=useState<Record<string,string[]>>({})
  const [filters,setFilters]=useState<Record<string,string[]>>({})
  const hidden=prefs[prefKey]??readHidden(prefKey)
- const excluded=filters[selected]??[]
+ const picked=filters[selected]??[]
  const enabled=(name:string)=>!hidden.includes(name)
- const shown=(name:string)=>enabled(name)&&!excluded.includes(name)
- const {visibleEvents,tags,counts,filtered,enabled:parents,sub}=spaceFilter(journal.forSpace(selected),hidden,excluded)
+ const shown=(name:string)=>enabled(name)&&picked.includes(name)
+ const {visibleEvents,tags,counts,filtered,enabled:parents,sub}=spaceFilter(journal.forSpace(selected),hidden,picked)
  const updateSelection=(ids:string[])=>(action:SetStateAction<string[]>)=>{
    setFilters(prev=>{
      const old=prev[selected]??[]
-     const next=typeof action==='function'?action(ids.filter(id=>!old.includes(id))):action
-     return {...prev,[selected]:[...old.filter(id=>!ids.includes(id)),...ids.filter(id=>!next.includes(id))]}
+     const next=typeof action==='function'?action(ids.filter(id=>old.includes(id))):action
+     return {...prev,[selected]:[...old.filter(id=>!ids.includes(id)),...ids.filter(id=>next.includes(id))]}
    })
  }
  const toggleMode=(name:string)=>(on:boolean)=>{
    const next=on?hidden.filter(n=>n!==name):[...hidden,name]
    try{localStorage.setItem(prefKey,JSON.stringify(next))}catch{setError('本次修改仅在当前页面生效。')}
    setPrefs({...prefs,[prefKey]:next})
-   setFilters({...filters,[selected]:excluded.filter(n=>n!==name)})
+   setFilters({...filters,[selected]:picked.filter(n=>n!==name)})
  }
  const editSpace=()=>{
    if(!space||!owner)return
@@ -180,14 +180,14 @@ export function Spaces({userId,children,journal}:{journal:SharedJournal;userId:s
      <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
        {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
-       :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onPreviewImage={journal.preview} hideAllSpecialEvents={false} isTheaterMode={shown('演出模式')}/>
-       :<TableView records={visibleEvents} isTheaterMode={shown('演出模式')} isFoodMode={shown('美食模式')} isTravelMode={shown('旅行模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onDeleteRecord={journal.remove}/>}
+       :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onPreviewImage={journal.preview} hideAllSpecialEvents={false} isTheaterMode={enabled('演出模式')}/>
+       :<TableView preview={journal.preview} records={visibleEvents} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onDeleteRecord={journal.remove}/>}
      </main>
      {(message||error)&&!page&&<div role="status" className="fixed z-[58] bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-slate-800 text-white shadow-lg text-sm px-4 py-3">{message||error}</div>}
    </div>}
    {space&&page==='filter'&&<GlobalFilter isOpen onClose={()=>go(null)} tags={tags} counts={counts}
       selectedFunctionIds={parents.filter(shown)} setSelectedFunctionIds={updateSelection(parents)}
-      selectedSubTagIds={sub.filter(id=>!excluded.includes(id))} setSelectedSubTagIds={updateSelection(sub)}
+      selectedSubTagIds={sub.filter(id=>picked.includes(id))} setSelectedSubTagIds={updateSelection(sub)}
       isHabitMode={false} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')}/>}
    {space&&page==='modes'&&<FunctionHub shared onClose={()=>go('settings')} isHabitMode={false} setIsHabitMode={()=>{}}
       isTheaterMode={enabled('演出模式')} setIsTheaterMode={toggleMode('演出模式')}

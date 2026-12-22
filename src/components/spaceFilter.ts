@@ -3,7 +3,7 @@ import { FUNCTION_MAP, type EventRecord, type RecordTag } from '../types'
 // Only labels visible to this member in this particular space belong in this feed.
 export type SpaceEvent = EventRecord & { globalTags?: string[] }
 export const modes = ['普通模式','演出模式','美食模式','旅行模式']
-export function spaceFilter(events: SpaceEvent[], hidden: string[], excluded: string[]) {
+export function spaceFilter(events: SpaceEvent[], hidden: string[], picked: string[]) {
   const catalog = new Map<string, RecordTag>()
   const counts: Record<string,number> = {}
   const enabled = modes.filter(name => !hidden.includes(name))
@@ -26,10 +26,31 @@ export function spaceFilter(events: SpaceEvent[], hidden: string[], excluded: st
     return [{event,mode,local:labels(event.tag_names||[],FUNCTION_MAP[mode]),global:labels(event.globalTags||[],'general')}]
   })
   const tags=[...catalog.values()]
-  const shown=(id:string)=>!excluded.includes(id)
   const sub=tags.filter(t=>t.tag_type!=='function')
-  const narrowed=new Set(sub.filter(t=>!shown(t.id)).map(t=>t.tag_type))
-  const matches=(ids:string[],kind:string)=>!narrowed.has(kind)||ids.some(shown)
-  const visibleEvents=rows.filter(r=>shown(r.mode)&&matches(r.local,FUNCTION_MAP[r.mode])&&matches(r.global,'general')).map(r=>r.event)
-  return {visibleEvents,tags,counts,enabled,sub:sub.map(t=>t.id),filtered:tags.some(t=>!shown(t.id))}
+  const selection=makeSelection(tags,picked)
+  const visibleEvents=rows.filter(r=>selection.matches(r.mode,id=>r.local.includes(id)||r.global.includes(id))).map(r=>r.event)
+  return {visibleEvents,tags,counts,enabled,sub:sub.map(t=>t.id),filtered:selection.filtered}
+}
+
+// Only count options actually shown in the dialog. Full and empty are neutral.
+export function makeSelection(tags:RecordTag[],ids:string[]){
+  const checked=new Set(ids)
+  const picked=tags.filter(t=>checked.has(t.id))
+  const filtered=picked.length>0&&picked.length<tags.length
+  const parents=new Set(picked.filter(t=>t.tag_type==='function').map(t=>t.name))
+  const global=picked.filter(t=>t.tag_type==='general')
+  const local=picked.filter(t=>t.tag_type!=='function'&&t.tag_type!=='general')
+  const allModes=parents.size===tags.filter(t=>t.tag_type==='function').length
+  const allLocal=local.length===tags.filter(t=>t.tag_type!=='general'&&t.tag_type!=='function').length
+  const allGlobal=global.length===tags.filter(t=>t.tag_type==='general').length
+  const requireGlobal=global.length>0&&(!allGlobal||!local.length)
+  const requireLocal=local.length>0&&!(allModes&&allLocal&&global.length>0)
+  function matches(mode:string,has:(id:string,name:string)=>boolean){
+    if(!filtered)return true
+    if(parents.size&&!parents.has(mode))return false
+    if(requireGlobal&&!global.some(t=>has(t.id,t.name)))return false
+    if(!requireLocal)return true
+    return local.some(t=>t.tag_type===FUNCTION_MAP[mode]&&has(t.id,t.name))
+  }
+  return {filtered,matches}
 }

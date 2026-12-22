@@ -1,8 +1,10 @@
+import {SharedDetails} from './SharedDetails'
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Pencil, Trash2, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2 } from 'lucide-react';
 import type { CalendarRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
 
 interface TableViewProps {
+  preview?:(url:string)=>void
   records: CalendarRecord[];
   isTheaterMode: boolean;
   isFoodMode: boolean;
@@ -333,7 +335,7 @@ interface SortState { col: string; dir: 'asc' | 'desc' }
 
 /* ──────── Main Component ──────── */
 export const TableView: React.FC<TableViewProps> = React.memo(({
-  records, isTheaterMode, isFoodMode, isTravelMode, onEditRecord, onDeleteRecord,
+  records, isTheaterMode, isFoodMode, isTravelMode, onEditRecord, onDeleteRecord, preview,
 }) => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -458,7 +460,8 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
         const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
         const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
         const allSel = items.length > 0 && items.every(r => selected.has(r.id));
-        const allCols = ALL_COLUMNS[section.key] || [];
+        const shared=!!items[0]?.participants
+        const allCols = (ALL_COLUMNS[section.key] || []).filter(c=>!shared||c.titleStyle||c.key.endsWith('日期'));
         const visCols = visibleCols[section.key] || new Set<string>();
         const activeCols = allCols.filter(c => visCols.has(c.key));
         const getFields = fieldGetters[section.key];
@@ -542,6 +545,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                                 </button>
                               </th>
                             ))}
+                            {shared&&['共同信息','参与者记录'].map(label=><th key={label} className="px-3 py-2 text-xs font-bold text-slate-500">{label}</th>)}
                             <th className="px-3 py-2 text-[10px] font-black text-gray-400  uppercase tracking-wider w-12">操作</th>
                           </tr>
                         </thead>
@@ -555,6 +559,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                                 </button>
                               </td>
                               {activeCols.map(col => <React.Fragment key={col.key}>{col.render(r)}</React.Fragment>)}
+                              {shared&&(['facts','notes'] as const).map(part=><td key={part} className="min-w-60 max-w-96 whitespace-normal align-top px-3 py-2"><SharedDetails record={r} part={part} preview={preview}/></td>)}
                               <td className="px-3 py-2.5 w-12">
                                 <button onClick={() => onEditRecord(r, r.dateStr)}
                                   className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all" title="编辑">
@@ -586,14 +591,14 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               </button>
                             </div>
                             {/* Fields grid */}
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 ml-6">
+                            {shared?<SharedDetails record={r} preview={preview}/>:<div className="grid grid-cols-2 gap-x-4 gap-y-1 ml-6">
                               {fields.map((f, i) => (
                                 <div key={i} className="flex items-start gap-1 min-w-0">
                                   <span className="text-[10px] font-bold text-gray-400  shrink-0 mt-0.5">{f.label}</span>
                                   <span className="text-xs text-gray-600  truncate">{f.value}</span>
                                 </div>
                               ))}
-                            </div>
+                            </div>}
                           </div>
                         );
                       })}

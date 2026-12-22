@@ -1,3 +1,4 @@
+import {SharedDetails} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
 import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
 import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
@@ -32,6 +33,7 @@ function HighlightText({ text, keyword }: { text: string; keyword: string }) {
 function getSearchableText(record: EventRecord): string {
   const parts: string[] = [record.title || ''];
   if (record.reflection) parts.push(record.reflection);
+  record.participants?.forEach(p=>parts.push(p.name,...p.tags,p.thought||''));
   if (record.tag_names) parts.push(...record.tag_names);
   if (record.dateStr) parts.push(record.dateStr);
 
@@ -161,7 +163,7 @@ function TimelineViewInner({
         const extra = r.extra_data as TravelMetadata | undefined;
         if (extra?.startDate && extra?.endDate) {
           travelRecords.push(r);
-          if (extra.linkedRecordIds) {
+          if (!r.participants && extra.linkedRecordIds) {
             extra.linkedRecordIds.forEach(id => linkedIdSet.add(id));
           }
         }
@@ -195,7 +197,7 @@ function TimelineViewInner({
     // Add travel entries (sorted by startDate)
     for (const tr of travelRecords) {
       const extra = tr.extra_data as TravelMetadata;
-      const linkedRecs = (extra.linkedRecordIds || [])
+      const linkedRecs = (tr.participants ? [] : extra.linkedRecordIds || [])
         .map(id => allRecords.find(r => r.id === id))
         .filter(Boolean) as EventRecord[];
       entries.push({
@@ -457,6 +459,7 @@ function TimelineViewInner({
                                 </h3>
                               </div>
 
+                              {record.participants ? <SharedDetails record={record} preview={onPreviewImage}/> : <>
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
                               <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden">
@@ -523,6 +526,7 @@ function TimelineViewInner({
                                   <HighlightText text={record.reflection} keyword={kw} />
                                 </div>
                               )}
+                              </>}
                             </div>
 
                             {/* Edit Button */}
@@ -538,7 +542,7 @@ function TimelineViewInner({
                           </div>
 
                           {/* Images */}
-                          {record.imageUrls && record.imageUrls.length > 0 && (
+                          {!record.participants && record.imageUrls && record.imageUrls.length > 0 && (
                             <div className={`mt-5 rounded-2xl overflow-hidden grid gap-1 ${
                               record.imageUrls.length === 1 ? 'grid-cols-1' : 
                               record.imageUrls.length === 2 ? 'grid-cols-2 aspect-[16/9]' :
@@ -872,6 +876,7 @@ function TimelineViewInner({
                                 </h3>
                               </div>
                               
+                              {record.participants ? <SharedDetails record={record} preview={onPreviewImage}/> : <>
                               {/* --- Theater Metadata Details --- */}
                               {(() => {
                                 const extra = record.extra_data as TheaterMetadata | undefined;
@@ -1143,11 +1148,13 @@ function TimelineViewInner({
                                   </div>
                                 );
                               })()}
+                              </>}
                             </div>
                             
                             <div className="flex flex-col items-end gap-2 shrink-0">
                                 {/* Star Rating Display (Theater & Food) */}
                                 {(() => {
+                                  if(record.participants)return null;
                                   const theaterExtra = record.extra_data as TheaterMetadata | undefined;
                                   const foodExtra = record.extra_data as FoodMetadata | undefined;
                                   
@@ -1196,7 +1203,7 @@ function TimelineViewInner({
 
 
                           {/* Image Grid (Ins Style) */}
-                          {record.imageUrls && record.imageUrls.length > 0 && (
+                          {!record.participants && record.imageUrls && record.imageUrls.length > 0 && (
                             <div className={`mt-5 rounded-2xl overflow-hidden grid gap-1 ${
                               record.imageUrls.length === 1 ? 'grid-cols-1' : 
                               record.imageUrls.length === 2 ? 'grid-cols-2 aspect-[16/9]' :

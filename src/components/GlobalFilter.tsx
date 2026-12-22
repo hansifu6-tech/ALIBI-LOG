@@ -1,3 +1,4 @@
+import {FUNCTION_MAP} from '../types'
 import { X, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import type { RecordTag } from '../types';
 
@@ -39,8 +40,8 @@ export function GlobalFilter({
     if (isSelected) {
       // Deselect Parent
       setSelectedFunctionIds(selectedFunctionIds.filter(fId => fId !== id));
-      // Linkage: (Phase 159) We no longer auto-deselect sub-tags when parent is deselected.
-      // However, the UI will still disable and grey them out.
+      const children = subTags.filter(t=>t.tag_type===FUNCTION_MAP[tag.name])
+      setSelectedSubTagIds(prev=>prev.filter(id=>!children.some(t=>t.id===id)))
     } else {
       // Select Parent
       setSelectedFunctionIds([...selectedFunctionIds, id]);
@@ -49,14 +50,15 @@ export function GlobalFilter({
   };
 
   const toggleSubTag = (id: string, type: string) => {
-    // Only allow if parent is active
+    // Selecting a child enables its mode.
     const parentTag = functionTags.find(t => 
       (t.name === '演出模式' && type === 'theatre') || 
       (t.name === '普通模式' && type === 'default') ||
       (t.name === '美食模式' && type === 'food') ||
       (t.name === '旅行模式' && type === 'travel')
     );
-    if (!parentTag || !selectedFunctionIds.includes(parentTag.id)) return;
+    if (!parentTag) return;
+    if (!selectedFunctionIds.includes(parentTag.id)) toggleFunction(parentTag.id);
     
     if (selectedSubTagIds.includes(id)) {
       setSelectedSubTagIds(selectedSubTagIds.filter(tId => tId !== id));
@@ -116,6 +118,7 @@ export function GlobalFilter({
           <div className="flex gap-2 pl-4.5">
              <button 
                onClick={() => {
+                 if(!isParentSelected)toggleFunction(parentTag.id);
                  const ids = relatedSubTags.map(t => t.id);
                  setSelectedSubTagIds(prev => [...new Set([...prev, ...ids])]);
                }}
@@ -142,13 +145,12 @@ export function GlobalFilter({
                 <button
                   key={tag.id}
                   onClick={() => toggleSubTag(tag.id, type)}
-                  disabled={!isParentSelected}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 flex items-center gap-1.5 h-auto ${
                     selectedSubTagIds.includes(tag.id) && isParentSelected
                       ? 'text-white border-transparent shadow-md'
                       : isParentSelected
                         ? 'bg-white border-gray-50 text-gray-400 hover:border-gray-200'
-                        : 'bg-gray-50 border-transparent text-gray-300 cursor-not-allowed opacity-50'
+                        : 'bg-gray-50 border-transparent text-gray-300 hover:border-gray-200'
                   }`}
                   style={{ 
                     backgroundColor: (selectedSubTagIds.includes(tag.id) && isParentSelected) ? accentHex : undefined,

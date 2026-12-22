@@ -62,9 +62,21 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    return personal.flatMap((record,i)=>{
      const e=feed.entries[i]
      if(!e.audience[space])return []
-     const shared=e.others.filter(o=>o.space===space&&o.field==='tags').map(o=>o.value)
-     return [{...record,tag_names:[...labels(tags,record.tagIds,false),...shared.flatMap(v=>v.local||[])],
-       globalTags:[...labels(tags,record.tagIds,true),...shared.flatMap(v=>v.global||[])]}]
+     const members=feed.spaces.find(s=>s.id===space)?.members||[]
+     const others=e.others.filter(o=>o.space===space)
+     const local=new Set<string>(),global=new Set<string>()
+     const participants=members.filter(m=>e.audience[space].includes(m.id)).map(m=>{
+       const self=m.id===feed.me
+       const fields:Note['publish']=self?e.mine.publish:Object.fromEntries(
+         others.filter(o=>o.user===m.id).map(o=>[o.field,o.value]))
+       const own=self?{local:labels(tags,record.tagIds,false),global:labels(tags,record.tagIds,true)}:fields?.tags
+       const localNames=own?.local||[], globalNames=own?.global||[]
+       localNames.forEach(t=>local.add(t))
+       globalNames.forEach(t=>global.add(t))
+       return {id:m.id,name:self?'我':m.nickname,avatar:m.avatar,self,tags:[...localNames,...globalNames],
+         thought:fields?.thought,score:fields?.score?.overall,dishes:fields?.score?.dishes}
+     }).sort((a,b)=>Number(b.self)-Number(a.self))
+     return [{...record,participants,tag_names:[...local],globalTags:[...global]}]
    })
  }
  async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[]){

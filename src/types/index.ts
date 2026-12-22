@@ -119,7 +119,18 @@ export interface DailyRecord extends BaseRecord {
   extra_data?: TheaterMetadata | any;
 }
 
+export interface ParticipantView {
+  id:string
+  name:string
+  avatar:string
+  self:boolean
+  tags:string[]
+  thought?:string
+  score?:number
+  dishes?:Record<string,number>
+}
 export interface EventRecord extends BaseRecord {
+  participants?:ParticipantView[]
   type: 'special';
   title: string;
   dateStr: string; // YYYY-MM-DD format

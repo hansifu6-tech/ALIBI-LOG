@@ -1,3 +1,5 @@
+import {makeSelection} from './components/spaceFilter'
+import {FUNCTION_MAP} from './types'
 import {useSharedJournal} from './components/sharedJournal'
 import { JournalNav } from './components/JournalNav'
 import { Spaces } from './components/Spaces'
@@ -155,52 +157,12 @@ function App() {
     }
   }, [isTheaterMode, userId, ensureTheaterTags]);
 
-  // -- Filter Cleanup on Mode Toggle --
-  useEffect(() => {
-    if (!isTheaterMode) {
-      const theaterParent = allAvailableTags.find(t => t.tag_type === 'function' && t.name === '演出模式');
-      if (theaterParent) {
-        setSelectedFunctionIds(prev => prev.filter(id => id !== theaterParent.id));
-      }
-      const theaterSubTags = allAvailableTags.filter(t => t.tag_type === 'theatre').map(t => t.id);
-      setSelectedSubTagIds(prev => prev.filter(id => !theaterSubTags.includes(id)));
-    }
-  }, [isTheaterMode, allAvailableTags]);
-
-  useEffect(() => {
-    if (isFoodMode) {
-      // Auto-add food parent + sub-tags to filter when mode is enabled (if filters are active)
-      const foodParent = allAvailableTags.find(t => t.tag_type === 'function' && t.name === '美食模式');
-      if (foodParent && (selectedFunctionIds.length > 0 || selectedSubTagIds.length > 0)) {
-        setSelectedFunctionIds(prev => prev.includes(foodParent.id) ? prev : [...prev, foodParent.id]);
-        const foodSubTags = allAvailableTags.filter(t => t.tag_type === 'food').map(t => t.id);
-        setSelectedSubTagIds(prev => [...new Set([...prev, ...foodSubTags])]);
-      }
-    } else {
-      const foodParent = allAvailableTags.find(t => t.tag_type === 'function' && t.name === '美食模式');
-      if (foodParent) {
-        setSelectedFunctionIds(prev => prev.filter(id => id !== foodParent.id));
-      }
-      const foodSubTags = allAvailableTags.filter(t => t.tag_type === 'food').map(t => t.id);
-      setSelectedSubTagIds(prev => prev.filter(id => !foodSubTags.includes(id)));
-    }
-  }, [isFoodMode, allAvailableTags]);
-
-  // -- Travel Mode Filter Cleanup --
-  useEffect(() => {
-    if (!isTravelMode) {
-      const travelParent = allAvailableTags.find(t => t.tag_type === 'function' && t.name === '旅行模式');
-      if (travelParent) {
-        setSelectedFunctionIds(prev => prev.filter(id => id !== travelParent.id));
-      }
-      const travelSubTags = allAvailableTags.filter(t => t.tag_type === 'travel').map(t => t.id);
-      setSelectedSubTagIds(prev => prev.filter(id => !travelSubTags.includes(id)));
-    }
-  }, [isTravelMode, allAvailableTags]);
-
-  // Phase 159: Removed the Initialize Filter State useEffect that defaulted to "Select All".
-
-  // -- Master Record Filtering Logic (Phase 164: Feature Toggle Safety Gates) --
+  const filterTags=useMemo(()=>{
+    const enabled=['普通模式',...(isTheaterMode?['演出模式']:[]),...(isFoodMode?['美食模式']:[]),...(isTravelMode?['旅行模式']:[])]
+    return allAvailableTags.filter(t=>t.tag_type==='general'||enabled.some(name=>
+      t.tag_type==='function'?t.name===name:t.tag_type===FUNCTION_MAP[name]))
+  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode])
+  const selection=useMemo(()=>makeSelection(filterTags,[...selectedFunctionIds,...selectedSubTagIds]),[filterTags,selectedFunctionIds,selectedSubTagIds])
   const filteredRecords = useMemo(() => {
     // 1. Module Level Gatekeeping (Safety Gates)
     // If a feature is disabled in Lab, hide ALL its records immediately.
@@ -215,94 +177,13 @@ function App() {
       return true;
     });
     
-    const selectedFull = [...selectedFunctionIds, ...selectedSubTagIds];
-    
-    // 2. Empty-Status All-Visible (Phase 159): If no filters are selected, show ALL (remaining) records
-    if (selectedFull.length === 0) return gatedRecords;
-
-    // 3. Prepare selection buckets
-    const activeParents = new Set(
-      selectedFunctionIds
-        .map(id => allAvailableTags.find(t => t.id === id)?.name || "")
-        .filter(Boolean)
-    );
-
-    // Phase 210: Separate general (global) tags from mode-specific sub-tags
-    const selectedGeneralTagNames = new Set<string>();
-    const subsByCategory = new Map<string, Set<string>>();
-    selectedSubTagIds.forEach(id => {
-      const tag = allAvailableTags.find(t => t.id === id);
-      if (!tag) return;
-
-      if (tag.tag_type === 'general') {
-        selectedGeneralTagNames.add(tag.name.toLowerCase().trim());
-        return;
-      }
-
-      let category = '普通模式';
-      if (tag.tag_type === 'theatre') category = '演出模式';
-      if (tag.tag_type === 'food') category = '美食模式';
-      if (tag.tag_type === 'travel') category = '旅行模式';
-      
-      if (!subsByCategory.has(category)) subsByCategory.set(category, new Set());
-      subsByCategory.get(category)!.add(tag.name.toLowerCase().trim());
-    });
-
-    const hasGeneralFilter = selectedGeneralTagNames.size > 0;
-    const hasModeFilter = activeParents.size > 0 || subsByCategory.size > 0;
-
-    // Pre-build Set of record IDs linked to travel records (O(n) instead of O(n²))
-    const travelLinkedIds = new Set<string>();
-    if (activeParents.has('旅行模式')) {
-      gatedRecords.forEach(r => {
-        if (r.type !== 'special') return;
-        const ev = r as EventRecord;
-        if (ev.parent_tag !== '旅行模式') return;
-        const linked = (ev.extra_data as any)?.linkedRecordIds as string[] | undefined;
-        linked?.forEach(id => travelLinkedIds.add(id));
-      });
-    }
-
-    const result = gatedRecords.filter(record => {
-      // Habits are currently exempt from tag filtering but passed the safety gate above
-      if (record.type === 'daily') return true;
-
-      const event = record as EventRecord;
-      const pTag = event.parent_tag || "";
-      const recordNames = (event.tag_names || []).map(n => String(n).toLowerCase().trim());
-
-      // Phase 210: If ONLY general tags are selected (no mode parents/sub-tags),
-      // show records across ALL modes that have the global tag.
-      if (hasGeneralFilter && !hasModeFilter) {
-        return recordNames.some(n => selectedGeneralTagNames.has(n));
-      }
-
-      // If both general and mode filters are active, record must match general tag
-      if (hasGeneralFilter) {
-        if (!recordNames.some(n => selectedGeneralTagNames.has(n))) return false;
-      }
-
-      // Rule: If any parent mode is selected, ignore records that don't belong to an active mode
-      // EXCEPT: when travel mode is selected, also include records linked to a travel record
-      if (activeParents.size > 0 && !activeParents.has(pTag)) {
-        if (activeParents.has('旅行模式') && travelLinkedIds.has(event.id)) {
-          // This record is linked to a travel record — keep it
-        } else {
-          return false;
-        }
-      }
-
-      // Rule: If a category has sub-tags selected, the record must match at least one (Strict Match)
-      const categorySubs = subsByCategory.get(pTag);
-      if (categorySubs && categorySubs.size > 0) {
-        return recordNames.some(n => categorySubs.has(n));
-      }
-
-      return true;
-    });
-
-    return result;
-  }, [records, selectedFunctionIds, selectedSubTagIds, allAvailableTags, isTheaterMode, isHabitMode, isFoodMode, isTravelMode]);
+    if(!selection.filtered)return gatedRecords
+    return gatedRecords.filter(event=>{
+      if(event.type==='daily')return true
+      return selection.matches(event.parent_tag||'普通模式',(id,name)=>
+        event.tagIds?.includes(id)||(!event.tagIds?.length&&event.tag_names?.includes(name)))
+    })
+  },[records,selection,isTheaterMode,isHabitMode,isFoodMode,isTravelMode])
 
   const handleOpenModal = (date: Date | null, recordToEdit?: { record: CalendarRecord; dateStr: string }) => {
     setSelectedDate(date);
@@ -387,7 +268,7 @@ function App() {
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
             <JournalNav viewMode={viewMode} setViewMode={setViewMode}
               switchSpace={()=>openSpaces('switch')} tools={()=>setIsFilterOpen(true)}
-              filtered={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}
+              filtered={selection.filtered}
               add={()=>handleOpenModal(new Date())} panel={setPanel}/>
             {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'设置'}
               onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
@@ -427,7 +308,7 @@ function App() {
             {/* Main Content Area */}
             <div className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
               <GlobalFilter 
-                tags={allAvailableTags}
+                tags={filterTags}
                 selectedFunctionIds={selectedFunctionIds}
                 setSelectedFunctionIds={setSelectedFunctionIds}
                 selectedSubTagIds={selectedSubTagIds}

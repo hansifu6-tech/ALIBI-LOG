@@ -1469,7 +1469,7 @@ export function RecordModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2 border-b border-gray-100  shrink-0">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-3.5 border-b border-gray-100  shrink-0">
           <button onClick={onClose} className="justify-self-start text-sm py-2">{activeTab==='habit'?'关闭':'取消'}</button>
           <h2 className="text-lg font-black bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent">
             {editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}

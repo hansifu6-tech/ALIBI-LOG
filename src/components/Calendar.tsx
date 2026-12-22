@@ -609,9 +609,7 @@ function CalendarInner({
         const ev = r as EventRecord;
         if (ev.parent_tag === '旅行模式') {
           travelRecords.push(ev);
-          if (!ev.id.startsWith("shared:")) continue;
-        }
-        {
+        } else {
           const ds = ev.dateStr;
           if (ds) {
             const arr = specialByDate.get(ds);
