@@ -9,16 +9,18 @@ function DetailGroup({name, label, hint, children}: {
 }) {
   const key = 'alibi.details.' + name
   const [expanded,setExpanded] = useState(() => localStorage.getItem(key)==='1')
-  return <section className="col-span-full min-w-0">
+  const icons: Record<string,string> = {dates:'📅',habitColor:'🎨',dishes:'🍜',place:'📍',actors:'🎭',color:'🎨'}
+  const tone = name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'rose':'blue'
+  return <section className="journal-detail col-span-full min-w-0" data-tone={tone}>
     <button type="button" aria-expanded={expanded} onClick={()=>{
       setExpanded(!expanded)
       localStorage.setItem(key, expanded?'0':'1')
-    }} className="w-full flex items-center gap-2 rounded-xl bg-slate-400/10 px-3 py-3 text-sm dark:text-gray-100">
-      <strong className="shrink-0">{label}</strong>
-      <span className="ml-auto truncate text-xs text-slate-500 dark:text-slate-300">{hint}</span>
-      <ChevronDown size={16} className={expanded?'rotate-180 shrink-0':'shrink-0'}/>
+    }} className="w-full flex items-center gap-2 px-3 py-2.5 text-xs">
+      <strong className="shrink-0"><span aria-hidden="true">{icons[name]}</span> {label}</strong>
+      <span className="ml-auto truncate opacity-80">{hint}</span>
+      <ChevronDown size={15} className={expanded?'rotate-180 shrink-0':'shrink-0'}/>
     </button>
-    <div hidden={!expanded} className="pt-3 space-y-3">{children}</div>
+    <div hidden={!expanded} className="p-3 space-y-3">{children}</div>
   </section>
 }
 import type { CalendarRecord, RecordTag, DailyRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, TravelAttraction } from '../types';
@@ -1452,11 +1454,11 @@ export function RecordModal({
         {/* Header */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2 border-b border-gray-100 dark:border-gray-700 shrink-0">
           <button onClick={onClose} className="justify-self-start text-sm py-2 dark:text-gray-200">{activeTab==='habit'?'关闭':'取消'}</button>
-          <h2 className="font-bold text-lg dark:text-white">
+          <h2 className="text-lg font-black bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent dark:from-blue-300 dark:to-violet-300">
             {editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}
           </h2>
           {activeTab!=='habit' && <button onClick={handleSaveSpecial} disabled={!specialTitle.trim() || isUploading}
-            style={{color:themeColor}} className="justify-self-end py-2 font-bold text-sm disabled:opacity-40">
+            className="justify-self-end px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-sm font-bold text-sm disabled:opacity-40">
             {isUploading?'上传中…':'保存'}
           </button>}
         </div>

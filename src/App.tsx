@@ -5,7 +5,8 @@ import { RecordModal } from './components/RecordModal';
 import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
-import { LogOut, User as UserIcon, LayoutGrid, List, Table2, X, Moon, Sun, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, ChevronDown, ChartNoAxesCombined, Palmtree } from 'lucide-react';
+import './journal.css'
+import { Bookmark, Sparkles, House, Heart, LogOut, User as UserIcon, LayoutGrid, List, Table2, X, Moon, Sun, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, ChevronDown, ChartNoAxesCombined, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { TheaterSummary } from './components/TheaterSummary';
@@ -85,7 +86,7 @@ function App() {
   const [showScrollTop, setShowScrollTop]     = useState(false);
   const [isFunctionHubOpen, setIsFunctionHubOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen]           = useState(false);
-  const [panel,setPanel] = useState<'account'|'reports'|null>(null);
+  const [panel,setPanel] = useState<'account'|'reports'|'collection'|null>(null);
   
   useEffect(() => {
     const handleScroll = () => {
@@ -361,50 +362,63 @@ function App() {
               <div className="flex items-center gap-3">
                 <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
                 <button className="flex items-center gap-2 font-bold text-sm" onClick={() => setPanel('account')}>
-                  <UserIcon size={17}/>我的空间<ChevronDown size={14}/>
+                  <House className="text-indigo-500" size={17}/>我的空间<ChevronDown size={14}/>
                 </button>
               </div>
-              <div className="flex items-center gap-1 md:absolute md:left-[36%] lg:left-1/2 md:-translate-x-1/2">
+              <div className="view-tabs ml-auto flex items-center gap-1 md:absolute md:left-[36%] lg:left-1/2 md:-translate-x-1/2">
                 {([['calendar','日历',LayoutGrid],['timeline','时间轴',List],['table','表格',Table2]] as const).map(([id,label,Icon]) =>
                   <button key={id} title={label} aria-label={label} aria-pressed={viewMode===id}
                     onClick={() => setViewMode(id)}
-                    className="flex items-center justify-center gap-2 size-10 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500 dark:text-slate-400 aria-pressed:bg-slate-900 aria-pressed:text-white dark:aria-pressed:bg-indigo-600">
+                    className="flex items-center justify-center gap-2 size-9 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500 dark:text-slate-400 aria-pressed:bg-slate-900 aria-pressed:text-white dark:aria-pressed:bg-indigo-600">
                     <Icon size={17}/><span className="hidden lg:inline">{label}</span>
                   </button>)}
               </div>
+              <button aria-label="筛选" className="md:hidden size-9 ml-1 grid place-items-center rounded-xl text-slate-500 dark:text-slate-300 aria-pressed:bg-indigo-100 aria-pressed:text-indigo-600" onClick={()=>setIsFilterOpen(true)}
+                aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={18}/></button>
             </header>
-            <nav aria-label="常用操作" className="fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-3 md:border-none">
+            <nav aria-label="常用操作" className="journal-nav fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-0 lg:gap-3 md:border-none">
               <button className="md:hidden flex flex-col items-center gap-1 text-xs p-2 text-indigo-500" onClick={() => {setViewMode('calendar'); window.scrollTo({top:0,behavior:'smooth'})}}>
                 <CalendarCheck size={20}/>日历
               </button>
-              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2 aria-pressed:text-indigo-500" onClick={() => setIsFilterOpen(true)}
+              <button title="筛选" aria-label="筛选" className="hidden md:flex flex-col md:flex-row items-center gap-1 text-xs p-2 aria-pressed:text-indigo-500" onClick={() => setIsFilterOpen(true)}
                 aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={19}/>筛选</button>
+              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={()=>setPanel('collection')}><Bookmark size={20}/>收藏</button>
               <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => handleOpenModal(new Date())}><Plus size={23}/></button>
               <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={() => setPanel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
               <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={() => setPanel('account')}><UserIcon size={20}/>我的</button>
             </nav>
-            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':'我的'}
+            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'我的'}
               onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
-              className="m-auto w-[min(92vw,380px)] rounded-3xl bg-[var(--bg-color)] text-inherit shadow-xl backdrop:bg-black/30">
-              <div className="p-5 space-y-2" onClick={e => e.stopPropagation()}>
-                <div className="flex items-center justify-between font-bold">{panel==='reports'?'回忆':'我的空间'}
-                  <button aria-label="关闭" onClick={()=>setPanel(null)} className="p-2"><X size={18}/></button>
+              className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">
+              <div className="p-6 space-y-4" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-3 text-xl font-black">
+                  <span className="grid place-items-center size-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-400 text-white shadow-md shadow-indigo-400/20">
+                    {panel==='reports'?<Sparkles size={21}/>:panel==='collection'?<Bookmark size={21}/>:<Heart size={21}/>}
+                  </span>
+                  {panel==='reports'?'回忆':panel==='collection'?'我的收藏':'我的空间'}
+                  <button aria-label="关闭" onClick={()=>setPanel(null)} className="ml-auto rounded-full bg-slate-400/10 text-slate-500 p-2"><X size={18}/></button>
                 </div>
-                <div className="grid gap-1 text-sm [&>button]:flex [&>button]:items-center [&>button]:gap-3 [&>button]:rounded-xl [&>button]:p-3 [&>button:hover]:bg-slate-400/10"
+                <div className="journal-options grid gap-2.5 text-sm font-bold">
+                {panel==='collection' ? <div className="text-center rounded-2xl bg-amber-400/10 p-5">
+                  <Bookmark className="mx-auto mb-3 text-amber-500" size={28}/>
+                  <p>收藏夹正在开发中</p>
+                  <p className="mt-2 text-xs font-normal leading-5 text-slate-500 dark:text-slate-300">这里将收纳你挑选的餐厅、菜品和活动。<br/>日历记录不会自动加入收藏。</p>
+                </div> : <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
                   {panel==='reports' ? <>
-                    {isHabitMode && <button onClick={()=>{setViewMode('calendar');setIsShareModalOpen(true)}}><CalendarCheck className="text-blue-500"/>打卡海报</button>}
-                    {isTheaterMode && <button onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
-                    {isFoodMode && <button onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
-                    {isTravelMode && <button onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
+                    {isHabitMode && <button data-tone="blue" onClick={()=>{setViewMode('calendar');setIsShareModalOpen(true)}}><CalendarCheck className="text-blue-500"/>打卡海报</button>}
+                    {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
+                    {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
+                    {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
                     {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
-                    <button onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
-                    <button onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}{theme==='dark'?'切换浅色模式':'切换深色模式'}</button>
-                    {showScrollTop && <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
-                    <button className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
+                    <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
+                    <button data-tone="purple" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}{theme==='dark'?'切换浅色模式':'切换深色模式'}</button>
+                    {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
+                    <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
                   </>}
+                </div>}
                 </div>
               </div>
             </dialog>}

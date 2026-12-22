@@ -1,0 +1,63 @@
+[data-tone="blue"] { --accent: #4783ef; }
+[data-tone="green"] { --accent: #10b981; }
+[data-tone="purple"] { --accent: #a855f7; }
+[data-tone="orange"] { --accent: #f59e0b; }
+[data-tone="rose"] { --accent: #f06a86; }
+.view-tabs {
+  padding: 3px;
+  border-radius: 17px;
+  background: var(--nav-bg);
+  box-shadow: 0 4px 18px #443c7810, inset 0 0 0 1px #94a3b81a;
+}
+.view-tabs [aria-pressed=true] {box-shadow: 0 3px 8px #222a5020;}
+.journal-nav {color: #64748b;}
+.dark .journal-nav {color: #b9c6dd;}
+.journal-nav button {font-weight: 600;transition: transform .18s, color .18s;}
+.journal-nav button:active {transform: scale(.94);}
+.journal-nav button[aria-label="添加记录"] {box-shadow:0 6px 16px #515bff42;}
+@media (width < 768px) {
+  .journal-nav {box-shadow:0 -4px 22px #443c780a;}
+}
+.journal-panel {
+  background-image: radial-gradient(ellipse at 0 0,#a78bfa20,transparent 52%),radial-gradient(ellipse at 100% 0,#ffcdba28,transparent 42%);
+}
+.journal-options { --accent: #6574e7; }
+.journal-options button {
+  font-weight: 600;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  text-align:left;
+  padding:10px 14px;
+  border-radius:17px;
+  background:color-mix(in srgb,var(--accent) 9%, transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 17%, transparent);
+  transition:background .18s;
+}
+.journal-options button:hover {background:color-mix(in srgb,var(--accent) 16%,transparent);}
+.journal-options button::after {
+  content:"";
+  margin-left:auto;
+  width:7px;height:7px;
+  border:solid var(--accent);border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg);
+}
+.journal-options button svg {
+  color:white;
+  width:34px;height:34px;padding:7px;
+  border-radius:12px;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 70%,white),var(--accent));
+  box-shadow:0 3px 9px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.journal-detail {
+  border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--accent) 29%,transparent);
+}
+.journal-detail>button {
+  border-radius:13px;
+  background:color-mix(in srgb,var(--accent) 11%,transparent);
+  color:color-mix(in srgb,var(--accent) 64%,#231931);
+}
+.journal-detail>button[aria-expanded=true] {border-radius:13px 13px 0 0;}
+.journal-detail>button:hover {background:color-mix(in srgb,var(--accent) 16%,transparent);}
+.dark .journal-detail>button {color:color-mix(in srgb,var(--accent) 50%,white);}
