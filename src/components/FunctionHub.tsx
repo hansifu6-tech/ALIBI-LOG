@@ -3,6 +3,7 @@ import { Settings, CheckCircle2, Theater, X, Utensils, Shield, Palmtree } from '
 import { TermsModal } from './TermsModal';
 
 interface FunctionHubProps {
+  shared?: boolean;
   isHabitMode: boolean;
   setIsHabitMode: (val: boolean) => void;
   isTheaterMode: boolean;
@@ -14,7 +15,8 @@ interface FunctionHubProps {
   onClose: () => void;
 }
 
-export function FunctionHub({ 
+export function FunctionHub({
+  shared=false,
   isHabitMode, 
   setIsHabitMode, 
   isTheaterMode, 
@@ -37,7 +39,7 @@ export function FunctionHub({
       />
       
       {/* Modal Container */}
-      <div className="relative w-full max-w-sm bg-white  rounded-[32px] shadow-2xl border border-white/20 overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-sm bg-white  rounded-[32px] shadow-2xl border border-white/20 max-h-[90dvh] overflow-y-auto animate-in zoom-in-95 duration-200">
         <div className="p-8">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
@@ -55,7 +57,7 @@ export function FunctionHub({
           </div>
 
           <div className="space-y-4">
-            {/* Habit Mode */}
+            {!shared && (
             <div 
               onClick={() => setIsHabitMode(!isHabitMode)}
               className={`group flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all ${
@@ -80,6 +82,7 @@ export function FunctionHub({
               </div>
             </div>
 
+            )}
             {/* Theater Mode */}
             <div 
               onClick={() => setIsTheaterMode(!isTheaterMode)}

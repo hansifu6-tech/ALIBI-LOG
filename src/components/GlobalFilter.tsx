@@ -2,6 +2,7 @@ import { X, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import type { RecordTag } from '../types';
 
 interface GlobalFilterProps {
+  counts?: Record<string,number>;
   tags: RecordTag[];
   selectedFunctionIds: string[];
   setSelectedFunctionIds: React.Dispatch<React.SetStateAction<string[]>>;
@@ -9,7 +10,8 @@ interface GlobalFilterProps {
   setSelectedSubTagIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
-export function GlobalFilter({ 
+export function GlobalFilter({
+  counts,
   tags, 
   selectedFunctionIds, 
   setSelectedFunctionIds, 
@@ -92,9 +94,10 @@ export function GlobalFilter({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
                <div className="w-1.5 h-6 rounded-full" style={{ backgroundColor: accentHex }} />
-               <h4 className="text-xl font-black text-gray-800  tracking-tight leading-none">{parentName}</h4>
+               <h4 className="text-xl font-black text-gray-800  tracking-tight leading-none">{parentName}{counts && <span className="ml-2 text-sm text-slate-400">{counts[parentTag.id]}</span>}</h4>
             </div>
             <button
+              aria-label={parentName} aria-pressed={isParentSelected}
               onClick={() => toggleFunction(parentTag.id)}
               className={`p-2 rounded-xl transition-all border-2 flex items-center justify-center ${
                 isParentSelected
@@ -152,7 +155,7 @@ export function GlobalFilter({
                     boxShadow: (selectedSubTagIds.includes(tag.id) && isParentSelected) ? `0 2px 6px ${accentHex}20` : undefined
                   }}
                 >
-                  {tag.name}
+                  {tag.name}{counts && <span className="opacity-70"> {counts[tag.id]}</span>}
                 </button>
               );
             })
@@ -253,7 +256,7 @@ export function GlobalFilter({
                              boxShadow: selectedSubTagIds.includes(tag.id) ? '0 2px 6px rgba(37,99,235,0.2)' : undefined
                            }}
                          >
-                           {tag.name}
+                           {tag.name}{counts && <span className="opacity-70"> {counts[tag.id]}</span>}
                          </button>
                        ))}
                      </div>

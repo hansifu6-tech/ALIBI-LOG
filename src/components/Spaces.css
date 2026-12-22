@@ -26,3 +26,30 @@
 .space-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .space-picker button{display:grid;place-items:center;aspect-ratio:1;font-size:20px;padding:0;border-radius:12px}
 .space-picker button[aria-pressed=true]{outline:2px solid var(--space)}
+
+.space-dialog {border-radius:30px;box-shadow:0 28px 75px #20204438;scrollbar-width:thin;background-image:radial-gradient(ellipse at top left,color-mix(in srgb,var(--space) 13%,transparent),transparent 52%),radial-gradient(ellipse at top right,#ffcdba26,transparent 36%)}
+.space-dialog header {margin-bottom:20px}
+.space-symbol,.space-sample>span,.space-emoji {
+  display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:15px;
+  background:white;font-size:22px;box-shadow:0 4px 12px #3341550c;
+}
+.space-symbol,.space-primary {
+  color:white;background:linear-gradient(135deg,var(--space),color-mix(in srgb,var(--space) 76%,#422680));
+  box-shadow:0 5px 14px color-mix(in srgb,var(--space) 21%,transparent);
+}
+.space-symbol svg{width:21px}
+.space-sample {
+  display:flex;align-items:center;gap:13px;border-radius:20px;padding:14px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--space) 14%,white),color-mix(in srgb,var(--space) 4%,white));
+  font-size:17px;overflow-wrap:anywhere;color:color-mix(in srgb,var(--space) 66%,#131b36)
+}
+.space-sample>span {font-size:30px;width:52px;height:52px;border-radius:19px}
+.space-dialog[data-page=switch] .space-row {padding:10px 14px;min-height:51px;gap:12px;border-radius:17px}
+.space-dialog[data-page=switch] .space-row[aria-pressed=true] {border-color:var(--space);box-shadow:0 3px 14px color-mix(in srgb,var(--space) 12%,transparent)}
+.space-dialog[data-page=switch] hr~button {background:white;border-color:#e5e9f2}
+.space-dialog[data-page=switch] hr~button:last-child svg {color:#10a47f}
+.space-picker button {background:#f8fafc;border-color:#edf0f5;transition:transform .15s}
+.space-picker button[aria-pressed=true] {background:color-mix(in srgb,var(--space) 13%,white);transform:scale(.95)}
+.space-picker button[aria-label^="#"] {border-radius:100%;width:85%;justify-self:center}
+.space-dialog input,.anniversary select {box-shadow:0 2px 6px #15275408}
+.space-dialog input:focus {outline:2px solid color-mix(in srgb,var(--space) 38%,transparent)}
