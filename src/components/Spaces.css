@@ -1,13 +1,16 @@
-.space-top,.space-foot {
-  position:fixed;inset-inline:0;z-index:55;display:flex;align-items:center;justify-content:space-between;
-  gap:12px;padding:0 4%;background:color-mix(in srgb,var(--space) 7%,white);border-bottom:1px solid #0001;
-  color:color-mix(in srgb,var(--space) 78%,black);font-weight:700
+.shared-journal {--today-date-text:var(--space);--today-border:var(--space);--today-weekday-text:var(--space)}
+.shared-journal .view-tabs [aria-pressed=true] {background:color-mix(in srgb,var(--space) 85%,black);color:white}
+.shared-journal .journal-nav [aria-label="添加记录"] {
+  background:linear-gradient(130deg,color-mix(in srgb,var(--space) 80%,white),var(--space));
+  box-shadow:0 5px 16px color-mix(in srgb,var(--space) 30%,transparent);
 }
-.space-top{top:0;height:56px}
-@media(min-width:768px){.space-top{height:72px}}
-.space-foot{bottom:0;min-height:64px;font-size:13px;padding-block:12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -4px 18px #50388a0c}
-.space-shell>main{padding-bottom:100px;--today-date-text:var(--space);--today-border:var(--space);--today-weekday-text:var(--space)}
-.space-top button,.space-foot button,.space-primary,.space-row{display:flex;align-items:center;gap:8px}
+.shared-journal .journal-nav button:first-child,.shared-journal>header>div:first-child>button {color:color-mix(in srgb,var(--space) 82%,black)}
+.anniversary {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.anniversary label {position:relative;min-width:0}
+.anniversary select {appearance:none;width:100%;font-weight:400;border-radius:12px;border:1px solid #e5e7eb;background:white;padding:11px 17px 11px 8px;cursor:pointer}
+.anniversary select:focus-visible {outline:2px solid var(--space)}
+.anniversary svg {position:absolute;right:5px;top:50%;transform:translateY(-50%);pointer-events:none;color:#64748b}
+.space-primary,.space-row{display:flex;align-items:center;gap:8px}
 .space-top button:last-child{flex-shrink:0}
 .space-dialog{margin:auto;width:min(92vw,390px);border-radius:26px;color:#26344b;box-shadow:0 20px 70px #19244938;background:linear-gradient(140deg,color-mix(in srgb,var(--space) 9%,white),white 45%);max-height:90dvh;overscroll-behavior:contain}
 .space-dialog::backdrop{background:#101b344d;backdrop-filter:blur(5px)}

@@ -10,7 +10,7 @@ function DetailGroup({name, label, hint, children}: {
   const key = 'alibi.details.' + name
   const [expanded,setExpanded] = useState(() => localStorage.getItem(key)==='1')
   const icons: Record<string,string> = {dates:'📅',habitColor:'🎨',dishes:'🍜',place:'📍',actors:'🎭',color:'🎨'}
-  const tone = name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'rose':'blue'
+  const tone = name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'gray':'blue'
   return <section className="journal-detail col-span-full min-w-0" data-tone={tone}>
     <button type="button" aria-expanded={expanded} onClick={()=>{
       setExpanded(!expanded)

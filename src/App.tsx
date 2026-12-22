@@ -1,3 +1,4 @@
+import { JournalNav } from './components/JournalNav'
 import { Spaces } from './components/Spaces'
 import { useState, useEffect, useMemo } from 'react';
 import { Calendar as CalendarView } from './components/Calendar';
@@ -7,7 +8,7 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Bookmark, Sparkles, House, Heart, LogOut, User as UserIcon, LayoutGrid, List, Table2, X, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, ChevronDown, ChartNoAxesCombined, Palmtree } from 'lucide-react';
+import { Bookmark, Sparkles, Heart, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { TheaterSummary } from './components/TheaterSummary';
@@ -343,35 +344,10 @@ function App() {
         <Route path="/" element={
           <Spaces key={userId} userId={userId}>{openSpaces=>(
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
-            <header className="fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
-              <div className="flex items-center gap-3">
-                <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
-                <button className="flex items-center gap-1.5 font-bold text-base" onClick={() => openSpaces('switch')}>
-                  <House className="text-indigo-500" size={19}/>我的空间<ChevronDown size={14}/>
-                </button>
-              </div>
-              <div className="view-tabs ml-auto flex items-center gap-1 md:absolute md:left-[36%] lg:left-[44%] xl:left-1/2 md:-translate-x-1/2">
-                {([['calendar','日历',LayoutGrid],['timeline','时间轴',List],['table','表格',Table2]] as const).map(([id,label,Icon]) =>
-                  <button key={id} title={label} aria-label={label} aria-pressed={viewMode===id}
-                    onClick={() => setViewMode(id)}
-                    className="flex items-center justify-center gap-2 size-9 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500  aria-pressed:bg-slate-900 aria-pressed:text-white ">
-                    <Icon size={17}/><span className="hidden lg:inline">{label}</span>
-                  </button>)}
-              </div>
-              <button aria-label="筛选" className="md:hidden size-9 ml-1 grid place-items-center rounded-xl text-slate-500  aria-pressed:bg-indigo-100 aria-pressed:text-indigo-600" onClick={()=>setIsFilterOpen(true)}
-                aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={18}/></button>
-            </header>
-            <nav aria-label="常用操作" className="journal-nav fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-0 xl:gap-3 md:border-none">
-              <button className="md:hidden flex flex-col items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 text-indigo-500" onClick={() => {setViewMode('calendar'); window.scrollTo({top:0,behavior:'smooth'})}}>
-                <CalendarCheck size={20}/>日历
-              </button>
-              <button title="筛选" aria-label="筛选" className="hidden md:flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 aria-pressed:text-indigo-500" onClick={() => setIsFilterOpen(true)}
-                aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={19}/>筛选</button>
-              <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={()=>setPanel('collection')}><Bookmark size={20}/>收藏</button>
-              <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => handleOpenModal(new Date())}><Plus size={23}/></button>
-              <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => setPanel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
-              <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => setPanel('account')}><UserIcon size={20}/>我的</button>
-            </nav>
+            <JournalNav viewMode={viewMode} setViewMode={setViewMode}
+              switchSpace={()=>openSpaces('switch')} tools={()=>setIsFilterOpen(true)}
+              filtered={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}
+              add={()=>handleOpenModal(new Date())} panel={setPanel}/>
             {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'我的'}
               onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
               className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white  text-slate-800  shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">

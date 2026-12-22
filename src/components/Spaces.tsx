@@ -1,6 +1,9 @@
 import {useState,useEffect,useCallback,useRef} from 'react'
 import type {ReactNode,CSSProperties} from 'react'
-import {House,Users,ChevronDown,Plus,Link2,Settings,X,ArrowLeft,Check,Copy,RefreshCw} from 'lucide-react'
+import {House,ChevronDown,Plus,Link2,Settings,X,ArrowLeft,Check,Copy,RefreshCw} from 'lucide-react'
+import {JournalNav} from './JournalNav'
+import {TimelineView} from './TimelineView'
+import {TableView} from './TableView'
 import {Calendar} from './Calendar'
 import {supabase} from '../supabase'
 import './Spaces.css'
@@ -15,11 +18,47 @@ const icons=['🌷','🏡','🌿','🏔️','🌊','☕','🐾','🎭','🎒','�
 const avatars=['🌱','🐈','🐕','🐰','🦊','🐼','🐧','🐳','🦌','🐿️','🌻','🍑']
 const colors=['#cb527b','#c77430','#429476','#367fbd','#7957c4','#5264dd']
 const blank:Details={name:'',icon:icons[0],color:colors[0],anniversary:''}
+function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>void}){
+ const current = new Date()
+ const [year,month,day] = value ? value.split('-').map(Number) :
+   [current.getFullYear(),current.getMonth()+1,current.getDate()]
+ const days=(y:number,m:number)=>new Date(y,m,0).getDate()
+ const update=(y:number,m:number,d:number)=>{
+   onChange([y,m,Math.min(d,days(y,m))].map(n=>String(n).padStart(2,'0')).join('-'))
+ }
+ const max=Math.max(current.getFullYear()+10,year)
+ const fields=[
+   {unit:'年',chosen:year,count:max-Math.min(1900,year)+1,change:(n:number)=>update(n,month,day)},
+   {unit:'月',chosen:month,count:12,change:(n:number)=>update(year,n,day)},
+   {unit:'日',chosen:day,count:days(year,month),change:(n:number)=>update(year,month,n)}
+ ]
+ return <div>
+   <div className="flex items-center justify-between mb-2">📅 纪念日期（选填）
+     {value&&<button type="button" className="text-xs text-slate-500" onClick={()=>onChange('')}>清空</button>}
+   </div>
+   <div className="anniversary">
+     {fields.map(({unit,chosen,count,change})=><label key={unit}>
+       <select aria-label={'纪念日'+unit} value={value?chosen:''} onChange={e=>change(Number(e.target.value))}>
+         <option disabled value="">{unit}</option>
+         {Array.from({length:count},(_,i)=>unit==='年'?max-i:i+1).map(n=><option key={n} value={n}>{n}{unit}</option>)}
+       </select><ChevronDown size={14}/>
+     </label>)}
+   </div>
+ </div>
+}
 function Picker({values,value,choose}:{values:string[];value:string;choose:(item:string)=>void}){
   return <div className="space-picker">{values.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>choose(v)}>{v}</button>)}</div>
 }
 export function Spaces({userId,children}:{userId:string;children:(open:(page:'switch'|'profile')=>void)=>ReactNode}){
  const [data,setData]=useState<Snapshot>()
+ const [view,setView]=useState<'calendar'|'timeline'|'table'>('calendar')
+ const [message,setMessage]=useState('')
+ useEffect(()=>{
+   if(!message)return
+   const timer=setTimeout(()=>setMessage(''),2600)
+   return ()=>clearTimeout(timer)
+ },[message])
+ const upcoming=()=>setMessage('共同记录将在下一阶段开放')
  const [selected,setSelected]=useState('')
  const [page,setPage]=useState<Page|null>(null)
  const [draft,setDraft]=useState(blank)
@@ -73,7 +112,7 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
    window.addEventListener('focus',refresh)
    return ()=>window.removeEventListener('focus',refresh)
  },[selected,page,run])
- const select=(id:string)=>{setSelected(id);go(null);window.scrollTo(0,0)}
+ const select=(id:string)=>{setMessage('');setView('calendar');setSelected(id);go(null);window.scrollTo(0,0)}
  async function save(){
    if(page==='profile'){
      if(await run('profile',{nickname:nickname.trim(),avatar}))go(null)
@@ -96,19 +135,17 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
  return <div className="space-shell" style={{'--space':tone} as CSSProperties}>
-   {!space?children(open):<>
-     <header className="space-top">
-       <button className="min-w-0" onClick={()=>open('switch')}><span>{space.icon}</span><span className="truncate">{space.name}</span><ChevronDown size={16}/></button>
-       <button onClick={()=>open('members')}><Users size={18}/>{space.members.length} 人<Settings size={16}/></button>
-     </header>
-     <main className="pt-14 md:pt-18">
-       <Calendar key={space.id} records={[]} tags={[]} onOpenModal={()=>setNote('共同记录将在下一阶段开放')} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
+   {!space?children(open):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
+     <JournalNav viewMode={view} setViewMode={setView} space={space}
+       switchSpace={()=>open('switch')} tools={()=>open('members')} add={upcoming}
+       panel={item=>item==='account'?open('profile'):setMessage(item==='collection'?'共同收藏正在开发中':'共同回忆正在开发中')}/>
+     <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+       {view==='calendar'?<Calendar key={space.id} records={[]} tags={[]} onOpenModal={upcoming} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
+       :view==='timeline'?<TimelineView records={[]} onEditRecord={upcoming} onPreviewImage={()=>{}} hideAllSpecialEvents={false} isTheaterMode={false}/>
+       :<TableView records={[]} isTheaterMode={false} isFoodMode={false} isTravelMode={false} onEditRecord={upcoming} onDeleteRecord={()=>{}}/>}
      </main>
-     <div className="space-foot">
-       <button onClick={()=>open('members')}>{space.members.slice(0,3).map(m=>m.avatar).join(' ')} 成员与邀请</button>
-       <span>{note||error|| (space.anniversary?'纪念日 · '+space.anniversary:'共同记录待开放')}</span>
-     </div>
-   </>}
+     {(message||error)&&!page&&<div role="status" className="fixed z-[58] bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-slate-800 text-white shadow-lg text-sm px-4 py-3">{message||error}</div>}
+   </div>}
    {page&&<dialog key={page} ref={d=>{if(d&&!d.open)d.showModal()}} className="space-dialog" aria-label={titles[page]}
      onCancel={e=>{e.preventDefault();if(!busy)go(null)}} onClick={e=>{if(e.target===e.currentTarget&&!busy)go(null)}}>
      <div className="p-5 sm:p-6">
@@ -143,7 +180,7 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
         <Picker values={icons} value={draft.icon} choose={icon=>setDraft({...draft,icon})}/>
         <strong>主题色</strong>
         <div className="space-picker">{colors.map(color=><button key={color} aria-label={color} style={{background:color,color:'white'}} onClick={()=>setDraft({...draft,color})}>{draft.color===color&&<Check size={18}/>}</button>)}</div>
-        <label>纪念日期（选填）<input type="date" value={draft.anniversary||''} onChange={e=>setDraft({...draft,anniversary:e.target.value})}/></label>
+        <Anniversary value={draft.anniversary} onChange={anniversary=>setDraft({...draft,anniversary})}/>
         <button className="space-primary" disabled={!draft.name.trim()} onClick={save}>{page==='create'?'创建空间':'保存设置'}</button>
        </>}
        {page==='join'&&<>
