@@ -1,6 +1,7 @@
 import {useState,useEffect,useCallback,useRef} from 'react'
+import type {EventRecord} from '../types'
 import type {ReactNode,CSSProperties} from 'react'
-import {House,ChevronDown,Plus,Link2,Settings,X,ArrowLeft,Check,Copy,RefreshCw} from 'lucide-react'
+import {House,ChevronDown,Plus,Link2,Settings,X,ArrowLeft,Check,Copy,RefreshCw,Users,UserRound,SlidersHorizontal,NotebookPen,Theater,Utensils,Palmtree} from 'lucide-react'
 import {JournalNav} from './JournalNav'
 import {TimelineView} from './TimelineView'
 import {TableView} from './TableView'
@@ -12,8 +13,22 @@ type Person={id:string;nickname:string;avatar:string}
 type Details={name:string;icon:string;color:string;anniversary:string|null}
 type Space=Details & {id:string;owner:string;members:Person[];invite:{code:string;expires_at:string}|null}
 type Snapshot={me:string;profile:Person|null;spaces:Space[];id:string|null}
-type Page='switch'|'create'|'edit'|'profile'|'join'|'members'
-const titles={switch:'切换空间',create:'创建共享空间',edit:'空间设置',profile:'个人资料',join:'加入空间',members:'空间成员'}
+type Page='switch'|'create'|'edit'|'profile'|'join'|'members'|'settings'|'filter'|'modes'
+const titles={settings:'设置',filter:'筛选记录',modes:'记录类型',switch:'切换空间',create:'创建共享空间',edit:'空间设置',profile:'个人资料',join:'加入空间',members:'空间成员'}
+const types=[
+  {name:'普通模式',Icon:NotebookPen,color:'#64748b'},
+  {name:'演出模式',Icon:Theater,color:'#a855f7'},
+  {name:'美食模式',Icon:Utensils,color:'#ea8b15'},
+  {name:'旅行模式',Icon:Palmtree,color:'#059669'}
+]
+// Shared events will have their own data source. Never pass the personal feed here.
+const sharedEvents:EventRecord[]=[]
+function readHidden(key:string):string[]{
+  try{
+    const hidden=JSON.parse(localStorage.getItem(key)||'[]')
+    return types.slice(1).filter(t=>Array.isArray(hidden)&&hidden.includes(t.name)).map(t=>t.name)
+  }catch{return []}
+}
 const icons=['🌷','🏡','🌿','🏔️','🌊','☕','🐾','🎭','🎒','🏋️','🍜','🪐']
 const avatars=['🌱','🐈','🐕','🐰','🦊','🐼','🐧','🐳','🦌','🐿️','🌻','🍑']
 const colors=['#cb527b','#c77430','#429476','#367fbd','#7957c4','#5264dd']
@@ -132,17 +147,41 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
    if(action==='leave')select('')
    else if(!next.spaces.some(s=>s.id===selected)){setSelected('');go('switch')}
  }
+ const prefKey='alibi.space.modes.'+userId+'.'+selected
+ const [prefs,setPrefs]=useState<Record<string,string[]>>({})
+ const [filters,setFilters]=useState<Record<string,string[]>>({})
+ const hidden=prefs[prefKey]??readHidden(prefKey)
+ const excluded=filters[selected]??[]
+ const enabled=(name:string)=>!hidden.includes(name)
+ const shown=(name:string)=>enabled(name)&&!excluded.includes(name)
+ const visibleEvents=sharedEvents.filter(event=>shown(event.parent_tag||'普通模式'))
+ const filtered=types.some(t=>enabled(t.name)&&!shown(t.name))
+ const toggle=(name:string,mode:boolean)=>{
+   if(mode){
+     const next=hidden.includes(name)?hidden.filter(n=>n!==name):[...hidden,name]
+     try{localStorage.setItem(prefKey,JSON.stringify(next))}catch{setError('浏览器无法记住设置，本次修改仅在当前页面生效。')}
+     setPrefs({...prefs,[prefKey]:next})
+     setFilters({...filters,[selected]:excluded.filter(n=>n!==name)})
+   }else{
+     setFilters({...filters,[selected]:excluded.includes(name)?excluded.filter(n=>n!==name):[...excluded,name]})
+   }
+ }
+ const editSpace=()=>{
+   if(!space||!owner)return
+   const {icon,name,color,anniversary}=space
+   setDraft({icon,name,color,anniversary});go('edit')
+ }
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
  return <div className="space-shell" style={{'--space':tone} as CSSProperties}>
    {!space?children(open):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
-       switchSpace={()=>open('switch')} tools={()=>open('members')} add={upcoming}
-       panel={item=>item==='account'?open('profile'):setMessage(item==='collection'?'共同收藏正在开发中':'共同回忆正在开发中')}/>
+       switchSpace={()=>open('switch')} tools={()=>go('filter')} filtered={filtered} add={upcoming}
+       panel={item=>item==='account'?go('settings'):setMessage(item==='collection'?'共同收藏正在开发中':'共同回忆正在开发中')}/>
      <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-       {view==='calendar'?<Calendar key={space.id} records={[]} tags={[]} onOpenModal={upcoming} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
-       :view==='timeline'?<TimelineView records={[]} onEditRecord={upcoming} onPreviewImage={()=>{}} hideAllSpecialEvents={false} isTheaterMode={false}/>
-       :<TableView records={[]} isTheaterMode={false} isFoodMode={false} isTravelMode={false} onEditRecord={upcoming} onDeleteRecord={()=>{}}/>}
+       {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={upcoming} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
+       :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={upcoming} onPreviewImage={()=>{}} hideAllSpecialEvents={false} isTheaterMode={shown('演出模式')}/>
+       :<TableView records={visibleEvents} isTheaterMode={shown('演出模式')} isFoodMode={shown('美食模式')} isTravelMode={shown('旅行模式')} onEditRecord={upcoming} onDeleteRecord={()=>{}}/>}
      </main>
      {(message||error)&&!page&&<div role="status" className="fixed z-[58] bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-slate-800 text-white shadow-lg text-sm px-4 py-3">{message||error}</div>}
    </div>}
@@ -150,7 +189,7 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
      onCancel={e=>{e.preventDefault();if(!busy)go(null)}} onClick={e=>{if(e.target===e.currentTarget&&!busy)go(null)}}>
      <div className="p-5 sm:p-6">
        <header className="flex items-center gap-2 mb-4">
-        {['create','join','edit'].includes(page)&&<button aria-label="返回" disabled={busy} onClick={()=>go(page==='edit'?'members':'switch')}><ArrowLeft size={19}/></button>}
+        {(['create','join','edit','modes','members'].includes(page)||(page==='profile'&&space))&&<button aria-label="返回" disabled={busy} onClick={()=>go(page==='create'||page==='join'?'switch':'settings')}><ArrowLeft size={19}/></button>}
         <strong className="text-lg">{titles[page]}</strong>
         {['switch','members'].includes(page)&&<button disabled={busy} aria-label="刷新" onClick={()=>open(page==='switch'?'switch':'members')}><RefreshCw size={15} className={busy?'animate-spin':''}/></button>}
         <button className="ml-auto" disabled={busy} aria-label="关闭" onClick={()=>go(null)}><X size={19}/></button>
@@ -160,6 +199,34 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
        {busy&&!data&&<p>正在读取空间…</p>}
        {!data&&error&&<button className="space-row" onClick={()=>open(page==='profile'?'profile':'switch')}>重试</button>}
        <fieldset disabled={busy} className="grid gap-3 min-w-0">
+       {page==='settings'&&space&&<>
+         <div className="flex items-center gap-2 text-sm min-w-0"><span>{space.icon}</span><strong className="truncate">{space.name}</strong><small className="ml-auto shrink-0">{space.members.length} 人</small></div>
+         <div className="journal-options grid gap-2.5">
+           {owner&&<button data-tone="rose" onClick={editSpace}><Settings/>空间设置</button>}
+           <button data-tone="green" onClick={()=>open('members')}><Users/>{owner?'成员与邀请':'成员与退出'}</button>
+           <button data-tone="blue" onClick={()=>go('modes')}><SlidersHorizontal/>记录类型</button>
+           <button data-tone="purple" onClick={()=>open('profile')}><UserRound/>个人资料</button>
+         </div>
+       </>}
+       {(page==='filter'||page==='modes')&&space&&<>
+         <small>{page==='modes'?'仅影响你在本设备上查看这个空间。普通模式始终开启。':'选择当前视图显示的类型。未启用的类型可在设置中开启。'}</small>
+         {types.filter(t=>page==='modes'||enabled(t.name)).map(({name,Icon,color})=>{
+           const mode=page==='modes'
+           const checked=mode?enabled(name):shown(name)
+           return <button type="button" key={name} className="space-row" style={{'--space':color} as CSSProperties}
+             role={mode?'switch':'checkbox'} aria-checked={checked} disabled={mode&&name==='普通模式'}
+             onClick={()=>toggle(name,mode)}>
+             <Icon size={19}/>{name}
+             {mode?<span className="ml-auto rounded-full w-10 p-1 transition-colors" style={{background:checked?color:'#cbd5e1'}}>
+               <span className={'block rounded-full size-4 bg-white transition-transform '+(checked?'translate-x-4':'')}/>
+             </span>:<span className="ml-auto rounded-md size-5 border grid place-items-center" style={{borderColor:color,background:checked?color:'white'}}>
+               {checked&&<Check size={15} style={{color:'white'}}/>}
+             </span>}
+           </button>
+         })}
+         {page==='filter'&&<button className="py-1 text-slate-600" onClick={()=>setFilters({...filters,[selected]:[]})}>重置筛选</button>}
+         <button className="space-primary" onClick={()=>go(page==='modes'?'settings':null)}>完成</button>
+       </>}
        {page==='switch'&&<>
          <button className="space-row" onClick={()=>select('')}><House size={19}/>我的空间{!space&&<Check size={18} className="ml-auto"/>}</button>
          {data?.spaces.map(s=><button key={s.id} className="space-row" onClick={()=>select(s.id)} style={{'--space':s.color} as CSSProperties}>
@@ -199,7 +266,6 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
            </div>}
          </div>)}
          {owner&&<>
-           <button className="space-row" onClick={()=>{const {icon,name,color,anniversary}=space;setDraft({icon,name,color,anniversary});go('edit')}}><Settings size={17}/>空间设置</button>
            {invite?<><code className="select-all break-all">{invite.code}</code>
            <small>仅可使用一次 · 有效至 {new Date(invite.expires_at).toLocaleString()}</small>
            <button className="space-primary" onClick={async()=>{try{await navigator.clipboard.writeText(invite.code);setNote('已复制邀请码')}catch{setNote('请长按上方邀请码复制')}}}><Copy size={16}/>复制邀请码</button>

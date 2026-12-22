@@ -8,7 +8,7 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Bookmark, Sparkles, Heart, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
+import { Bookmark, Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { TheaterSummary } from './components/TheaterSummary';
@@ -348,15 +348,15 @@ function App() {
               switchSpace={()=>openSpaces('switch')} tools={()=>setIsFilterOpen(true)}
               filtered={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}
               add={()=>handleOpenModal(new Date())} panel={setPanel}/>
-            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'我的'}
+            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'设置'}
               onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
               className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white  text-slate-800  shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">
               <div className="p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center gap-3 text-xl font-black">
                   <span className="grid place-items-center size-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-400 text-white shadow-md shadow-indigo-400/20">
-                    {panel==='reports'?<Sparkles size={21}/>:panel==='collection'?<Bookmark size={21}/>:<Heart size={21}/>}
+                    {panel==='reports'?<Sparkles size={21}/>:panel==='collection'?<Bookmark size={21}/>:<Settings size={21}/>}
                   </span>
-                  {panel==='reports'?'回忆':panel==='collection'?'我的收藏':'我的空间'}
+                  {panel==='reports'?'回忆':panel==='collection'?'我的收藏':'设置'}
                   <button aria-label="关闭" onClick={()=>setPanel(null)} className="ml-auto rounded-full bg-slate-400/10 text-slate-500 p-2"><X size={18}/></button>
                 </div>
                 <div className="journal-options grid gap-2.5 text-sm font-bold">
