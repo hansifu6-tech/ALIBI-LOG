@@ -1,8 +1,26 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil } from 'lucide-react';
+import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown } from 'lucide-react';
 import { presetColors } from '../utils/colors';
 import { provinceData } from '../utils/cityData';
 import type { CalendarColor } from '../utils/colors';
+
+function DetailGroup({name, label, hint, children}: {
+  name:string; label:string; hint?:React.ReactNode; children:React.ReactNode
+}) {
+  const key = 'alibi.details.' + name
+  const [expanded,setExpanded] = useState(() => localStorage.getItem(key)==='1')
+  return <section className="col-span-full min-w-0">
+    <button type="button" aria-expanded={expanded} onClick={()=>{
+      setExpanded(!expanded)
+      localStorage.setItem(key, expanded?'0':'1')
+    }} className="w-full flex items-center gap-2 rounded-xl bg-slate-400/10 px-3 py-3 text-sm dark:text-gray-100">
+      <strong className="shrink-0">{label}</strong>
+      <span className="ml-auto truncate text-xs text-slate-500 dark:text-slate-300">{hint}</span>
+      <ChevronDown size={16} className={expanded?'rotate-180 shrink-0':'shrink-0'}/>
+    </button>
+    <div hidden={!expanded} className="pt-3 space-y-3">{children}</div>
+  </section>
+}
 import type { CalendarRecord, RecordTag, DailyRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, TravelAttraction } from '../types';
 import { uploadImages } from '../hooks/useSupabaseData';
 import { modulesConfig } from '../config/modulesConfig';
@@ -1393,11 +1411,29 @@ export function RecordModal({
   const activeConfig = modulesConfig[activeTab] as any;
   const themeColor = activeConfig.color || '#3b82f6';
 
+  const [tagPanel, setTagPanel] = useState('')
+  const [tagSearch, setTagSearch] = useState('')
+  useEffect(() => { setTagPanel(''); setTagSearch('') }, [activeTab, isOpen])
   if (!isOpen) return null;
+  const tagControls = (id: string, label: string) => (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <strong className="mr-auto text-sm dark:text-gray-200">{label}</strong>
+      <button type="button" className="text-blue-500 py-2 px-1"
+        onClick={() => { setTagSearch(''); setTagPanel(tagPanel===id?'':id); setRenamingTagId(null) }}>
+        {tagPanel===id?'收起':'全部与管理'}
+      </button>
+      {tagPanel===id && <input type="search" aria-label={'搜索'+label} placeholder="搜索标签" className="w-full border border-gray-300 rounded-lg p-2 dark:bg-gray-900 dark:text-white" value={tagSearch} onChange={e=>setTagSearch(e.target.value)}/>}
+    </div>
+  )
+  const visibleTags = (items: RecordTag[], id: string) => {
+    if(tagPanel===id) return items.filter(t=>t.name.toLowerCase().includes(tagSearch.trim().toLowerCase()))
+    const picked = items.filter(t=>selectedTagIds.includes(t.id))
+    return [...picked, ...items.filter(t=>!selectedTagIds.includes(t.id)).slice(0,Math.max(0,4-picked.length))]
+  }
 
   return (
     <div 
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 transition-opacity duration-200" 
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4 transition-opacity duration-200"
       style={{ '--module-theme-color': themeColor } as React.CSSProperties}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) setMouseDownOverlay(true);
@@ -1410,17 +1446,19 @@ export function RecordModal({
       }}
     >
       <div
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 flex flex-col max-h-[90vh]"
+        className="bg-white dark:bg-gray-800 sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700/50 shrink-0">
-          <h2 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2 border-b border-gray-100 dark:border-gray-700 shrink-0">
+          <button onClick={onClose} className="justify-self-start text-sm py-2 dark:text-gray-200">{activeTab==='habit'?'关闭':'取消'}</button>
+          <h2 className="font-bold text-lg dark:text-white">
             {editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}
           </h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-full transition-colors text-gray-500">
-            <X size={20} />
-          </button>
+          {activeTab!=='habit' && <button onClick={handleSaveSpecial} disabled={!specialTitle.trim() || isUploading}
+            style={{color:themeColor}} className="justify-self-end py-2 font-bold text-sm disabled:opacity-40">
+            {isUploading?'上传中…':'保存'}
+          </button>}
         </div>
 
         {/* Dynamic Tabs */}
@@ -1448,8 +1486,7 @@ export function RecordModal({
                   onClick={() => setActiveTab(key)}
                 >
                   <Icon size={14} className="sm:w-4 sm:h-4" />
-                  <span className="sm:hidden">{config.shortName}</span>
-                  <span className="hidden sm:inline">{config.name}</span>
+                  <span>{config.shortName}</span>
                   {isActive && (
                     <div 
                       className="absolute bottom-0 left-0 w-full h-0.5" 
@@ -1463,9 +1500,9 @@ export function RecordModal({
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto flex flex-col scrollbar-v px-6 py-6 space-y-8">
+        <div key={activeTab} className="flex-1 overflow-y-auto scrollbar-v px-4 sm:px-6 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
           {activeTab === 'habit' ? (
-            <div className="flex flex-col space-y-8">
+            <div className="space-y-5">
               {/* Part 1: New Habit form (Refined) */}
               <div className="space-y-6">
                 <div className="space-y-3">
@@ -1505,8 +1542,7 @@ export function RecordModal({
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700">📅 有效周期 (可选)</label>
+                <DetailGroup name="dates" label="有效期" hint={[habitStartDate,habitEndDate].filter(Boolean).join(' 至 ') || '不限'}>
                   <div className="flex items-center gap-1">
                     <input type="text" inputMode="numeric" maxLength={4} placeholder="年" value={habitStartDate ? habitStartDate.split('-')[0] || '' : ''}
                       onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); const p = (habitStartDate || '--').split('-'); p[0] = v; setHabitStartDate(p.join('-')); }}
@@ -1539,10 +1575,9 @@ export function RecordModal({
                     )}
                   </div>
                   {dateError && <p className="text-red-500 text-xs mt-1">{dateError}</p>}
-                </div>
+                </DetailGroup>
 
-                <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🎨 主题色库</label>
+                <DetailGroup name="habitColor" label="主题色" hint={<span className="block size-5 rounded-full" style={{background:selectedColor.bg}}/>}>
                   <div className="grid grid-cols-12 gap-1.5 px-1 pt-3 h-auto overflow-x-hidden">
                     {defaultColors.map((color, i) => (
                       <button
@@ -1553,7 +1588,7 @@ export function RecordModal({
                       />
                     ))}
                   </div>
-                </div>
+                </DetailGroup>
               </div>
 
               {/* Part 2: Manage list (Advanced Inline Editing) */}
@@ -1757,9 +1792,8 @@ export function RecordModal({
               </div>
             </div>
           ) : (
-            <div className="space-y-8">
-              {/* Event Form */}
-              <div className="space-y-5 border-b border-gray-100 dark:border-gray-700/50 pb-6">
+            <div className="space-y-4">
+              <div className="space-y-4 border-b border-gray-100 dark:border-gray-700 pb-4">
                 <div className="space-y-3">
                   <label className="text-sm font-bold text-gray-700 dark:text-gray-300">
                     {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : '📝 事件名称'}
@@ -1934,12 +1968,10 @@ export function RecordModal({
                        <DecimalRating value={foodRating} onChange={setFoodRating} />
                     </div>
 
-                    {/* Dishes Section */}
+                    <DetailGroup name="dishes" label="菜品评价" hint={foodDishes.filter(d=>d.name.trim()).length+' 道菜'}>
                     <div className="col-span-full space-y-3 pb-2">
                       <div className="flex items-center justify-between">
-                        <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                          🍜 菜品评价
-                        </label>
+                        <span className="text-xs text-gray-500">菜名与评分</span>
                         <div className="flex items-center gap-1">
                           {foodDishes.some(d => d.name.trim() || d.rating > 0) && (
                             <button
@@ -2013,14 +2045,11 @@ export function RecordModal({
                         ))}
                       </div>
                     </div>
-                  </div>
+                    </DetailGroup></div>
                 )}
                 {/* Normal Mode: Address/Location Field */}
                 {activeTab === 'general' && (
-                  <div className="space-y-3">
-                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                      📍 添加地点 <span className="text-xs font-normal text-gray-400">(可选)</span>
-                    </label>
+                  <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'}>
                     {/* Province / City selectors + auto-locate */}
                     <div className="flex gap-2 items-center">
                       <select
@@ -2093,7 +2122,7 @@ export function RecordModal({
                         <span>{normalLocationAddress}</span>
                       </div>
                     )}
-                  </div>
+                  </DetailGroup>
                 )}
 
                 {activeTab !== 'travel' && (
@@ -2115,7 +2144,7 @@ export function RecordModal({
                 )}
 
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🏷️ 当前模式标签</label>
+                  {tagControls('mode','当前模式标签')}
                   <div className="flex flex-wrap gap-2">
                     {(() => {
                       // 1. Filter by Tab Type (Strict Partitioning)
@@ -2137,7 +2166,7 @@ export function RecordModal({
                         return true;
                       });
 
-                      return uniqueTags.map((tag: RecordTag) => (
+                      return visibleTags(uniqueTags,'mode').map((tag: RecordTag) => (
                         <div 
                           key={tag.id} 
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs transition-all shadow-sm ${
@@ -2176,6 +2205,7 @@ export function RecordModal({
                               >
                                 {tag.name}
                               </button>
+                              {tagPanel==='mode' && <>
                               <button
                                 onClick={(e) => { e.stopPropagation(); setRenamingTagId(tag.id); setRenameValue(tag.name); }}
                                 className="text-gray-400 hover:text-blue-500 ml-0.5 transition-colors p-0.5 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20"
@@ -2194,6 +2224,7 @@ export function RecordModal({
                               >
                                 <X size={12} strokeWidth={3} />
                               </button>
+                              </>}
                             </>
                           )}
                         </div>
@@ -2267,7 +2298,7 @@ export function RecordModal({
 
                 {/* ── Phase 210: Global Tags Section ── */}
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🌐 全局标签</label>
+                  {tagControls('global','全局标签')}
                   <div className="flex flex-wrap gap-2">
                     {(() => {
                       const globalTags = safeTags.filter(t => t.tag_type === 'general');
@@ -2278,7 +2309,7 @@ export function RecordModal({
                         seenNames.add(k);
                         return true;
                       });
-                      return uniqueGlobal.map((tag: RecordTag) => (
+                      return visibleTags(uniqueGlobal,'global').map((tag: RecordTag) => (
                         <div 
                           key={tag.id} 
                           className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs transition-all shadow-sm ${
@@ -2314,6 +2345,7 @@ export function RecordModal({
                               >
                                 {tag.name}
                               </button>
+                            {tagPanel==='global' && <>
                               <button
                                 onClick={(e) => { e.stopPropagation(); setRenamingTagId(tag.id); setRenameValue(tag.name); }}
                                 className="opacity-50 hover:opacity-100 hover:text-blue-400 transition-opacity ml-0.5"
@@ -2327,6 +2359,7 @@ export function RecordModal({
                               >
                                 <X size={12} />
                               </button>
+                            </>}
                             </>
                           )}
                         </div>
@@ -3460,7 +3493,7 @@ export function RecordModal({
                       </>
                     )}
 
-                    {/* Shared: Actors */}
+                    <DetailGroup name="actors" label="参演卡司" hint={theaterActors || '添加演员'}>
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
                         👥 参演卡司
@@ -3474,7 +3507,7 @@ export function RecordModal({
                         placeholder="例如：演员A 演员B 演员C"
                       />
                     </div>
-
+                    </DetailGroup>
                     {/* Shared: Price and Score */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
@@ -3575,8 +3608,7 @@ export function RecordModal({
                   />
                 </div>
 
-                <div className="space-y-1 mt-1">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300">🎨 点缀颜色</label>
+                <DetailGroup name="color" label="点缀颜色" hint={<span className="block size-5 rounded-full" style={{background:specialColor.bg}}/>}>
                   <div className="grid grid-cols-12 gap-1.5 px-1 pt-3 h-auto">
                     {defaultColors.map((color, i) => (
                       <button
@@ -3589,16 +3621,7 @@ export function RecordModal({
                       </button>
                     ))}
                   </div>
-                </div>
-
-                <button
-                  onClick={handleSaveSpecial}
-                  disabled={!specialTitle.trim() || isUploading}
-                  className="w-full py-4 bg-purple-600 disabled:bg-gray-400 text-white rounded-xl font-bold shadow-lg shadow-purple-500/20 transition-all active:scale-[0.98] text-sm flex items-center justify-center gap-2"
-                >
-                  {isUploading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-                  {isUploading ? '上传图片中...' : '保存记录'}
-                </button>
+                </DetailGroup>
 
                 {editingRecord && editingRecord.record.type === 'special' && (
                   <div className="mt-3">

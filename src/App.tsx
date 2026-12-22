@@ -1,12 +1,12 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Calendar as CalendarView } from './components/Calendar';
 import { TimelineView } from './components/TimelineView';
 import { RecordModal } from './components/RecordModal';
 import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
-import { LogOut, User as UserIcon, LayoutGrid, List, Table2, X, Moon, Sun, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, CheckCircle2, ChevronDown, FileOutput, Palmtree } from 'lucide-react';
-import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, User as UserIcon, LayoutGrid, List, Table2, X, Moon, Sun, ArrowUp, Settings, Plus, Filter, Utensils, Theater, CalendarCheck, ChevronDown, ChartNoAxesCombined, Palmtree } from 'lucide-react';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { TheaterSummary } from './components/TheaterSummary';
 import { FoodSummary } from './components/FoodSummary';
@@ -85,20 +85,7 @@ function App() {
   const [showScrollTop, setShowScrollTop]     = useState(false);
   const [isFunctionHubOpen, setIsFunctionHubOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen]           = useState(false);
-  const [isOutputMenuOpen, setIsOutputMenuOpen]   = useState(false);
-  const outputMenuRef = useRef<HTMLDivElement>(null);
-
-  // Close output menu on click outside
-  useEffect(() => {
-    if (!isOutputMenuOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (outputMenuRef.current && !outputMenuRef.current.contains(e.target as Node)) {
-        setIsOutputMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [isOutputMenuOpen]);
+  const [panel,setPanel] = useState<'account'|'reports'|null>(null);
   
   useEffect(() => {
     const handleScroll = () => {
@@ -370,265 +357,59 @@ function App() {
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
         <Route path="/" element={
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
-            {/* Top Header — view switcher */}
-            <div className="fixed top-4 sm:top-6 left-1/2 -translate-x-1/2 z-[60] flex items-center justify-center shrink-0 gap-0.5 p-1 bg-[var(--nav-bg)]/80 backdrop-blur-xl rounded-2xl border border-gray-200/50 dark:border-gray-800/20 shadow-[0_8px_32px_rgba(0,0,0,0.05)] w-auto max-w-[92vw] sm:max-w-[90vw] transition-colors duration-300 flex-nowrap overflow-hidden">
-              <button
-                onClick={() => setViewMode('calendar')}
-                className={`px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap ${
-                  viewMode === 'calendar'
-                    ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10'
-                    : 'text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                <LayoutGrid size={14} className="sm:w-[18px] sm:h-[18px]" />
-                <span>日历</span>
-              </button>
-              <button
-                onClick={() => setViewMode('timeline')}
-                className={`px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap ${
-                  viewMode === 'timeline'
-                    ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10'
-                    : 'text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                <List size={14} className="sm:w-[18px] sm:h-[18px]" />
-                <span>时间轴</span>
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={`px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap ${
-                  viewMode === 'table'
-                    ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10'
-                    : 'text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                <Table2 size={14} className="sm:w-[18px] sm:h-[18px]" />
-                <span>表格</span>
-              </button>
-              <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-0.5"></div>
-              <button
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="p-2 sm:p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shrink-0"
-              >
-                {theme === 'dark' ? <Moon size={18} className="sm:w-[18px] sm:h-[18px]" /> : <Sun size={18} className="sm:w-[18px] sm:h-[18px]" />}
-                </button>
-            </div>
-
-            {/* Desktop — Right Cluster */}
-            <div className="hidden md:flex fixed top-4 sm:top-6 right-4 sm:right-6 z-[70] items-center gap-2 sm:gap-3">
-              {/* Output Menu (consolidated summary/poster buttons) */}
-              {(isTheaterMode || isFoodMode || isTravelMode || (viewMode === 'calendar' && isHabitMode)) && (
-                <div ref={outputMenuRef} className="relative">
-                  <button
-                    onClick={() => setIsOutputMenuOpen(!isOutputMenuOpen)}
-                    className={`h-9 flex items-center gap-1.5 px-3 rounded-xl border shadow-sm transition-all active:scale-95 ${
-                      isOutputMenuOpen
-                        ? 'bg-blue-600 text-white border-blue-500'
-                        : 'bg-white dark:bg-gray-900 backdrop-blur-md text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-800 hover:border-blue-300'
-                    }`}
-                  >
-                    <FileOutput size={15} />
-                    <span className="text-sm font-bold">查看总结</span>
-                    <ChevronDown size={12} className={`transition-transform ${isOutputMenuOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {isOutputMenuOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-44 rounded-2xl z-[100] p-1 flex flex-col gap-1" onMouseDown={(e) => e.stopPropagation()}>
-                      {viewMode === 'calendar' && isHabitMode && (
-                        <button
-                          onClick={() => { setViewMode('calendar'); setIsShareModalOpen(true); setIsOutputMenuOpen(false); }}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 rounded-xl transition-all active:scale-[0.98] w-full text-left shadow-md"
-                        >
-                          <CheckCircle2 size={14} />
-                          打卡海报
-                        </button>
-                      )}
-                      {isTheaterMode && (
-                        <button
-                          onClick={() => { setIsOutputMenuOpen(false); navigate('/theater-summary'); }}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-600 hover:to-violet-600 rounded-xl transition-all active:scale-[0.98] shadow-md w-full text-left"
-                        >
-                          <Theater size={14} />
-                          观演总结
-                        </button>
-                      )}
-                      {isFoodMode && (
-                        <button
-                          onClick={() => { setIsOutputMenuOpen(false); navigate('/food-summary'); }}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 rounded-xl transition-all active:scale-[0.98] shadow-md w-full text-left"
-                        >
-                          <Utensils size={14} />
-                          美食总结
-                        </button>
-                      )}
-                      {isTravelMode && (
-                        <button
-                          onClick={() => { setIsOutputMenuOpen(false); navigate('/travel-summary'); }}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 rounded-xl transition-all active:scale-[0.98] shadow-md w-full text-left"
-                        >
-                          <Palmtree size={14} />
-                          旅行总结
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-              <div className="h-9 flex items-center gap-2 px-3 bg-white dark:bg-gray-900 backdrop-blur-md rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm">
-                <UserIcon size={14} className="text-gray-400" />
-                <span className="text-xs font-bold text-gray-500 truncate max-w-[120px]">{userEmail}</span>
-              </div>
-
-              {/* Quick Mode Toggles */}
-              <div className="h-9 flex items-center bg-white dark:bg-gray-900 backdrop-blur-md rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-                <button
-                  onClick={() => setIsHabitMode(!isHabitMode)}
-                  className={`p-2 transition-all active:scale-95 ${isHabitMode ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
-                  title={isHabitMode ? '关闭打卡模式' : '开启打卡模式'}
-                >
-                  <CalendarCheck size={16} />
-                </button>
-                <div className="w-px h-5 bg-gray-200 dark:bg-gray-700" />
-                <button
-                  onClick={() => setIsTheaterMode(!isTheaterMode)}
-                  className={`p-2 transition-all active:scale-95 ${isTheaterMode ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-600' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
-                  title={isTheaterMode ? '关闭演出模式' : '开启演出模式'}
-                >
-                  <Theater size={16} />
-                </button>
-                <div className="w-px h-5 bg-gray-200 dark:bg-gray-700" />
-                <button
-                  onClick={() => setIsFoodMode(!isFoodMode)}
-                  className={`p-2 transition-all active:scale-95 ${isFoodMode ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
-                  title={isFoodMode ? '关闭美食模式' : '开启美食模式'}
-                >
-                  <Utensils size={16} />
-                </button>
-                <div className="w-px h-5 bg-gray-200 dark:bg-gray-700" />
-                <button
-                  onClick={() => setIsTravelMode(!isTravelMode)}
-                  className={`p-2 transition-all active:scale-95 ${isTravelMode ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
-                  title={isTravelMode ? '关闭旅行模式' : '开启旅行模式'}
-                >
-                  <Palmtree size={16} />
+            <header className="fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
+              <div className="flex items-center gap-3">
+                <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
+                <button className="flex items-center gap-2 font-bold text-sm" onClick={() => setPanel('account')}>
+                  <UserIcon size={17}/>我的空间<ChevronDown size={14}/>
                 </button>
               </div>
-
-              {/* Function Hub Toggle */}
-              <button
-                onClick={() => setIsFunctionHubOpen(true)}
-                className="h-9 w-9 flex items-center justify-center bg-white dark:bg-gray-900 text-gray-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-xl border border-gray-200 dark:border-gray-800 transition-all active:scale-95"
-                title="功能中心"
-              >
-                <Settings size={18} />
+              <div className="flex items-center gap-1 md:absolute md:left-[36%] lg:left-1/2 md:-translate-x-1/2">
+                {([['calendar','日历',LayoutGrid],['timeline','时间轴',List],['table','表格',Table2]] as const).map(([id,label,Icon]) =>
+                  <button key={id} title={label} aria-label={label} aria-pressed={viewMode===id}
+                    onClick={() => setViewMode(id)}
+                    className="flex items-center justify-center gap-2 size-10 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500 dark:text-slate-400 aria-pressed:bg-slate-900 aria-pressed:text-white dark:aria-pressed:bg-indigo-600">
+                    <Icon size={17}/><span className="hidden lg:inline">{label}</span>
+                  </button>)}
+              </div>
+            </header>
+            <nav aria-label="常用操作" className="fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-3 md:border-none">
+              <button className="md:hidden flex flex-col items-center gap-1 text-xs p-2 text-indigo-500" onClick={() => {setViewMode('calendar'); window.scrollTo({top:0,behavior:'smooth'})}}>
+                <CalendarCheck size={20}/>日历
               </button>
-
-              <button
-                onClick={handleSignOut}
-                className="h-9 flex items-center gap-2 px-3 bg-white dark:bg-gray-900 backdrop-blur-md hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-600 dark:text-gray-300 hover:text-red-500 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm transition-all active:scale-95 group"
-              >
-                <LogOut size={14} className="sm:w-4 sm:h-4 group-hover:translate-x-0.5 transition-transform" />
-                <span className="text-sm font-bold">退出</span>
-              </button>
-            </div>
-
-            {/* Mobile — Right/Bottom FAB cluster */}
-            <div className="md:hidden fixed bottom-6 right-4 z-50 flex flex-col items-end gap-3">
-              {showScrollTop && (
-                <button
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="w-12 h-12 flex items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xl shadow-blue-500/30 text-white rounded-full mb-2 active:scale-95 transition-all duration-300 ring-2 ring-white/20 z-[70]"
-                >
-                  <ArrowUp size={24} />
-                </button>
-              )}
-
-              {/* Mobile Output Menu — Fan/Radial */}
-              {(isTheaterMode || isFoodMode || isTravelMode || isHabitMode) && (
-                <div ref={outputMenuRef} className="relative">
-                  <button
-                    onClick={() => setIsOutputMenuOpen(!isOutputMenuOpen)}
-                    className={`w-12 h-12 flex items-center justify-center rounded-full shadow-xl transition-all duration-300 active:scale-95 ${
-                      isOutputMenuOpen
-                        ? 'bg-blue-600 text-white rotate-45'
-                        : 'bg-white dark:bg-gray-900 text-gray-500 border border-gray-200 dark:border-gray-800'
-                    }`}
-                  >
-                    <FileOutput size={20} />
-                  </button>
-                  {(() => {
-                    // Build list of enabled items
-                    const fanItems: { key: string; icon: React.ReactNode; label: string; gradient: string; onClick?: () => void; to?: string }[] = [];
-                    if (isHabitMode) fanItems.push({ key: 'habit', icon: <CheckCircle2 size={13} />, label: '打卡海报', gradient: 'from-blue-500 to-indigo-500', onClick: () => { setViewMode('calendar'); setIsShareModalOpen(true); setIsOutputMenuOpen(false); } });
-                    if (isTheaterMode) fanItems.push({ key: 'theater', icon: <Theater size={13} />, label: '观演总结', gradient: 'from-purple-500 to-violet-500', to: '/theater-summary' });
-                    if (isFoodMode) fanItems.push({ key: 'food', icon: <Utensils size={13} />, label: '美食总结', gradient: 'from-amber-500 to-orange-500', to: '/food-summary' });
-                    if (isTravelMode) fanItems.push({ key: 'travel', icon: <Palmtree size={13} />, label: '旅行总结', gradient: 'from-emerald-500 to-teal-500', to: '/travel-summary' });
-
-                    const count = fanItems.length;
-                    if (count === 0) return null;
-
-                    // Fan arc: from 125° (upper-left) to 225° (lower-left)
-                    const radius = 90;
-                    const startAngle = 125;
-                    const endAngle = 225;
-                    const angleStep = count > 1 ? (endAngle - startAngle) / (count - 1) : 0;
-
-                    return fanItems.map((item, i) => {
-                      const angleDeg = count > 1 ? startAngle + i * angleStep : 180;
-                      const angleRad = (angleDeg * Math.PI) / 180;
-                      const x = Math.cos(angleRad) * radius;
-                      const y = -Math.sin(angleRad) * radius;
-
-                      const posStyle: React.CSSProperties = {
-                        position: 'absolute',
-                        left: `calc(50% + ${x}px)`,
-                        top: `calc(50% + ${y}px)`,
-                        transform: 'translate(-75%, -50%)',
-                        opacity: isOutputMenuOpen ? 1 : 0,
-                        scale: isOutputMenuOpen ? '1' : '0.3',
-                        transition: `all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 50}ms`,
-                        pointerEvents: isOutputMenuOpen ? 'auto' as const : 'none' as const,
-                      };
-
-                      const cls = `flex items-center gap-1.5 px-3.5 py-2 rounded-full shadow-lg bg-gradient-to-r ${item.gradient} text-white text-xs font-bold whitespace-nowrap active:scale-90 transition-transform z-50`;
-
-                      if (item.to) {
-                        return (
-                          <Link key={item.key} to={item.to} onClick={() => setIsOutputMenuOpen(false)} className={cls} style={posStyle}>
-                            {item.icon}
-                            {item.label}
-                          </Link>
-                        );
-                      }
-                      return (
-                        <button key={item.key} onClick={item.onClick} className={cls} style={posStyle}>
-                          {item.icon}
-                          {item.label}
-                        </button>
-                      );
-                    });
-                  })()}
+              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2 aria-pressed:text-indigo-500" onClick={() => setIsFilterOpen(true)}
+                aria-pressed={(selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length}><Filter size={19}/>筛选</button>
+              <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => handleOpenModal(new Date())}><Plus size={23}/></button>
+              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={() => setPanel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
+              <button className="flex flex-col md:flex-row items-center gap-1 text-xs p-2" onClick={() => setPanel('account')}><UserIcon size={20}/>我的</button>
+            </nav>
+            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':'我的'}
+              onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
+              className="m-auto w-[min(92vw,380px)] rounded-3xl bg-[var(--bg-color)] text-inherit shadow-xl backdrop:bg-black/30">
+              <div className="p-5 space-y-2" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between font-bold">{panel==='reports'?'回忆':'我的空间'}
+                  <button aria-label="关闭" onClick={()=>setPanel(null)} className="p-2"><X size={18}/></button>
                 </div>
-              )}
-
-              {/* Mobile Function Hub Toggle */}
-              <button
-                onClick={() => setIsFunctionHubOpen(true)}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-white dark:bg-gray-900 text-gray-400 border border-gray-200 dark:border-gray-800 shadow-xl transition-all active:scale-95"
-              >
-                <Settings size={20} />
-              </button>
-
-              <button
-                onClick={handleSignOut}
-                className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-900 backdrop-blur-md text-gray-600 dark:text-gray-300 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-800 transition-all active:scale-95"
-              >
-                <LogOut size={16} />
-                <span className="text-xs font-bold">退出</span>
-              </button>
-            </div>
-
+                <div className="grid gap-1 text-sm [&>button]:flex [&>button]:items-center [&>button]:gap-3 [&>button]:rounded-xl [&>button]:p-3 [&>button:hover]:bg-slate-400/10"
+                  onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
+                  {panel==='reports' ? <>
+                    {isHabitMode && <button onClick={()=>{setViewMode('calendar');setIsShareModalOpen(true)}}><CalendarCheck className="text-blue-500"/>打卡海报</button>}
+                    {isTheaterMode && <button onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
+                    {isFoodMode && <button onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
+                    {isTravelMode && <button onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
+                    {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
+                  </> : <>
+                    <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
+                    <button onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
+                    <button onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}{theme==='dark'?'切换浅色模式':'切换深色模式'}</button>
+                    {showScrollTop && <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
+                    <button className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
+                  </>}
+                </div>
+              </div>
+            </dialog>}
             {/* Main Content Area */}
-            <div className="pt-20 sm:pt-24">
+            <div className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
               <GlobalFilter 
                 tags={allAvailableTags}
                 selectedFunctionIds={selectedFunctionIds}
@@ -675,32 +456,6 @@ function App() {
             </div>
 
             {/* Bottom-Right Global Action Cluster (Phase 140) */}
-            {/* Bottom-Right Global FAB Cluster (Phase 143) */}
-            {/* Left-Top Global Action Cluster (Responsive Stacking) */}
-            <div className="fixed top-4 left-4 sm:top-6 sm:left-6 z-[100] flex flex-col md:flex-row items-center gap-3">
-              {/* Plus (+) Button */}
-              <button
-                onClick={() => handleOpenModal(new Date())}
-                className="w-[44px] h-[44px] flex items-center justify-center bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-full shadow-lg shadow-blue-500/20 hover:scale-110 transition-all active:scale-95 group ring-2 ring-white/10"
-                title="新增记录"
-              >
-                <Plus size={22} className="group-hover:rotate-90 transition-transform duration-500" />
-              </button>
-
-              {/* Filter Button */}
-              <button
-                onClick={() => setIsFilterOpen(true)}
-                className={`w-[44px] h-[44px] flex items-center justify-center rounded-full border-2 transition-all hover:scale-110 active:scale-95 shadow-lg backdrop-blur-xl relative ${
-                  (selectedFunctionIds.length + selectedSubTagIds.length) < allAvailableTags.length
-                    ? 'bg-blue-600 border-blue-500 text-white shadow-blue-500/30' 
-                    : 'bg-white/90 dark:bg-gray-900/90 text-gray-500 border-gray-100 dark:border-gray-800'
-                }`}
-                title="筛选记录"
-              >
-                <Filter size={18} strokeWidth={2.5} />
-              </button>
-            </div>
-
             <RecordModal
               isOpen={isModalOpen}
               onClose={handleCloseModal}
