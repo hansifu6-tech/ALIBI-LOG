@@ -12,7 +12,7 @@
 .anniversary svg {position:absolute;right:5px;top:50%;transform:translateY(-50%);pointer-events:none;color:#64748b}
 .space-primary,.space-row{display:flex;align-items:center;gap:8px}
 .space-top button:last-child{flex-shrink:0}
-.space-dialog{margin:auto;width:min(92vw,390px);border-radius:26px;color:#26344b;box-shadow:0 20px 70px #19244938;background:linear-gradient(140deg,color-mix(in srgb,var(--space) 9%,white),white 45%);max-height:90dvh;overscroll-behavior:contain}
+.space-dialog{margin:auto;width:min(92vw,390px);border-radius:26px;color:#26344b;box-shadow:0 20px 70px #19244938;background-color:white;max-height:90dvh;overscroll-behavior:contain}
 .space-dialog::backdrop{background:#101b344d;backdrop-filter:blur(5px)}
 .space-dialog fieldset{font-size:14px;font-weight:600;grid-template-columns:minmax(0,1fr)}
 .space-dialog small{color:#64748b;font-size:12px;overflow-wrap:anywhere;font-weight:500}
