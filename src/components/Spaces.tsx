@@ -4,7 +4,7 @@ import {FunctionHub} from './FunctionHub'
 import {GlobalFilter} from './GlobalFilter'
 import type {SetStateAction} from 'react'
 import type {ReactNode,CSSProperties} from 'react'
-import {House,ChevronDown,Plus,Link2,Settings,X,ArrowLeft,Check,Copy,RefreshCw,Users,UserRound,SlidersHorizontal,Layers,Palette,Sparkles} from 'lucide-react'
+import {ChevronDown,Plus,Link2,Settings,X,ArrowLeft,Check,Copy,RefreshCw,Users,UserRound,SlidersHorizontal,Layers,Palette,Sparkles} from 'lucide-react'
 import {JournalNav} from './JournalNav'
 import {TimelineView} from './TimelineView'
 import {TableView} from './TableView'
@@ -215,7 +215,7 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
          </div>
        </>}
        {page==='switch'&&<>
-         <button aria-pressed={!space} className="space-row" onClick={()=>select('')}><House size={19}/>我的空间{!space&&<Check size={18} className="ml-auto"/>}</button>
+         <button aria-pressed={!space} className="space-row" onClick={()=>select('')}><span className="space-emoji" aria-hidden="true">🏠</span><span className="truncate">我的空间</span>{!space&&<Check size={18} className="ml-auto"/>}</button>
          {data?.spaces.map(s=><button key={s.id} aria-pressed={s.id===selected} className="space-row" onClick={()=>select(s.id)} style={{'--space':s.color} as CSSProperties}>
            <span className="space-emoji">{s.icon}</span><span className="truncate">{s.name}</span><small className="ml-auto whitespace-nowrap">{s.members.length} 人</small>{s.id===selected&&<Check size={16}/>}
          </button>)}
