@@ -1,3 +1,5 @@
+import {useAudience} from './SharingPanel'
+import type {Sharing} from './sharedJournal'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown } from 'lucide-react';
 import { presetColors } from '../utils/colors';
@@ -35,6 +37,7 @@ if (typeof window !== 'undefined') {
 }
 
 interface RecordModalProps {
+  sharing: Sharing;
   isOpen: boolean;
   onClose: () => void;
   selectedDate: Date | null;
@@ -69,6 +72,7 @@ const WEEKDAYS = [
 ];
 
 export function RecordModal({
+  sharing,
   isOpen,
   onClose,
   selectedDate,
@@ -102,7 +106,7 @@ export function RecordModal({
 
   useEffect(() => {
     const config = modulesConfig[activeTab];
-    if (activeTab === 'general') return;
+    if (activeTab === 'general' || editingRecord?.record.id.startsWith('shared:')) return;
     
     // Check if the current mode is still enabled
     const stateKey = (config as any).stateKey;
@@ -302,6 +306,7 @@ export function RecordModal({
           const spec = rec as EventRecord;
           const tagNames = spec.tagIds.map(id => tags.find(t => t.id === id)?.name).filter(Boolean);
           // Also include parent_tag for reliable tab matching (parent_tag may not be in tagIds)
+          if (spec.id.startsWith('shared:')) tagNames.length=0;
           if (spec.parent_tag && !tagNames.includes(spec.parent_tag)) {
             tagNames.push(spec.parent_tag);
           }
@@ -1104,6 +1109,7 @@ export function RecordModal({
     onClose();
   }, [dailyContent, selectedColor, repeatDays, habitStartDate, habitEndDate, reflection, onAddRecord, onClose]);
 
+  const scope=useAudience(sharing,editingRecord?.record.id)
   const handleSaveSpecial = useCallback(async () => {
     if (!specialTitle.trim()) return;
     if (!isValidDate(selYear, selMonth, selDay)) {
@@ -1145,7 +1151,8 @@ export function RecordModal({
         finalTagIds.push(parentTag.id);
       }
 
-      const uploadedUrls = newImageFiles.length > 0
+      if(scope.saveError) throw Error(scope.saveError)
+      const uploadedUrls = !scope.active && newImageFiles.length > 0
         ? await uploadImages(newImageFiles)
         : [];
 
@@ -1170,7 +1177,7 @@ export function RecordModal({
 
         if (activeTab === 'theatre') {
           const theatreSubTagNames = selectedTagIds.map(getTagName);
-          const isComedyLocal = theatreSubTagNames.includes("喜剧");
+          const isComedyLocal = theatreSubTagNames.includes("喜剧") || !!scope.entry?.facts.extra_data?.club || !!scope.entry?.facts.extra_data?.type;
 
           if (isComedyLocal) {
             extra_data = {
@@ -1254,7 +1261,15 @@ export function RecordModal({
           };
         }
 
-        if (editingRecord && editingRecord.record.type === 'special') {
+        if(scope.active){
+          const imageUrls=existingImageUrls.map(url=>scope.entry?.facts.paths[scope.original.indexOf(url)])
+          if(imageUrls.some(path=>!path))throw Error('照片信息失效，请刷新重试')
+          await sharing.save({
+            id:editingRecord?.record.id||'',createdAt:Date.now(),type:'special',
+            title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
+            color:specialColor,imageUrls:imageUrls as string[],reflection:reflection.trim(),extra_data
+          },scope.entry,scope.audience,scope.visible,newImageFiles)
+        }else if (editingRecord && editingRecord.record.type === 'special') {
           await onUpdateRecord({
             ...editingRecord.record,
             title: specialTitle.trim(),
@@ -1281,10 +1296,12 @@ export function RecordModal({
         }
 
       onClose();
+    } catch(error){
+      alert(error instanceof Error?error.message:"保存失败，请重试")
     } finally {
       setIsUploading(false);
     }
-  }, [specialTitle, selYear, selMonth, selDay, activeTab, tags, selectedTagIds, newImageFiles, existingImageUrls, reflection, editingRecord, specialColor, theaterProvince, theaterCity, theaterClub, theaterVenue, theaterType, theaterPrice, theaterScore, theaterActors, theaterUnit, theaterSeat, theaterPoiId, theaterLat, theaterLng, theaterAddress, foodAddress, foodRating, foodPrice, foodLat, foodLng, foodCity, foodProvince, foodDishes, normalProvince, normalCity, normalLocationName, normalLocationAddress, normalPoiId, normalLat, normalLng, travelDestinations, travelExpenses, travelExpenseExpanded, travelSimpleTotal, travelEndDate, travelAttractions, travelLinkedRecordIds, travelRailways, travelFlights, travelHotels, travelDestType, onUpdateRecord, onAddRecord, onClose]);
+  }, [sharing, scope, specialTitle, selYear, selMonth, selDay, activeTab, tags, selectedTagIds, newImageFiles, existingImageUrls, reflection, editingRecord, specialColor, theaterProvince, theaterCity, theaterClub, theaterVenue, theaterType, theaterPrice, theaterScore, theaterActors, theaterUnit, theaterSeat, theaterPoiId, theaterLat, theaterLng, theaterAddress, foodAddress, foodRating, foodPrice, foodLat, foodLng, foodCity, foodProvince, foodDishes, normalProvince, normalCity, normalLocationName, normalLocationAddress, normalPoiId, normalLat, normalLng, travelDestinations, travelExpenses, travelExpenseExpanded, travelSimpleTotal, travelEndDate, travelAttractions, travelLinkedRecordIds, travelRailways, travelFlights, travelHotels, travelDestType, onUpdateRecord, onAddRecord, onClose]);
 
   const handleAddNewTag = useCallback(async () => {
     if (newTagName.trim()) {
@@ -1342,7 +1359,7 @@ export function RecordModal({
 
   // ── Helper: Theater Logic ───────────────────────────────────────────
   const activeTagNames = useMemo(() => selectedTagIds.map(id => safeTags.find(t => t.id === id)?.name || ''), [selectedTagIds, safeTags]);
-  const isComedy = useMemo(() => activeTagNames.includes('喜剧'), [activeTagNames]);
+  const isComedy = activeTagNames.includes('喜剧') || !!scope.entry?.facts.extra_data?.club || !!scope.entry?.facts.extra_data?.type;
 
 
 
@@ -1503,6 +1520,7 @@ export function RecordModal({
 
         {/* Content */}
         <div key={activeTab} className="flex-1 overflow-y-auto scrollbar-v px-4 sm:px-6 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+          {activeTab !== 'habit' && scope.panel(activeTab)}
           {activeTab === 'habit' ? (
             <div className="space-y-5">
               {/* Part 1: New Habit form (Refined) */}

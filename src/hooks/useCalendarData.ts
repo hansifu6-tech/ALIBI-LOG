@@ -56,7 +56,7 @@ export const useCalendarData = (userId?: string | null) => {
     setRecords(prev => prev.map(r => r.id === record.id ? record : r));
   };
 
-  const deleteRecord = (id: string, type: 'daily' | 'special') => {
+  const deleteRecord = (id: string, _type: 'daily' | 'special') => {
     setRecords(prev => prev.filter(r => r.id !== id));
   };
 

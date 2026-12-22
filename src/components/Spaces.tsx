@@ -1,5 +1,6 @@
+import type {SharedJournal} from './sharedJournal'
 import {useState,useEffect,useCallback,useRef} from 'react'
-import {spaceFilter,modes,type SpaceEvent} from './spaceFilter'
+import {spaceFilter,modes} from './spaceFilter'
 import {FunctionHub} from './FunctionHub'
 import {GlobalFilter} from './GlobalFilter'
 import type {SetStateAction} from 'react'
@@ -14,7 +15,7 @@ import './Spaces.css'
 
 type Person={id:string;nickname:string;avatar:string}
 type Details={name:string;icon:string;color:string;anniversary:string|null}
-type Space=Details & {events?:SpaceEvent[];id:string;owner:string;members:Person[];invite:{code:string;expires_at:string}|null}
+export type Space=Details & {id:string;owner:string;members:Person[];invite:{code:string;expires_at:string}|null}
 type Snapshot={me:string;profile:Person|null;spaces:Space[];id:string|null}
 type Page='switch'|'create'|'edit'|'profile'|'join'|'members'|'settings'|'filter'|'modes'
 const titles={settings:'设置',filter:'筛选记录',modes:'记录类型',switch:'切换空间',create:'创建共享空间',edit:'空间设置',profile:'个人资料',join:'加入空间',members:'空间成员'}
@@ -59,7 +60,7 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
 function Picker({values,value,choose}:{values:string[];value:string;choose:(item:string)=>void}){
   return <div className="space-picker">{values.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>choose(v)}>{v}</button>)}</div>
 }
-export function Spaces({userId,children}:{userId:string;children:(open:(page:'switch'|'profile')=>void)=>ReactNode}){
+export function Spaces({userId,children,journal}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void)=>ReactNode}){
  const [data,setData]=useState<Snapshot>()
  const [view,setView]=useState<'calendar'|'timeline'|'table'>('calendar')
  const [message,setMessage]=useState('')
@@ -68,7 +69,6 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
    const timer=setTimeout(()=>setMessage(''),2600)
    return ()=>clearTimeout(timer)
  },[message])
- const upcoming=()=>setMessage('共同记录将在下一阶段开放')
  const [selected,setSelected]=useState('')
  const [page,setPage]=useState<Page|null>(null)
  const [draft,setDraft]=useState(blank)
@@ -94,10 +94,11 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
      const next=result as Snapshot
      if(next.me!==userId)throw Error()
      setData(next)
+     journal.refresh()
      return next
    }catch{setError('连接失败，请重试。')}
    finally{running.current=false;setBusy(false)}
- },[userId])
+ },[userId,journal.refresh])
  const go=(next:Page|null)=>{setNote('');setError('');setPage(next)}
  const open=async(next:'switch'|'profile'|'members')=>{
    go(next)
@@ -149,7 +150,7 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
  const excluded=filters[selected]??[]
  const enabled=(name:string)=>!hidden.includes(name)
  const shown=(name:string)=>enabled(name)&&!excluded.includes(name)
- const {visibleEvents,tags,counts,filtered,enabled:parents,sub}=spaceFilter(space?.events??[],hidden,excluded)
+ const {visibleEvents,tags,counts,filtered,enabled:parents,sub}=spaceFilter(journal.forSpace(selected),hidden,excluded)
  const updateSelection=(ids:string[])=>(action:SetStateAction<string[]>)=>{
    setFilters(prev=>{
      const old=prev[selected]??[]
@@ -171,14 +172,16 @@ export function Spaces({userId,children}:{userId:string;children:(open:(page:'sw
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
  return <div className="space-shell" style={{'--space':tone} as CSSProperties}>
+   {journal.modal(space,enabled)}
    {!space?children(open):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
-       switchSpace={()=>open('switch')} tools={()=>go('filter')} filtered={filtered} add={upcoming}
+       switchSpace={()=>open('switch')} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
        panel={item=>item==='account'?go('settings'):setMessage(item==='collection'?'共同收藏正在开发中':'共同回忆正在开发中')}/>
      <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-       {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={upcoming} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
-       :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={upcoming} onPreviewImage={()=>{}} hideAllSpecialEvents={false} isTheaterMode={shown('演出模式')}/>
-       :<TableView records={visibleEvents} isTheaterMode={shown('演出模式')} isFoodMode={shown('美食模式')} isTravelMode={shown('旅行模式')} onEditRecord={upcoming} onDeleteRecord={()=>{}}/>}
+       {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
+       {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
+       :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onPreviewImage={journal.preview} hideAllSpecialEvents={false} isTheaterMode={shown('演出模式')}/>
+       :<TableView records={visibleEvents} isTheaterMode={shown('演出模式')} isFoodMode={shown('美食模式')} isTravelMode={shown('旅行模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onDeleteRecord={journal.remove}/>}
      </main>
      {(message||error)&&!page&&<div role="status" className="fixed z-[58] bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-slate-800 text-white shadow-lg text-sm px-4 py-3">{message||error}</div>}
    </div>}

@@ -1,3 +1,4 @@
+import {useSharedJournal} from './components/sharedJournal'
 import { JournalNav } from './components/JournalNav'
 import { Spaces } from './components/Spaces'
 import { useState, useEffect, useMemo } from 'react';
@@ -72,11 +73,13 @@ function App() {
 
   // ── Data hook (unchanged — uses userId string) ──────────────────────
   const {
-    records, tags, allAvailableTags,
+    records: privateRecords, tags, allAvailableTags,
     addRecord, updateRecord, deleteRecord, addTag, deleteTag, renameTag, ensureTheaterTags,
   } = useSupabaseData(userId);
 
   // ── UI state ────────────────────────────────────────────────────────
+  const shared = useSharedJournal(userId,tags)
+  const records = useMemo(()=>[...privateRecords,...shared.personal],[privateRecords,shared.personal])
   const [isModalOpen, setIsModalOpen]         = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [selectedDate, setSelectedDate]       = useState<Date | null>(null);
@@ -307,6 +310,10 @@ function App() {
     setIsModalOpen(true);
   };
 
+  const removeRecord: typeof deleteRecord = async (id,type,content)=>{
+    if(id.startsWith('shared:')) return shared.remove(id)
+    return deleteRecord(id,type,content)
+  }
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedDate(null);
@@ -342,7 +349,41 @@ function App() {
         <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
         <Route path="/" element={
-          <Spaces key={userId} userId={userId}>{openSpaces=>(
+          <Spaces key={userId} userId={userId} journal={{
+            ...shared,open:handleOpenModal,preview:setPreviewImage,
+            modal:(space,enabled)=><>
+            {isModalOpen && (
+            <RecordModal
+              key={editingRecord?.record.id || space?.id || 'personal'}
+              isOpen
+              sharing={{...shared,space}}
+              onClose={handleCloseModal}
+              selectedDate={selectedDate}
+              onAddRecord={addRecord}
+              onUpdateRecord={updateRecord}
+              onDeleteRecord={removeRecord}
+              editingRecord={editingRecord}
+              tags={tags}
+              allAvailableTags={allAvailableTags}
+              onAddTag={addTag}
+              onDeleteTag={deleteTag}
+              onRenameTag={renameTag}
+              ensureTheaterTags={ensureTheaterTags}
+              isTheaterMode={space ? enabled('演出模式') : isTheaterMode}
+              isHabitMode={!space && isHabitMode}
+              isFoodMode={space ? enabled('美食模式') : isFoodMode}
+              isTravelMode={space ? enabled('旅行模式') : isTravelMode}
+              records={records}
+              onPreviewImage={setPreviewImage}
+              showRainbowBorder={showRainbowBorder}
+              setShowRainbowBorder={setShowRainbowBorder}
+            />
+            )}
+            {previewImage && (
+              <ImageLightbox imageUrl={previewImage} onClose={() => setPreviewImage(null)} />
+            )}
+            </>
+          }}>{openSpaces=>(
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
             <JournalNav viewMode={viewMode} setViewMode={setViewMode}
               switchSpace={()=>openSpaces('switch')} tools={()=>setIsFilterOpen(true)}
@@ -425,35 +466,13 @@ function App() {
                   isFoodMode={isFoodMode}
                   isTravelMode={isTravelMode}
                   onEditRecord={(record, dateStr) => handleOpenModal(null, { record, dateStr })}
-                  onDeleteRecord={deleteRecord}
+                  onDeleteRecord={removeRecord}
                 />
               )}
             </div>
 
             {/* Bottom-Right Global Action Cluster (Phase 140) */}
-            <RecordModal
-              isOpen={isModalOpen}
-              onClose={handleCloseModal}
-              selectedDate={selectedDate}
-              onAddRecord={addRecord}
-              onUpdateRecord={updateRecord}
-              onDeleteRecord={deleteRecord}
-              editingRecord={editingRecord}
-              tags={tags}
-              allAvailableTags={allAvailableTags}
-              onAddTag={addTag}
-              onDeleteTag={deleteTag}
-              onRenameTag={renameTag}
-              ensureTheaterTags={ensureTheaterTags}
-              isTheaterMode={isTheaterMode}
-              isHabitMode={isHabitMode}
-              isFoodMode={isFoodMode}
-              isTravelMode={isTravelMode}
-              records={records}
-              onPreviewImage={setPreviewImage}
-              showRainbowBorder={showRainbowBorder}
-              setShowRainbowBorder={setShowRainbowBorder}
-            />
+
 
             {isFunctionHubOpen && (
               <FunctionHub 
@@ -469,9 +488,7 @@ function App() {
               />
             )}
 
-            {previewImage && (
-              <ImageLightbox imageUrl={previewImage} onClose={() => setPreviewImage(null)} />
-            )}
+
 
             {/* Global Footer Disclaimer */}
             <div className="mt-12 pb-6 text-center px-4">

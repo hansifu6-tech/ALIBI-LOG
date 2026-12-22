@@ -1,5 +1,5 @@
 import { useState, memo, useCallback, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, X, Download, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Download, Users, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
 import { useCalendarData } from '../hooks/useCalendarData';
 import { ShareModal } from './ShareModal';
 import html2canvas from 'html2canvas';
@@ -187,6 +187,7 @@ const DesktopDayCell = memo(({
             style={{ backgroundColor: record.color?.bg, color: record.color?.text }}
           >
             {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
+            {record.id.startsWith("shared:") && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
             <span className="truncate">{record.title || getRecordTagsString(record)}</span>
           </div>
         ))}
@@ -283,7 +284,8 @@ const MobileDayCell = memo(({
                 style={{ backgroundColor: record.color?.bg, color: record.color?.text }}
               >
                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-                <span className="flex-1">{record.title || getRecordTagsString(record)}</span>
+                {record.id.startsWith("shared:") && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
+            <span className="flex-1">{record.title || getRecordTagsString(record)}</span>
               </div>
             ))}
           </div>
@@ -607,7 +609,9 @@ function CalendarInner({
         const ev = r as EventRecord;
         if (ev.parent_tag === '旅行模式') {
           travelRecords.push(ev);
-        } else {
+          if (!ev.id.startsWith("shared:")) continue;
+        }
+        {
           const ds = ev.dateStr;
           if (ds) {
             const arr = specialByDate.get(ds);

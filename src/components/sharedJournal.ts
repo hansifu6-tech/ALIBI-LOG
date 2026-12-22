@@ -1,0 +1,107 @@
+import {useState,useCallback,useEffect,useMemo,useRef,type ReactNode} from 'react'
+import {supabase} from '../supabase'
+import type {CalendarRecord,EventRecord,RecordTag} from '../types'
+import type {Space} from './Spaces'
+
+export type Groups=Record<string,string[]>
+type Note={ids?:string[];links?:string[];visible?:Groups;publish?:{tags?:{local:string[];global:string[]};score?:{overall?:number;dishes?:Record<string,number>};thought?:string}}
+export type Entry={id:string;revision:number;created_at:string;facts:Pick<EventRecord,'title'|'dateStr'|'parent_tag'|'color'|'extra_data'>&{paths:string[]};audience:Groups;mine:Note;others:{user:string;space:string;field:string;value:any}[]}
+type Feed={me:string;spaces:Space[];entries:Entry[];urls:Record<string,string>;error?:string}
+const bucket=supabase.storage.from('alibi-shared')
+const empty:Feed={me:'',spaces:[],entries:[],urls:{}}
+const labels=(tags:RecordTag[],ids:string[],global:boolean)=>tags.filter(t=>ids.includes(t.id)&&t.tag_type!=='function'&&(t.tag_type==='general')===global).map(t=>t.name)
+
+export function useSharedJournal(userId:string|null,tags:RecordTag[]){
+ const [state,setState]=useState(empty)
+ const sequence=useRef(0)
+ const feed=state.me===userId?state:empty
+ const refresh=useCallback(async()=>{
+   if(!userId)return
+   const ticket=++sequence.current
+   try{
+     const {data,error}=await supabase.rpc('alibi_spaces',{action:'list'})
+     if(error||data?.me!==userId)throw Error()
+     const spaces:Space[]=data.spaces
+     const result=spaces.length?await supabase.rpc('alibi_events',{action:'list'}):{data:[],error:null}
+     const entries:Entry[]=result.data||[]
+     const paths=[...new Set(entries.flatMap(e=>e.facts.paths))]
+     const urls:Record<string,string>={}
+     if(paths.length){
+       const signed=await bucket.createSignedUrls(paths,600)
+       signed.data?.forEach(row=>{if(row.path&&row.signedUrl)urls[row.path]=row.signedUrl})
+     }
+     if(ticket===sequence.current)setState({me:userId,spaces,entries,urls,error:result.error?'共同记录未连接，请检查测试库 shared_events.sql 是否已执行。':undefined})
+   }catch{
+     if(ticket===sequence.current)setState({...empty,me:userId,error:'无法加载共享空间，请检查网络并刷新。'})
+   }
+ },[userId])
+ useEffect(()=>{
+   void refresh()
+   const focus=()=>{if(!document.hidden)void refresh()}
+   window.addEventListener('focus',focus)
+   const timer=setInterval(focus,60000)
+   return ()=>{sequence.current++;clearInterval(timer);window.removeEventListener('focus',focus)}
+ },[refresh])
+ const personal=useMemo(()=>feed.entries.map(e=>{
+   const {paths,...facts}=e.facts
+   const mine=e.mine
+   const extra={...facts.extra_data}
+   const thought=mine.publish?.thought
+   const score=mine.publish?.score
+   if(facts.parent_tag==='美食模式'){
+     extra.comment=thought
+     extra.rating=score?.overall
+     extra.dishes=extra.dishes?.map((d:{name:string})=>({...d,rating:score?.dishes?.[d.name]}))
+   }else{extra.thought=thought;extra.score=score?.overall}
+   extra.linkedRecordIds=mine.links
+   const applied=tags.filter(t=>t.tag_type==='function'?t.name===facts.parent_tag:mine.ids?.includes(t.id))
+   return {...facts,id:'shared:'+e.id,type:'special' as const,createdAt:Date.parse(e.created_at),extra_data:extra,
+     reflection:thought,imageUrls:paths.map(path=>feed.urls[path]||'#unavailable-'+path),tagIds:applied.map(t=>t.id),tag_names:applied.map(t=>t.name)}
+ }),[feed,tags])
+ function forSpace(space:string){
+   return personal.flatMap((record,i)=>{
+     const e=feed.entries[i]
+     if(!e.audience[space])return []
+     const shared=e.others.filter(o=>o.space===space&&o.field==='tags').map(o=>o.value)
+     return [{...record,tag_names:[...labels(tags,record.tagIds,false),...shared.flatMap(v=>v.local||[])],
+       globalTags:[...labels(tags,record.tagIds,true),...shared.flatMap(v=>v.global||[])]}]
+   })
+ }
+ async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[]){
+   if(!feed.me||feed.error)throw Error(feed.error||'请等待空间加载完成')
+   const paths=[...record.imageUrls]
+   for(const file of files){
+     const path=feed.me+'/'+crypto.randomUUID()
+     const {error}=await bucket.upload(path,file)
+     if(error)throw Error('共同照片上传失败，请重试')
+     paths.push(path)
+   }
+   const {thought,comment,score,rating,dishes,linkedRecordIds,...extra}=record.extra_data
+   if(record.parent_tag==='演出模式'&&entry){
+     const defaults=entry.facts.extra_data
+     for(const key of ['unit','seat','club','type'])if(!(key in extra)&&defaults?.[key])extra[key]=defaults[key]
+   }
+   const facts={title:record.title,dateStr:record.dateStr,parent_tag:record.parent_tag,color:record.color,paths,
+     extra_data:{...extra,dishes:dishes?.map((d:{name:string})=>({name:d.name}))}}
+   const mine={ids:record.tagIds,links:linkedRecordIds,visible,viewers:audience,
+    publish:{thought:record.reflection,tags:{local:labels(tags,record.tagIds,false),global:labels(tags,record.tagIds,true)},
+     score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}}}
+   const {error}=await supabase.rpc('alibi_events',{action:'save',payload:{id:entry?.id,revision:entry?.revision,facts,audience,mine}})
+   if(error)throw Error(error.message)
+   await refresh()
+ }
+ async function remove(id:string){
+   const entry=feed.entries.find(e=>'shared:'+e.id===id)
+   if(!entry||!confirm('删除后，所有关联空间和参与者的日历都会移除这条记录及个人评价。确定删除吗？'))return
+   const {error}=await supabase.rpc('alibi_events',{action:'delete',payload:{id:entry.id,revision:entry.revision}})
+   if(error)alert(error.message)
+   await refresh()
+ }
+ return {...feed,personal,refresh,forSpace,save,remove}
+}
+export type Sharing=ReturnType<typeof useSharedJournal>&{space?:Space}
+export type SharedJournal=ReturnType<typeof useSharedJournal>&{
+ open:(date:Date|null,edit?:{record:CalendarRecord;dateStr:string})=>void
+ preview:(url:string)=>void
+ modal:(space:Space|undefined,enabled:(name:string)=>boolean)=>ReactNode
+}
