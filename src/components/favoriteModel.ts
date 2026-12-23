@@ -16,7 +16,6 @@ export type Favorite = {
   again: boolean
   space: string | null
   spaces: string[]
-  links?:string[]
   hidden?: boolean
   id?: string
   revision?: number
@@ -58,16 +57,3 @@ export function fromRecord(r?: EventRecord) {
   return { name: d.restaurant || r?.title || '', category, again: !!r, place }
 }
 
-export function matchKind(f:Favorite,r:EventRecord){
- const d=r.extra_data||{}
- const places:Place[]=[fromRecord(r).place,...(d.hotels||[]),...(d.attractions||[])]
- const key=norm(f.name)
- const city=(x?:string)=>norm(x).replace(/市$/,'')
- const name=norm(f.place.name)
- const contains=(x?:string)=>!!key&&norm(x).includes(key)
- if(f.place.poiId&&places.some(p=>p.poiId===f.place.poiId))return 'visit'
- const compatible=places.filter(p=>!city(f.place.city)||!city(p.city)||city(f.place.city)===city(p.city))
- if(compatible.some(p=>contains(p.name)||contains(p.address)||!!name&&norm(p.name)===name))return 'visit'
- if((compatible.length&&contains(r.title))||d.destinations?.some(contains))return 'visit'
- if([r.reflection,d.thought,d.comment,...(r.participants||[]).map(p=>p.thought)].some(x=>contains(x)||!!name&&norm(x).includes(name)))return 'mention'
-}

@@ -1,3 +1,4 @@
+import {EditorFrame,editorBody,editorLabel,editorInput} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
 import {useContext as useFavoriteContext} from 'react'
 import {useAudience} from './SharingPanel'
@@ -1507,23 +1508,13 @@ export function RecordModal({
         setMouseDownOverlay(false);
       }}
     >
-      <div
-        className="bg-white  sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transition-all duration-200 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90dvh]"
-        onClick={(e) => e.stopPropagation()}
+      <EditorFrame
+        title={editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}
+        cancel={activeTab==='habit'?'关闭':'取消'} onClose={onClose}
+        extra={editingRecord?.record.type==='special' && <FavoriteButton record={editingRecord.record}/>}
+        action={activeTab==='habit'?undefined:isUploading?'上传中…':scope.label}
+        onSave={handleSaveSpecial} disabled={!specialTitle.trim()} busy={isUploading}
       >
-        {/* Header */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-3.5 border-b border-gray-100  shrink-0">
-          <button onClick={onClose} className="justify-self-start text-sm py-2">{activeTab==='habit'?'关闭':'取消'}</button>
-          <h2 className="text-lg font-black bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent">
-            {editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}
-            {editingRecord?.record.type==='special' && <FavoriteButton record={editingRecord.record}/>}
-          </h2>
-          {activeTab!=='habit' && <button onClick={handleSaveSpecial} disabled={!specialTitle.trim() || isUploading}
-            className="justify-self-end whitespace-nowrap px-2 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-sm font-bold text-sm disabled:opacity-40">
-            {isUploading?'上传中…':scope.label}
-          </button>}
-        </div>
-
         {/* Dynamic Tabs */}
         {!editingRecord && (isHabitMode || isTheaterMode || isFoodMode || isTravelMode) && (
           <div className="flex border-b border-gray-100  shrink-0 overflow-x-auto scrollbar-hide">
@@ -1563,14 +1554,14 @@ export function RecordModal({
         )}
 
         {/* Content */}
-        <div key={activeTab} className="flex-1 overflow-y-auto scrollbar-v px-4 sm:px-6 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+        <div key={activeTab} className={editorBody}>
           {activeTab !== 'habit' && scope.panel(activeTab)}
           {activeTab === 'habit' ? (
             <div className="space-y-5">
               {/* Part 1: New Habit form (Refined) */}
               <div className="space-y-6">
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700">🚀 新建习惯</label>
+                  <label className={editorLabel}>🚀 新建习惯</label>
                   <div className="flex gap-2">
                     <input
                       type="text"
@@ -1591,7 +1582,7 @@ export function RecordModal({
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700">📅 周期选择</label>
+                  <label className={editorLabel}>📅 周期选择</label>
                   <div className="flex justify-between gap-1">
                     {WEEKDAYS.map((day) => (
                       <button
@@ -1859,7 +1850,7 @@ export function RecordModal({
             <div className="space-y-4">
               <div className="space-y-4 border-b border-gray-100  pb-4">
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700">
+                  <label className={editorLabel}>
                     {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : '📝 事件名称'}
                   </label>
                   
@@ -1965,7 +1956,7 @@ export function RecordModal({
                           });
                         }
                       }}
-                      className="w-full p-3 rounded-xl border border-gray-200  bg-white  shadow-sm focus:ring-2 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900 "
+                      className={editorInput}
                       style={{ '--tw-ring-color': themeColor } as any}
                       placeholder={activeTab === 'food' ? "搜索店名或手动输入" : activeTab === 'theatre' ? "请输入演出名称" : activeTab === 'travel' ? "请输入旅行主题，如“春游江南”" : "请输入事件名称"}
                       maxLength={30}
@@ -2028,7 +2019,7 @@ export function RecordModal({
                        </div>
                     </div>
                     <div className="col-span-full space-y-2 pb-2">
-                       <label className="text-sm font-bold text-gray-700">⭐ 综合评分</label>
+                       <label className={editorLabel}>⭐ 综合评分</label>
                        <DecimalRating value={foodRating} onChange={setFoodRating} />
                     </div>
 
@@ -2191,7 +2182,7 @@ export function RecordModal({
 
                 {activeTab !== 'travel' && (
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700">📅 选择日期</label>
+                  <label className={editorLabel}>📅 选择日期</label>
                   <div className="grid grid-cols-3 gap-2">
                     <select value={selYear} onChange={e => setSelYear(Number(e.target.value))} className="p-3 rounded-xl border border-gray-200  bg-white  outline-none text-sm text-gray-800">
                       {currentYears.map(v => <option key={v} value={v}>{v}年</option>)}
@@ -2808,7 +2799,7 @@ export function RecordModal({
                                          {airportSuggestions.pois.map((poi: any, idx: number) => (
                                            <button key={idx} type="button" className="w-full text-left px-3 py-1.5 hover:bg-emerald-50  transition-colors border-b border-gray-100  last:border-0"
                                              onClick={() => { const arr = [...travelFlights]; arr[i] = {...arr[i], departAirport: poi.name || ''}; setTravelFlights(arr); setAirportSuggestions(null); }}>
-                                             <div className="text-sm font-bold text-gray-700">{poi.name}</div>
+                                             <div className={editorLabel}>{poi.name}</div>
                                              {poi.address && <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>}
                                            </button>
                                          ))}
@@ -2837,7 +2828,7 @@ export function RecordModal({
                                          {airportSuggestions.pois.map((poi: any, idx: number) => (
                                            <button key={idx} type="button" className="w-full text-left px-3 py-1.5 hover:bg-emerald-50  transition-colors border-b border-gray-100  last:border-0"
                                              onClick={() => { const arr = [...travelFlights]; arr[i] = {...arr[i], arriveAirport: poi.name || ''}; setTravelFlights(arr); setAirportSuggestions(null); }}>
-                                             <div className="text-sm font-bold text-gray-700">{poi.name}</div>
+                                             <div className={editorLabel}>{poi.name}</div>
                                              {poi.address && <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>}
                                            </button>
                                          ))}
@@ -2981,7 +2972,7 @@ export function RecordModal({
                                            setTravelHotelSuggestions([]);
                                            blockTravelHotelSuggestRef.current = true;
                                          }}>
-                                         <div className="text-sm font-bold text-gray-700">{poi.name}</div>
+                                         <div className={editorLabel}>{poi.name}</div>
                                          {poi.address && <div className="text-[10px] text-gray-400 truncate">{poi.address}</div>}
                                        </button>
                                      );
@@ -3471,7 +3462,7 @@ export function RecordModal({
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-sm font-bold text-gray-700">🎬 演出类型</label>
+                          <label className={editorLabel}>🎬 演出类型</label>
                           <div className="flex flex-wrap gap-2">
                             {["脱口秀", "Sketch", "新喜剧", "漫才", "其他"].map(t => (
                               <button
@@ -3587,7 +3578,7 @@ export function RecordModal({
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-gray-700">⭐ 打分评价</label>
+                        <label className={editorLabel}>⭐ 打分评价</label>
                         <DecimalRating value={theaterScore} onChange={setTheaterScore} />
                       </div>
                     </div>
@@ -3595,7 +3586,7 @@ export function RecordModal({
                 )}
 
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-gray-700">🖼️ 附件图片 (可多选)</label>
+                  <label className={editorLabel}>🖼️ 附件图片 (可多选)</label>
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-3">
                       <label className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed transition-all cursor-pointer border-gray-200  hover:border-purple-400`}>
@@ -3663,7 +3654,7 @@ export function RecordModal({
                 </div>
 
                 <div className="space-y-2 mt-4">
-                  <label className="text-sm font-bold text-gray-700">📖 感想 (可选)</label>
+                  <label className={editorLabel}>📖 感想 (可选)</label>
                   <textarea
                     value={reflection}
                     onChange={(e) => setReflection(e.target.value)}
@@ -3709,7 +3700,7 @@ export function RecordModal({
             </div>
           )}
         </div>
-      </div>
+      </EditorFrame>
     </div>
   );
 }

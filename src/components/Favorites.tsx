@@ -1,3 +1,4 @@
+import {EditorFrame,editorBody,editorLabel,editorInput} from './EditorFrame'
 import {useSearchParams} from 'react-router-dom'
 import {provinceData} from '../utils/cityData'
 import {saveLabel} from './SharingPanel'
@@ -16,18 +17,16 @@ import {
   ArrowLeft,
   MapPin,
   Pencil,
-  Search,
   RefreshCw,
 } from 'lucide-react'
 import { supabase } from '../supabase'
-import type { EventRecord, CalendarRecord } from '../types'
+import type { EventRecord } from '../types'
 import type { Space } from './Spaces'
 import type { SharedJournal } from './sharedJournal'
 import {
   defaults,
   fromRecord,
   norm,
-  matchKind,
   type Place,
   type Favorite,
   type Category,
@@ -39,7 +38,6 @@ type Props = {
   me: string
   space?: Space
   journal: SharedJournal
-  records: CalendarRecord[]
 }
 export const FavoriteContext = createContext<{
   open: (r: EventRecord) => void
@@ -141,14 +139,14 @@ function Location({
   return (
     <>
       <div className="flex gap-2 mb-2">
-        <select className="flex-1" aria-label="省份" value={value.province?.replace(/省$|市$/,'')||''} onChange={e=>{set([]);say('');change({province:e.target.value,name:value.name})}}>
+        <select className={editorInput+' flex-1 min-w-0'} aria-label="省份" value={value.province?.replace(/省$|市$/,'')||''} onChange={e=>{set([]);say('');change({province:e.target.value,name:value.name})}}>
           <option value="">选择省份</option>{provinceData.map(p=><option key={p.name}>{p.name}</option>)}
         </select>
-        <select className="flex-1" aria-label="城市" disabled={!value.province} value={value.city||''} onChange={e=>{set([]);say('');change({province:value.province,city:e.target.value,name:value.name})}}>
+        <select className={editorInput+' flex-1 min-w-0'} aria-label="城市" disabled={!value.province} value={value.city||''} onChange={e=>{set([]);say('');change({province:value.province,city:e.target.value,name:value.name})}}>
           <option value="">选择城市</option>{provinceData.find(p=>p.name===value.province?.replace(/省$|市$/,''))?.cities.map(c=><option key={c}>{c}</option>)}
         </select>
       </div>
-      <input
+      <input className={editorInput}
         placeholder="选好省市后搜索，或直接手填地点"
         value={value.name || ''}
         onChange={(e) => {
@@ -160,7 +158,7 @@ function Location({
       <small>{value.address || message}</small>
       {options.map((p) => (
         <button
-          className="row"
+          className="flex w-full items-center gap-2 p-2 text-sm text-left hover:bg-indigo-50 rounded-xl"
           key={p.poiId}
           onClick={() => {
             change(p)
@@ -181,7 +179,6 @@ function Shelf({
   me,switchSpace,
   space,
   journal,
-  records,
   source,
   close,
   start,
@@ -241,15 +238,8 @@ function Shelf({
   )
 
   const [map,setMap]=useState(false)
-  const [linkText,setLinkText]=useState('')
-  const events=records.filter((r):r is EventRecord=>r.type==='special').sort((a,b)=>(b.dateStr||'').localeCompare(a.dateStr||''))
-  const linked=(item:Favorite,r:EventRecord)=>item.links?.includes(r.id.replace(/^shared:/,''))
-  const visits=(item:Favorite)=>events.filter(r=>linked(item,r)||matchKind(item,r)==='visit')
-  const related=page==='detail'?visits(f):[]
-  const mentions=page==='detail'?events.filter(r=>!linked(f,r)&&matchKind(f,r)==='mention'):[]
-  const scores=related.flatMap(r=>r.participants?r.participants.map(p=>p.score):[r.extra_data?.rating||r.extra_data?.score]).filter(n=>typeof n==='number'&&n>0)
   const destinations=(item:Favorite)=>journal.spaces.filter(s=>item.spaces.includes(s.id)).map(s=>s.icon+' '+s.name).join('、')
-  function pick(item:Favorite){put(item);setLinkText('');go('detail')}
+  function pick(item:Favorite){put(item);go('detail')}
   function remove(){
    if(confirm('从你的所有空间删除这条收藏？其他成员的收藏会保留。'))void run('delete',f)
   }
@@ -270,7 +260,6 @@ function Shelf({
         return
       }
       set(data)
-      if(action==='link'||action==='unlink'){pick(data.rows.find((x:Favorite)=>x.id===f.id));return}
       if (action === 'categories') {
         update({
           revision:data.rows.find((x:Favorite)=>x.id===f.id)?.revision,
@@ -404,62 +393,34 @@ function Shelf({
 
               {!map&&<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {shown.map((r) => {
-                const history=visits(r)
                 const c = categories(space?.id||r.space).find((c) => c.name === r.category)
-                return (
-                  <button
-                    key={r.id}
-                    className="row"
-                    onClick={() => {
-                      pick(r)
-                    }}
-                  >
-                    <span
-                      className="rounded-xl p-2 text-xl"
-                      style={{ background: (c?.color || '#64748b') + '18' }}
-                    >
-                      {c?.icon || '✨'}
+
+                const hue=c?.color||'#64748b'
+                const location=[r.place.city,r.place.name!==r.name?r.place.name:null,r.place.address]
+                  .filter(Boolean).join(' · ')||r.place.name||r.place.province
+                return <button className="row favorite-card" key={r.id} onClick={()=>pick(r)}>
+                  <span className="flex items-center justify-between gap-2 w-full">
+                    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold min-w-0"
+                      style={{background:hue+'14',color:hue}}>
+                      {c?.icon||'✨'} <span className="truncate">{r.category}</span>
                     </span>
-                    <span className="grow min-w-0 truncate">
-                      {r.name}
-                      <small className="block truncate">
-                        {[
-                          r.category,
-                          r.place.city,
-                          r.place.name === r.name
-                            ? r.place.address
-                            : r.place.name,
-                          !space &&
-                            destinations(r),
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </small>
-                      <small className="block truncate">{history.length?'体验 '+history.length+' 次 · 最近 '+history[0].dateStr:'暂无相关记录'}</small>
-                    </span>
-                    <small style={{ color: r.again ? '#0d9488' : '#c77430' }}>
-                      {r.again ? '值得再来' : '待体验'}
-                    </small>
-                  </button>
-                )
+                    <span className="shrink-0 text-xs" style={{color:r.again?'#0d9488':'#b45309'}}>{r.again?'值得再来':'待体验'}</span>
+                  </span>
+                  <span className="text-base font-bold text-slate-800 break-words w-full">{r.name}</span>
+                  {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
+                    <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
+                  </span>}
+                  {!space&&destinations(r)&&<span className="text-xs text-slate-500 truncate w-full">{destinations(r)}</span>}
+                </button>
               })}
               </div>}
             </>
           )}
 
     </fieldset></section></main>
-  const body=<>
-      <header>
-        {page !== 'list' && !source ? (
-          <button disabled={busy} onClick={back}>
-            <ArrowLeft size={19} />
-          </button>
-        ) : (
-          <Bookmark className="text-amber-500" fill="currentColor" size={21} />
-        )}
-        <strong className="grow">{title}</strong>
-        <button aria-label="关闭" disabled={busy} onClick={()=>source?close():back()}><X size={19}/></button>
-      </header>
+
+  const editing=page==='edit'
+  const content=<>
       {error && (
         <p role="alert" className="p-4 text-rose-600">
           {error}{' '}
@@ -474,13 +435,14 @@ function Shelf({
         </p>
       )}
       {feed ? (
-        <fieldset disabled={busy} key={page}>
+
+        <fieldset disabled={busy} key={page} className={editing?'space-y-4 min-w-0':''}>
           {page === 'edit' && (
             <>
 
-              <details className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3">
+              <details className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700">
                <summary className="font-bold text-indigo-700 cursor-pointer">保存到 · {[!f.hidden&&'🏠 我的空间',destinations(f)].filter(Boolean).join('、')||'请选择'}</summary>
-               <div className="flex gap-2 flex-wrap my-2">
+               <div className="flex gap-2 flex-wrap my-2 shelf-options">
                 <button aria-pressed={!f.hidden} onClick={()=>update({hidden:!f.hidden})}>🏠 我的空间</button>
                 {journal.spaces.map(s=><button key={s.id} aria-pressed={f.spaces.includes(s.id)} onClick={()=>{
                   const ids=f.spaces.includes(s.id)?f.spaces.filter(x=>x!==s.id):[...f.spaces,s.id]
@@ -489,9 +451,10 @@ function Shelf({
                </div>
                <small>所选共享空间全员可查看和编辑。取消所有原共享空间后将保留独立副本。</small>
               </details>
-              <label>
-                📝 收藏名称
-                <input
+
+              <label className="block space-y-3 border-b border-gray-100 pb-4">
+                <span className={editorLabel}>📝 收藏名称</span>
+                <input className={editorInput}
                   maxLength={150}
                   value={f.name}
                   placeholder="想去的地方、想看的电影…"
@@ -503,8 +466,10 @@ function Shelf({
                   已收藏「{dup.name}」，仍可继续保存。
                 </small>
               )}
-              <strong>🏷️ 收藏类别</strong>
-              <div className="flex flex-wrap gap-2">
+
+              <div className="space-y-3">
+                <div className={editorLabel}>🏷️ 收藏类别</div>
+                <div className="flex flex-wrap gap-2 shelf-options shelf-categories">
                 {choices.map((c) => (
                   <button
                     key={c.name}
@@ -521,8 +486,10 @@ function Shelf({
                 </button>
               </div>
 
-              <strong>💫 体验状态</strong>
-              <div className="flex gap-2 experience">
+              </div>
+              <div className="space-y-3">
+                <div className={editorLabel}>💫 体验状态</div>
+              <div className="flex gap-2 shelf-options experience">
                 {['🧡 待体验', '💚 值得再来'].map((v, i) => (
                   <button
                     key={v}
@@ -533,12 +500,14 @@ function Shelf({
                   </button>
                 ))}
               </div>
+
+              </div>
               {source &&
                 [
                   ...(source.extra_data?.hotels || []),
                   ...(source.extra_data?.attractions || []),
                 ].length > 0 && (
-                  <div className="flex gap-2 flex-wrap">
+                  <div className="flex gap-2 flex-wrap shelf-options">
                     {['hotels', 'attractions'].flatMap((key) =>
                       (source.extra_data[key] || []).map(
                         (p: Place, i: number) =>
@@ -567,20 +536,14 @@ function Shelf({
                   </div>
                 )}
 
-              <strong>📍 添加地点 <small>（可选）</small></strong>
-              <div>
+
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <div className={editorLabel}>📍 添加地点 <small className="text-slate-400 font-normal">（可选）</small></div>
                 <Location
                   value={f.place}
                   change={(place) => update({place,name:f.name|| (place.poiId?place.name||"":"")})}
                 />
               </div>
-              <button
-                className="primary"
-                disabled={!f.name.trim() || (f.hidden && !f.spaces.length)}
-                onClick={() => run('save', f)}
-              >
-                {saveLabel(!f.hidden,f.spaces.length)}
-              </button>
             </>
           )}
           {page === 'cats' && (
@@ -676,54 +639,6 @@ function Shelf({
                   编辑
                 </button>
               </div>
-              <strong>
-                <Search size={16} className="inline" /> 相关记录 ·{' '}
-                {related.length}
-              </strong>
-
-              {!!related.length&&<small>首次 {related[related.length-1].dateStr} · 最近 {related[0].dateStr} {scores.length?' · 平均 ★ '+(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1):''}</small>}
-              <details><summary className="cursor-pointer text-indigo-600">＋ 手动关联记录（仅自己可见）</summary>
-              <input placeholder="搜索记录标题" value={linkText} onChange={e=>setLinkText(e.target.value)}/>
-              {events.filter(r=>linked(f,r)||(!related.includes(r)&&norm(r.title).includes(norm(linkText)))).map(r=><button key={r.id} className="row" onClick={()=>run(linked(f,r)?'unlink':'link',{id:f.id,revision:f.revision,record:r.id.replace(/^shared:/,'')})}>{linked(f,r)?'取消关联':'＋'} {r.dateStr} {r.title}</button>)}
-              </details>
-              {related.map((r) => (
-                <button
-                  key={r.id}
-                  className="row flex-col !items-start"
-                  onClick={() => {
-                    close()
-                    journal.open(new Date(r.dateStr + 'T12:00:00'), {
-                      record: r,
-                      dateStr: r.dateStr,
-                    })
-                  }}
-                >
-                  <small>{r.dateStr}</small>
-                  {r.title}
-                  {(
-                    r.participants || [
-                      {
-                        id: me,
-                        name: '我',
-                        score: r.extra_data?.rating || r.extra_data?.score,
-                        thought:
-                          r.reflection ||
-                          r.extra_data?.thought ||
-                          r.extra_data?.comment,
-                      },
-                    ]
-                  ).map((p) =>
-                    p.score || p.thought ? (
-                      <small key={p.id} className="text-left bg-indigo-50 px-3 py-2 rounded-xl">
-                        {'avatar' in p?String(p.avatar):'🌱'} {p.name} {p.score ? '★ ' + p.score : ''} {p.thought}
-                      </small>
-                    ) : null,
-                  )}
-                </button>
-              ))}
-
-              {!!mentions.length&&<strong>其他提及 · {mentions.length}</strong>}
-              {mentions.map(r=><button className="row" key={r.id} onClick={()=>{close();journal.open(null,{record:r,dateStr:r.dateStr})}}>{r.dateStr} {r.title}</button>)}
               <button className="!text-rose-600" onClick={remove}>从我的所有空间删除</button>
             </>
           )}
@@ -733,8 +648,9 @@ function Shelf({
       )}
     </>
   return <>{listing}{page!=='list'&&(
-    <dialog
-      className="alibi-shelf"
+
+    <dialog key={page}
+      className={editing?'shelf-editor':'alibi-shelf'}
       aria-label={title}
       ref={(el) => {
         if (el && !el.open) el.showModal()
@@ -744,7 +660,26 @@ function Shelf({
         if (!busy) back()
       }}
     >
-      {body}
+
+      {editing?<EditorFrame title={title} onClose={back} busy={busy}
+        action={busy?'保存中…':saveLabel(!f.hidden,f.spaces.length)}
+        disabled={!feed||!f.name.trim()||!!(f.hidden&&!f.spaces.length)} onSave={()=>run('save',f)}>
+        <div className={editorBody}>{content}</div>
+      </EditorFrame>:<>
+      <header>
+        {!source ? (
+          <button disabled={busy} onClick={back}>
+            <ArrowLeft size={19} />
+          </button>
+        ) : (
+          <Bookmark className="text-amber-500" fill="currentColor" size={21} />
+        )}
+        <strong className="grow">{title}</strong>
+        <button aria-label="关闭" disabled={busy} onClick={()=>source?close():back()}><X size={19}/></button>
+      </header>
+
+        {content}
+      </>}
     </dialog>
   )}</>
 }

@@ -30,7 +30,7 @@ function SharingPanel({sharing,mode,personal,setPersonal,entry,audience,setAudie
  return <section className="mb-4 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white text-slate-700">
    <button type="button" aria-expanded={open} className="flex w-full items-center gap-2 p-3 text-sm font-bold" onClick={()=>setOpen(!open)}>
      {count?<Users size={17} className="text-indigo-500"/>:<LockKeyhole size={16}/>}
-     <span className="truncate">保存到 · {[...(personal?['🏠 我的空间']:[]),...selected.map(s=>s.icon+' '+s.name)].join('、')||'请选择'}</span>
+     <span className="truncate">保存到 · {selected.length>1?(personal?'我的空间和':'')+selected.length+' 个共享空间':[...(personal?['🏠 我的空间']:[]),...selected.map(s=>s.icon+' '+s.name)].join('、')||'请选择'}</span>
      <span className="ml-auto shrink-0 text-xs text-indigo-600">{count?count+' 人参与':'共享到空间'}</span><ChevronDown size={15}/>
    </button>
    {sharing.error&&<p className="px-3 pb-3 text-xs text-red-600">{sharing.error}</p>}
@@ -46,11 +46,11 @@ function SharingPanel({sharing,mode,personal,setPersonal,entry,audience,setAudie
          }
          setAudience(next)
        }}>{audience[s.id]&&<Check size={14}/>}{s.icon} {s.name}</button>)}</div>
-     {selected.map(s=><div key={s.id} className="space-y-2 text-xs">
-       <strong>{s.name} · 参与者</strong>
+     {selected.map(s=><div key={s.id} className="space-y-2.5 rounded-2xl border bg-white p-3 text-xs shadow-sm" style={{borderColor:s.color+'40'}}>
+       <div className="flex items-center gap-2"><span className="grid size-7 place-items-center rounded-lg text-base" style={{background:s.color+'18'}}>{s.icon}</span><strong className="text-sm break-all">{s.name}</strong><span className="ml-auto shrink-0 text-slate-500">{audience[s.id].length} 人参与</span></div>
        <div className="flex flex-wrap gap-2">{s.members.map(m=><button className={chip} key={m.id} disabled={m.id===sharing.me||!!entry?.audience[s.id]?.includes(m.id)} aria-pressed={audience[s.id].includes(m.id)}
          onClick={()=>setAudience({...audience,[s.id]:swap(audience[s.id],m.id)})}>{m.avatar} {m.id===sharing.me?'我':m.nickname}</button>)}</div>
-       <p>向这些参与者公开我的</p>
+       <p className="border-t border-slate-100 pt-2 text-slate-500">向这些参与者公开我的</p>
        <div className="flex flex-wrap gap-2">{Object.entries(fields).map(([k,label])=>k==='score'&&!['food','theatre'].includes(mode)?null:<button key={k} className={chip}
          aria-pressed={visible[s.id]?.includes(k)||false} onClick={()=>setVisible({...visible,[s.id]:swap(visible[s.id]||[],k)})}>{visible[s.id]?.includes(k)&&<Check size={14}/>}{label}</button>)}</div>
      </div>)}

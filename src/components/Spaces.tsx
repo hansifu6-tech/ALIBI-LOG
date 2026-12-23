@@ -1,5 +1,4 @@
 import {Favorites} from './Favorites'
-import type {CalendarRecord} from '../types'
 import type {SharedJournal} from './sharedJournal'
 import {useState,useEffect,useCallback,useRef} from 'react'
 import {spaceFilter,modes} from './spaceFilter'
@@ -62,7 +61,7 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
 function Picker({values,value,choose}:{values:string[];value:string;choose:(item:string)=>void}){
   return <div className="space-picker">{values.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>choose(v)}>{v}</button>)}</div>
 }
-export function Spaces({records,userId,children,journal,view,setView}:{records:CalendarRecord[];journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
+export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
  const [data,setData]=useState<Snapshot>()
  const [message,setMessage]=useState('')
  useEffect(()=>{
@@ -172,7 +171,7 @@ export function Spaces({records,userId,children,journal,view,setView}:{records:C
  }
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
- return <Favorites switchSpace={()=>open('switch')} me={userId} journal={journal} space={space} records={space?journal.forSpace(space.id):records}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
+ return <Favorites switchSpace={()=>open('switch')} me={userId} journal={journal} space={space}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
    {journal.modal(space,enabled)}
    {!space?children(open,openFavorites):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
