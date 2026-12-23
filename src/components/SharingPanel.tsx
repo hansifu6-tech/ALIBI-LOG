@@ -8,13 +8,13 @@ export function useAudience(sharing:Sharing,id?:string){
  // Freeze the revision and image mapping while editing; never overwrite a newer draft.
  const [entry]=useState(()=>sharing.entries.find(e=>'shared:'+e.id===id))
  const [audience,setAudience]=useState<Groups>(()=>entry?.audience??(sharing.space?{[sharing.space.id]:sharing.space.members.map(m=>m.id)}:{}))
- const [visible,setVisible]=useState<Groups>(()=>entry?entry.mine.visible||{}:sharing.space?{[sharing.space.id]:Object.keys(fields)}:{})
+ const [visible,setVisible]=useState<Groups>(()=>entry?.mine.visible??(sharing.space?{[sharing.space.id]:['tags','score','thought']}:{}))
  const [original]=useState(()=>sharing.personal.find(e=>e.id===id)?.imageUrls||[])
  const selected=Object.keys(audience)
  const active=!!sharing.space||!!entry||!!selected.length||!!id?.startsWith('shared:')
- const saveError=active&&(sharing.error||(!selected.length?'请选择共享空间':id&&!entry?'请刷新后重新打开共同记录':null))
+ const saveError=active&&(sharing.error||(!selected.length?'请选择共享空间':null))
  return {entry,audience,visible,active,saveError,original,
-   panel:(mode:string)=>(!id||entry)&&<SharingPanel sharing={sharing} mode={mode} {...{entry,audience,setAudience,visible,setVisible}}/>}
+   panel:(mode:string)=><SharingPanel sharing={sharing} mode={mode} {...{entry,audience,setAudience,visible,setVisible}}/>}
 }
 
 function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisible}:{
@@ -39,7 +39,10 @@ function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisibl
        onClick={()=>{
          const next={...audience}
          if(next[s.id]){delete next[s.id];setVisible({...visible,[s.id]:[]})}
-         else {next[s.id]=s.members.map(m=>m.id);setVisible({...visible,[s.id]:Object.keys(fields)})}
+         else {
+           next[s.id]=s.members.map(m=>m.id)
+           setVisible({...visible,[s.id]:['tags','score','thought']})
+         }
          setAudience(next)
        }}>{audience[s.id]&&<Check size={14}/>}{s.icon} {s.name}</button>)}</div>
      {selected.map(s=><div key={s.id} className="space-y-2 text-xs">

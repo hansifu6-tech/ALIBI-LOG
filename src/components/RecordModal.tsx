@@ -1262,13 +1262,28 @@ export function RecordModal({
         }
 
         if(scope.active){
-          const imageUrls=existingImageUrls.map(url=>scope.entry?.facts.paths[scope.original.indexOf(url)])
-          if(imageUrls.some(path=>!path))throw Error('照片信息失效，请刷新重试')
+          const convertingPersonalRecord=!!editingRecord&&!scope.entry
+          let imageUrls:string[]=[]
+          let sharedFiles=newImageFiles
+          if(scope.entry){
+            imageUrls=existingImageUrls.map(url=>scope.entry?.facts.paths[scope.original.indexOf(url)] as string)
+            if(imageUrls.some(path=>!path))throw Error('照片信息失效，请刷新重试')
+          }else if(convertingPersonalRecord&&existingImageUrls.length){
+            const migrated=await Promise.all(existingImageUrls.map(async(url,index)=>{
+              const response=await fetch(url)
+              if(!response.ok)throw Error('原照片读取失败，请稍后重试')
+              const blob=await response.blob()
+              const extension=blob.type.split('/')[1]||'jpg'
+              return new File([blob],`migrated-${index}.${extension}`,{type:blob.type||'image/jpeg'})
+            }))
+            sharedFiles=[...migrated,...newImageFiles]
+          }
           await sharing.save({
             id:editingRecord?.record.id||'',createdAt:Date.now(),type:'special',
             title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
-            color:specialColor,imageUrls:imageUrls as string[],reflection:reflection.trim(),extra_data
-          },scope.entry,scope.audience,scope.visible,newImageFiles)
+            color:specialColor,imageUrls,reflection:reflection.trim(),extra_data
+          },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined)
+          if(convertingPersonalRecord)await onDeleteRecord(editingRecord.record.id,'special')
         }else if (editingRecord && editingRecord.record.type === 'special') {
           await onUpdateRecord({
             ...editingRecord.record,
