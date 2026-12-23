@@ -193,7 +193,7 @@ function Shelf({
   const [q, query] = useState('')
   const [status, filter] = useState('')
   const [kind, select] = useState('')
-  const [page, go] = useState<'list' | 'detail' | 'edit' | 'cats'>(
+  const [page, go] = useState<'list' | 'edit' | 'cats'>(
     source ? 'edit' : 'list',
   )
   const blank = (s?: Space) => ({
@@ -239,7 +239,39 @@ function Shelf({
 
   const [map,setMap]=useState(false)
   const destinations=(item:Favorite)=>journal.spaces.filter(s=>item.spaces.includes(s.id)).map(s=>s.icon+' '+s.name).join('、')
-  function pick(item:Favorite){put(item);go('detail')}
+
+  const [draw,setDraw]=useState<{id:string;turn:number}>()
+  const result=draw&&shown.find(item=>item.id===draw.id)
+  function roll(){
+    const pool=shown.length>1?shown.filter(item=>item.id!==draw?.id):shown
+    const id=pool[Math.floor(Math.random()*pool.length)]?.id
+    if(id)setDraw({id,turn:(draw?.turn||0)+1})
+  }
+  function pick(item:Favorite){
+    setDraw(undefined)
+    put(item)
+    go('edit')
+  }
+  function card(r:Favorite){
+    const c = categories(space?.id||r.space).find((c) => c.name === r.category)
+
+    const hue=c?.color||'#64748b'
+    const location=[r.place.city,r.place.name!==r.name?r.place.name:null,r.place.address]
+      .filter(Boolean).join(' · ')||r.place.name||r.place.province
+    return <button className="row favorite-card" key={r.id} onClick={()=>pick(r)}>
+      <span className="flex items-center justify-between gap-2 w-full">
+        <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold min-w-0"
+          style={{background:hue+'14',color:hue}}>
+          {c?.icon||'✨'} <span className="truncate">{r.category}</span>
+        </span>
+        <span className="shrink-0 text-xs" style={{color:r.again?'#0d9488':'#b45309'}}>{r.again?'值得再来':'待体验'}</span>
+      </span>
+      <span className="text-base font-bold text-slate-800 break-words w-full">{r.name}</span>
+      {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
+        <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
+      </span>}
+    </button>
+  }
   function remove(){
    if(confirm('从你的所有空间删除这条收藏？其他成员的收藏会保留。'))void run('delete',f)
   }
@@ -323,7 +355,6 @@ function Shelf({
   const title = {
     list: space ? '共同收藏' : '我的收藏',
     edit: f.id ? '编辑收藏' : '添加收藏',
-    detail: '收藏详情',
     cats: '管理类别',
   }[page]
 
@@ -380,7 +411,7 @@ function Shelf({
               <div className="flex gap-2 flex-wrap">
                <button aria-pressed={!map} onClick={()=>setMap(false)}>☷ 列表</button>
                <button aria-pressed={map} onClick={()=>setMap(true)}>🗺️ 地图</button>
-               <button className="ml-auto !bg-amber-50 !text-amber-800" disabled={!shown.length} onClick={()=>pick(shown[Math.floor(Math.random()*shown.length)])}>🎲 今天做什么？</button>
+               <button className="ml-auto !bg-amber-50 !text-amber-800" disabled={!shown.length} onClick={roll}>🎲 今天做什么？</button>
               </div>
               {map&&!!shown.length&&<FavoriteMap rows={shown} pick={pick}/>}
               {!shown.length && (
@@ -392,27 +423,8 @@ function Shelf({
               )}
 
               {!map&&<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {shown.map((r) => {
-                const c = categories(space?.id||r.space).find((c) => c.name === r.category)
 
-                const hue=c?.color||'#64748b'
-                const location=[r.place.city,r.place.name!==r.name?r.place.name:null,r.place.address]
-                  .filter(Boolean).join(' · ')||r.place.name||r.place.province
-                return <button className="row favorite-card" key={r.id} onClick={()=>pick(r)}>
-                  <span className="flex items-center justify-between gap-2 w-full">
-                    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold min-w-0"
-                      style={{background:hue+'14',color:hue}}>
-                      {c?.icon||'✨'} <span className="truncate">{r.category}</span>
-                    </span>
-                    <span className="shrink-0 text-xs" style={{color:r.again?'#0d9488':'#b45309'}}>{r.again?'值得再来':'待体验'}</span>
-                  </span>
-                  <span className="text-base font-bold text-slate-800 break-words w-full">{r.name}</span>
-                  {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
-                    <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
-                  </span>}
-                  {!space&&destinations(r)&&<span className="text-xs text-slate-500 truncate w-full">{destinations(r)}</span>}
-                </button>
-              })}
+                {shown.map(card)}
               </div>}
             </>
           )}
@@ -543,6 +555,15 @@ function Shelf({
                   value={f.place}
                   change={(place) => update({place,name:f.name|| (place.poiId?place.name||"":"")})}
                 />
+
+              {f.id&&<div className="flex flex-wrap justify-between items-center gap-2 border-t border-gray-100 pt-4 text-sm font-semibold">
+                <button className="inline-flex items-center gap-1 rounded-xl px-3 py-2 bg-indigo-50 text-indigo-600" onClick={()=>{
+                  start(f)
+                  close()
+                  journal.open(new Date())
+                }}><Plus size={16}/>添加记录</button>
+                <button className="rounded-xl px-3 py-2 text-rose-600 bg-rose-50" onClick={remove}>从我的所有空间删除</button>
+              </div>}
               </div>
             </>
           )}
@@ -607,47 +628,27 @@ function Shelf({
               {source && <button onClick={back}>返回</button>}
             </>
           )}
-          {page === 'detail' && (
-            <>
-              <h3 className="text-xl font-bold break-words">{f.name}</h3>
-              <small>
-                {f.category} · {f.again ? '值得再来' : '待体验'} ·{' '}
-                {destinations(f)||'个人收藏'}
-              </small>
-              {f.place.name && (
-                <p>
-                  <MapPin size={16} className="inline" />{' '}
-                  {[f.place.name, f.place.city, f.place.address]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              )}
-              <div className="flex gap-2">
-                <button
-                  className="primary"
-                  onClick={() => {
-                    start(f)
-                    close()
-                    journal.open(new Date())
-                  }}
-                >
-                  <Plus size={17} />
-                  添加记录
-                </button>
-                <button onClick={() => go('edit')}>
-                  <Pencil size={15} />
-                  编辑
-                </button>
-              </div>
-              <button className="!text-rose-600" onClick={remove}>从我的所有空间删除</button>
-            </>
-          )}
         </fieldset>
       ) : (
         busy && <p className="p-6">正在打开收藏…</p>
       )}
     </>
-  return <>{listing}{page!=='list'&&(
+  return <>{listing}
+    {result&&draw&&<dialog className="alibi-shelf favorite-draw" aria-label="今天做什么？"
+      ref={el=>{if(el&&!el.open)el.showModal()}}
+      onCancel={()=>setDraw(undefined)} onClick={e=>{if(e.target===e.currentTarget)setDraw(undefined)}}>
+      <div className="draw-stage">
+        <div className="draw-flip" key={draw.turn}>
+          <div className="draw-back" aria-hidden="true"><span>🎲</span>今天做什么？</div>
+          {card(result)}
+        </div>
+        <div className="flex items-center justify-center gap-3 mt-5">
+          <button onClick={()=>setDraw(undefined)}>收起</button>
+          {shown.length>1&&<button className="primary" onClick={roll}>🎲 再抽一张</button>}
+        </div>
+      </div>
+    </dialog>}
+    {page!=='list'&&(
 
     <dialog key={page}
       className={editing?'shelf-editor':'alibi-shelf'}
@@ -683,3 +684,4 @@ function Shelf({
     </dialog>
   )}</>
 }
+

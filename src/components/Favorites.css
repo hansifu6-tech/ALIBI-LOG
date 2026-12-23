@@ -107,8 +107,8 @@ dialog.alibi-shelf label{font-weight:700}
 dialog.alibi-shelf label input{margin-top:8px;font-weight:400}
 @media(max-width:480px){.shelf-page header{font-size:15px;gap:5px}.shelf-page header>svg{display:none}.shelf-page .row{padding:12px}}
 
-.shelf-page button.favorite-card{flex-direction:column;align-items:flex-start;gap:9px;padding:16px;transition:box-shadow .18s,border-color .18s}
-.shelf-page button.favorite-card:hover{background:white;border-color:#c7d2fe;box-shadow:0 5px 18px #6366f113}
+.alibi-shelf button.favorite-card{flex-direction:column;align-items:flex-start;gap:9px;padding:16px;transition:box-shadow .18s,border-color .18s}
+.alibi-shelf button.favorite-card:hover{background:white;border-color:#c7d2fe;box-shadow:0 5px 18px #6366f113}
 dialog.shelf-editor{margin:auto;padding:0;border:0;background:transparent;width:100%;max-width:32rem;max-height:100dvh;overflow:visible;color:#334155}
 .shelf-editor::backdrop{background:rgb(0 0 0 / .4);backdrop-filter:blur(4px)}
 .shelf-editor .shelf-options button{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:600;font-size:13px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:12px;background:white;color:#64748b}
@@ -116,3 +116,36 @@ dialog.shelf-editor{margin:auto;padding:0;border:0;background:transparent;width:
 .shelf-editor .shelf-options button[aria-pressed=true]{background:#e8edff;color:#4338ca;border-color:#a5b4fc}
 .shelf-editor .shelf-categories button[aria-pressed=true]{background:color-mix(in srgb,currentColor 10%,white);border-color:currentColor}
 .shelf-editor .experience button{padding-block:12px}
+
+dialog.alibi-shelf.favorite-draw{
+  width:min(86vw,420px);background:transparent;box-shadow:none;overflow:visible;
+}
+.favorite-draw::backdrop{background:#17203970;backdrop-filter:blur(6px)}
+.draw-stage{perspective:1100px}
+.draw-flip{
+  position:relative;transform-style:preserve-3d;
+  animation:shelf-turn .76s cubic-bezier(.22,.74,.25,1) both;
+}
+.draw-back,.favorite-draw .draw-flip button.favorite-card{
+  border-radius:24px;backface-visibility:hidden;box-shadow:0 18px 46px #15143338;
+}
+.draw-back{
+  position:absolute;inset:0;transform:rotateY(180deg);pointer-events:none;
+  display:grid;place-content:center;justify-items:center;gap:8px;
+  color:#5945a2;font-size:18px;font-weight:800;
+  background:radial-gradient(circle at 12% 20%,#fff3ca,transparent 49%),linear-gradient(140deg,#ffe2ec,#e1defe);
+  outline:1px solid #ffffffaf;outline-offset:-9px;
+}
+.draw-back span{font-size:38px}
+.favorite-draw .draw-flip button.favorite-card{
+  min-height:178px;padding:24px;gap:16px;justify-content:center;background:white;
+  transform:translateZ(0);max-height:68dvh;overflow:auto;
+}
+.favorite-draw .favorite-card>.text-base{font-size:21px;line-height:1.4}
+@keyframes shelf-turn{
+  0%{transform:translateY(26px) rotateZ(-6deg) rotateY(-180deg) scale(.55)}
+  30%{transform:rotateZ(-3deg) rotateY(-162deg) scale(.78)}
+  80%{transform:rotateY(6deg) scale(1.025)}
+  100%{transform:rotateY(0) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){.draw-flip{animation:none}}
