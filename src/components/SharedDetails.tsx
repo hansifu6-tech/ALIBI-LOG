@@ -1,5 +1,5 @@
 import type {ParticipantView,EventRecord,FoodMetadata,NormalLocationData,TheaterMetadata,TravelMetadata} from '../types'
-import {Star,LockKeyhole,MapPin,Ticket,Utensils,TrainFront,Plane,Hotel,Landmark,CalendarDays,ChevronDown,Plus,Info} from 'lucide-react'
+import {Star,LockKeyhole,MapPin,Ticket,Utensils,TrainFront,Plane,Hotel,Landmark,CalendarDays,ChevronDown,Info} from 'lucide-react'
 
 const expenses={transport:'交通',accommodation:'住宿',tickets:'门票',food:'饮食',souvenirs:'纪念品',other:'其他'}
 const join=(...items:(string|undefined)[])=>items.filter(Boolean).join(' · ')
@@ -58,10 +58,11 @@ export function SharedFacts({record,preview,photos=true}:{record:EventRecord;pre
  {photos&&!!record.imageUrls.length&&<div className="flex flex-wrap gap-2">{record.imageUrls.map((url,i)=><button key={i} type="button" onClick={()=>preview?.(url)}><img className="size-16 object-cover rounded-xl" loading="lazy" src={url} alt={'共同照片 '+(i+1)}/></button>)}</div>}
  </div>
 }
-export function MemberNotes({record,edit,compact=false}:{record:EventRecord;edit:()=>void;compact?:boolean}){
- const people=visibleParticipants(record)
+export function MemberNotes({record,compact=false}:{record:EventRecord;edit:()=>void;compact?:boolean}){
+ const people=visibleParticipants(record).filter(hasNotes)
+ if(!people.length)return null
  return <div className="mt-4 border-t border-slate-100 pt-3 space-y-3 text-slate-700">
-   {people.map(p=>!hasNotes(p)?<button key={p.id} type="button" onClick={edit} className="ml-auto flex items-center gap-1 rounded-full text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-2"><Plus size={14}/> 添加我的感想</button>:compact?
+   {people.map(p=>compact?
    <details key={p.id} className="group rounded-xl bg-slate-50 px-3 py-2 text-xs">
      <summary className="list-none flex items-center gap-2 cursor-pointer flex-wrap"><span className="text-lg">{p.avatar}</span><strong>{p.name}</strong><Rating person={p}/><MemberTags person={p}/><ChevronDown size={14} className="ml-auto shrink-0 group-open:rotate-180"/></summary>
      <div className="pt-2 text-sm"><MemberThought person={p}/></div>
