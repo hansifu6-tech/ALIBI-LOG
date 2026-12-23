@@ -8,7 +8,7 @@ export function useAudience(sharing:Sharing,id?:string){
  // Freeze the revision and image mapping while editing; never overwrite a newer draft.
  const [entry]=useState(()=>sharing.entries.find(e=>'shared:'+e.id===id))
  const [audience,setAudience]=useState<Groups>(()=>entry?.audience??(sharing.space?{[sharing.space.id]:sharing.space.members.map(m=>m.id)}:{}))
- const [visible,setVisible]=useState<Groups>(entry?.mine.visible||{})
+ const [visible,setVisible]=useState<Groups>(()=>entry?entry.mine.visible||{}:sharing.space?{[sharing.space.id]:Object.keys(fields)}:{})
  const [original]=useState(()=>sharing.personal.find(e=>e.id===id)?.imageUrls||[])
  const selected=Object.keys(audience)
  const active=!!sharing.space||!!entry||!!selected.length||!!id?.startsWith('shared:')
@@ -39,7 +39,7 @@ function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisibl
        onClick={()=>{
          const next={...audience}
          if(next[s.id]){delete next[s.id];setVisible({...visible,[s.id]:[]})}
-         else next[s.id]=s.members.map(m=>m.id)
+         else {next[s.id]=s.members.map(m=>m.id);setVisible({...visible,[s.id]:Object.keys(fields)})}
          setAudience(next)
        }}>{audience[s.id]&&<Check size={14}/>}{s.icon} {s.name}</button>)}</div>
      {selected.map(s=><div key={s.id} className="space-y-2 text-xs">
