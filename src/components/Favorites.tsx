@@ -1,3 +1,4 @@
+import {EmojiPicker} from './EmojiPicker'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {useSearchParams} from 'react-router-dom'
 import {provinceData} from '../utils/cityData'
@@ -581,14 +582,8 @@ function Shelf({
                 ))}
                 <button onClick={() => manage()}>＋ 新类别</button>
               </div>
-              <div className="flex gap-2">
-                <input
-                  aria-label="图标"
-                  style={{ width: 65 }}
-                  maxLength={24}
-                  value={cat.icon}
-                  onChange={(e) => paint({ ...cat, icon: e.target.value })}
-                />
+              <EmojiPicker key={old} label="类别图标" value={cat.icon} limit={24}
+                choose={icon=>paint({...cat,icon})}>
                 <input
                   aria-label="类别名称"
                   placeholder="类别名称"
@@ -600,11 +595,10 @@ function Shelf({
                 <input
                   aria-label="颜色"
                   type="color"
-                  style={{ width: 70, height: 44 }}
                   value={cat.color}
                   onChange={(e) => paint({ ...cat, color: e.target.value })}
                 />
-              </div>
+              </EmojiPicker>
               <small>
                 修改会应用到{group?.name || '个人空间'}
                 的同类收藏，删除类别后归入「其他」。

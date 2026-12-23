@@ -1,0 +1,16 @@
+.emoji-control{min-width:0;--accent:var(--space,#6366f1)}
+.emoji-line{display:flex;align-items:center;gap:8px}
+.emoji-control .emoji-line input{margin:0;min-width:0;height:44px}
+.emoji-control .emoji-line input:not([type=color]){flex:1}
+.emoji-control .emoji-line input[type=color]{flex:none;width:54px;padding:6px;cursor:pointer}
+.emoji-control .emoji-line button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:6px 10px;border:1px solid #dee3ef;border-radius:14px;background:white;color:#64748b}
+.emoji-trigger span{max-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:23px}
+.emoji-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.emoji-panel{margin-top:10px;padding:10px;border-radius:18px;background:linear-gradient(145deg,#f6f7ff,#fff9f5);border:1px solid #e7eafa}
+.emoji-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(37px,1fr));gap:4px;margin-bottom:10px}
+.emoji-control .emoji-grid button{display:grid;place-items:center;padding:0;height:40px;font-size:22px;border-radius:12px;background:transparent;border:1px solid transparent}
+.emoji-control .emoji-grid button:hover{background:white}
+.emoji-control .emoji-grid button[aria-pressed=true],.emoji-control .emoji-trigger[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,white)}
+.emoji-control .emoji-line .emoji-apply{background:var(--accent);color:white;font-size:14px;font-weight:600}
+.emoji-control .emoji-apply:disabled{opacity:.5}
+.emoji-panel small{display:block;margin-top:6px;color:#be526a}

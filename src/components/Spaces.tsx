@@ -1,3 +1,4 @@
+import {EmojiPicker} from './EmojiPicker'
 import {Favorites} from './Favorites'
 import type {SharedJournal} from './sharedJournal'
 import {useState,useEffect,useCallback,useRef} from 'react'
@@ -57,9 +58,6 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
      </label>)}
    </div>
  </div>
-}
-function Picker({values,value,choose}:{values:string[];value:string;choose:(item:string)=>void}){
-  return <div className="space-picker">{values.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>choose(v)}>{v}</button>)}</div>
 }
 export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
  const [data,setData]=useState<Snapshot>()
@@ -226,19 +224,17 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
           <button className="space-row" onClick={()=>{setCode('');go('join')}}><Link2 size={18}/>加入已有空间</button></>}
        </>}
        {page==='profile'&&data&&!busy&&<>
-        <div className="space-sample"><span>{avatar}</span><strong>{nickname.trim()||'我的昵称'}</strong></div>
+        <EmojiPicker label="选择头像" presets={avatars} value={avatar} choose={setAvatar}><strong className="truncate">{nickname.trim()||'我的昵称'}</strong></EmojiPicker>
         <label>昵称<input maxLength={24} value={nickname} placeholder="其他成员看到的名字" onChange={e=>setNickname(e.target.value)}/></label>
-        <strong>选择头像</strong>
-        <Picker values={avatars} value={avatar} choose={setAvatar}/>
+
         <details className="text-xs text-slate-500"><summary className="cursor-pointer">查看用户 ID</summary><code className="break-all">{userId}</code></details>
         <small>所有共同空间使用同一昵称与头像。成员看不到你的邮箱。</small>
         <button className="space-primary" disabled={!nickname.trim()} onClick={save}>保存资料</button>
        </>}
        {(page==='create'||page==='edit')&&<>
-        <div className="space-sample"><span>{draft.icon}</span><strong>{draft.name.trim()||'我的新空间'}</strong></div>
+        <EmojiPicker label="空间图标" presets={icons} value={draft.icon} choose={icon=>setDraft({...draft,icon})}><strong className="truncate">{draft.name.trim()||'我的新空间'}</strong></EmojiPicker>
         <label>空间名称<input maxLength={32} placeholder="例如，我们的生活" value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
-        <strong>空间图标</strong>
-        <Picker values={icons} value={draft.icon} choose={icon=>setDraft({...draft,icon})}/>
+
         <strong className="flex items-center gap-2"><Palette size={16}/>主题色</strong>
         <div className="space-picker">{colors.map(color=><button key={color} aria-label={color} style={{background:color,color:'white'}} onClick={()=>setDraft({...draft,color})}>{draft.color===color&&<Check size={18}/>}</button>)}</div>
         <Anniversary value={draft.anniversary} onChange={anniversary=>setDraft({...draft,anniversary})}/>
