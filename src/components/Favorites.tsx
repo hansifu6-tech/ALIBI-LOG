@@ -1,4 +1,4 @@
-import {EditorFrame,editorBody,editorLabel,editorInput} from './EditorFrame'
+import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {useSearchParams} from 'react-router-dom'
 import {provinceData} from '../utils/cityData'
 import {saveLabel} from './SharingPanel'
@@ -556,13 +556,13 @@ function Shelf({
                   change={(place) => update({place,name:f.name|| (place.poiId?place.name||"":"")})}
                 />
 
-              {f.id&&<div className="flex flex-wrap justify-between items-center gap-2 border-t border-gray-100 pt-4 text-sm font-semibold">
-                <button className="inline-flex items-center gap-1 rounded-xl px-3 py-2 bg-indigo-50 text-indigo-600" onClick={()=>{
+              {f.id&&<div className="grid grid-cols-2 gap-2 sm:gap-3 border-t border-gray-100 pt-4">
+                <button className="inline-flex items-center justify-center gap-1 w-full py-3.5 border-2 border-indigo-100 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" onClick={()=>{
                   start(f)
                   close()
                   journal.open(new Date())
-                }}><Plus size={16}/>添加记录</button>
-                <button className="rounded-xl px-3 py-2 text-rose-600 bg-rose-50" onClick={remove}>从我的所有空间删除</button>
+                }}><Plus size={16}/>添加到记录</button>
+                <button className={editorDeleteButton} onClick={remove}>从我的所有空间删除</button>
               </div>}
               </div>
             </>

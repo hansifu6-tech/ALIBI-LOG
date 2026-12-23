@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react'
 
+export const editorDeleteButton='w-full py-3.5 bg-transparent border-2 border-red-50 text-red-500 rounded-xl font-bold text-sm hover:bg-red-50 transition-colors'
 export const editorBody='flex-1 overflow-y-auto scrollbar-v px-4 sm:px-6 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]'
 export const editorInput='w-full p-3 rounded-xl border border-gray-200 bg-white shadow-sm focus:ring-2 focus:ring-indigo-300 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900'
 export const editorLabel='text-sm font-bold text-gray-700'

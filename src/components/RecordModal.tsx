@@ -1,4 +1,4 @@
-import {EditorFrame,editorBody,editorLabel,editorInput} from './EditorFrame'
+import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
 import {useContext as useFavoriteContext} from 'react'
 import {useAudience} from './SharingPanel'
@@ -3689,7 +3689,7 @@ export function RecordModal({
                         setSpecialTitle('');
                         onClose();
                       }}
-                      className="w-full py-3.5 bg-transparent border-2 border-red-50 text-red-500 rounded-xl font-bold text-sm hover:bg-red-50 transition-colors"
+                      className={editorDeleteButton}
                     >
                       从我的所有空间删除
                     </button>}
