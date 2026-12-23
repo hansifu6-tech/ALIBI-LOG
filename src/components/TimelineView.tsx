@@ -1,4 +1,4 @@
-import {SharedFacts,MemberNotes} from './SharedDetails'
+import {MemberNotes,sharedFacts} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
 import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
 import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
@@ -459,7 +459,7 @@ function TimelineViewInner({
                                 </h3>
                               </div>
 
-                              {record.participants ? <SharedFacts record={record} photos={false}/> : <>
+                              {<>
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
                               <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden">
@@ -507,7 +507,7 @@ function TimelineViewInner({
 
                               {/* Tags */}
                               {(() => {
-                                const names = (record.tag_names ?? []).filter(n => n !== record.parent_tag);
+                                const names = record.participants ? [] : (record.tag_names ?? []).filter(n => n !== record.parent_tag);
                                 if (names.length === 0) return null;
                                 return (
                                   <div className="flex flex-wrap gap-1.5 mt-3">
@@ -520,8 +520,9 @@ function TimelineViewInner({
                                 );
                               })()}
 
+                              {record.participants && sharedFacts(record).filter(([k])=>k.endsWith('支出')&&k!=='总支出').map(([k,v])=><div key={k} className="mt-1 flex items-start gap-2 text-xs text-emerald-700/80"><Ticket size={12} className="shrink-0"/><span>{k} · {v}</span></div>)}
                               {/* Reflection */}
-                              {record.reflection && (
+                              {!record.participants && record.reflection && (
                                 <div className="mt-4 text-sm text-slate-600  leading-relaxed whitespace-normal break-all font-medium w-full">
                                   <HighlightText text={record.reflection} keyword={kw} />
                                 </div>
@@ -877,7 +878,7 @@ function TimelineViewInner({
                                 </h3>
                               </div>
                               
-                              {record.participants ? <SharedFacts record={record} photos={false}/> : <>
+                              {<>
                               {/* --- Theater Metadata Details --- */}
                               {(() => {
                                 const extra = record.extra_data as TheaterMetadata | undefined;
@@ -1011,7 +1012,7 @@ function TimelineViewInner({
                                           </div>
                                           <span className="flex-1 flex items-center gap-1.5">
                                             <span><HighlightText text={dish.name} keyword={kw} /></span>
-                                            {dish.rating && dish.rating > 0 && (
+                                            {!record.participants && dish.rating && dish.rating > 0 && (
                                               <span className="inline-flex items-center gap-px ml-1">
                                                 {Array.from({ length: 5 }, (_, i) => (
                                                   <span key={i} style={{ fontSize: '10px', color: i < dish.rating! ? '#f59e0b' : '#e5e7eb', lineHeight: 1 }}>★</span>
@@ -1075,7 +1076,7 @@ function TimelineViewInner({
                                     </div>
                                   )}
                                   {/* Linked Records in saved order */}
-                                  {extra.linkedRecordIds && extra.linkedRecordIds.length > 0 && (() => {
+                                  {!record.participants && extra.linkedRecordIds && extra.linkedRecordIds.length > 0 && (() => {
                                     const linkedRecs = extra.linkedRecordIds
                                       .map((id: string) => records.find(r => r.id === id))
                                       .filter(Boolean) as EventRecord[];
@@ -1109,7 +1110,7 @@ function TimelineViewInner({
                             {(() => {
                               if (record.parent_tag !== '美食模式') return null;
                               const extra = record.extra_data as FoodMetadata | undefined;
-                              if (!extra?.comment) return null;
+                              if (record.participants || !extra?.comment) return null;
                               return (
                                 <div className="mt-3 text-sm text-slate-600  leading-relaxed whitespace-normal break-words overflow-hidden font-medium w-full">
                                   <HighlightText text={extra.comment} keyword={kw} />
@@ -1117,7 +1118,7 @@ function TimelineViewInner({
                               );
                             })()}
                               {/* Reflection / Review Text */}
-                              {record.reflection && (
+                              {!record.participants && record.reflection && (
                                 <div className="mt-4 text-sm text-slate-600  leading-relaxed whitespace-normal break-all overflow-wrap-anywhere font-medium w-full">
                                   <HighlightText text={record.reflection} keyword={kw} />
                                 </div>
@@ -1137,7 +1138,7 @@ function TimelineViewInner({
 
                               {/* Tags Area (Phase 163: Filter out redundant parent tags) */}
                               {(() => {
-                                const names = (record.tag_names ?? []).filter(n => n !== record.parent_tag);
+                                const names = record.participants ? [] : (record.tag_names ?? []).filter(n => n !== record.parent_tag);
                                 if (names.length === 0) return null;
                                 return (
                                   <div className="flex flex-wrap gap-1.5 mt-3">
