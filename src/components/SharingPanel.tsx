@@ -4,10 +4,10 @@ import type {Groups,Sharing,Entry} from './sharedJournal'
 
 const swap=(list:string[],id:string)=>list.includes(id)?list.filter(x=>x!==id):[...list,id]
 const fields={tags:'标签',score:'评分',thought:'感想'}
-export function useAudience(sharing:Sharing,id?:string){
+export function useAudience(sharing:Sharing,id?:string,initialPeople?:string[]){
  // Freeze the revision and image mapping while editing; never overwrite a newer draft.
  const [entry]=useState(()=>sharing.entries.find(e=>'shared:'+e.id===id))
- const [audience,setAudience]=useState<Groups>(()=>entry?.audience??(sharing.space?{[sharing.space.id]:sharing.space.members.map(m=>m.id)}:{}))
+ const [audience,setAudience]=useState<Groups>(()=>entry?.audience??(sharing.space?{[sharing.space.id]:initialPeople??sharing.space.members.map(m=>m.id)}:{}))
  const [visible,setVisible]=useState<Groups>(()=>entry?.mine.visible??(sharing.space?{[sharing.space.id]:['tags','score','thought']}:{}))
  const [original]=useState(()=>sharing.allPersonal.find(e=>e.id===id)?.imageUrls||[])
  const selected=Object.keys(audience)

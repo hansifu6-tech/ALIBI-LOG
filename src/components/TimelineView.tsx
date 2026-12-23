@@ -1,3 +1,4 @@
+import {FavoriteButton} from './Favorites'
 import {MemberNotes,sharedFacts} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
 import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
@@ -532,6 +533,7 @@ function TimelineViewInner({
 
                             {/* Edit Button */}
                             <div className="flex flex-col items-end gap-2 shrink-0">
+                              <FavoriteButton record={record}/>
                               <button 
                                 onClick={() => onEditRecord(record, record.dateStr)}
                                 className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
@@ -1193,6 +1195,7 @@ function TimelineViewInner({
                                 })()}
                               
                               {/* Edit Button */}
+                              <FavoriteButton record={record}/>
                               <button 
                                 onClick={() => onEditRecord(record, record.dateStr)}
                                 className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"

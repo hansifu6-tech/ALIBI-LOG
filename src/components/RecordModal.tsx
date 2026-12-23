@@ -1,3 +1,5 @@
+import {FavoriteButton,FavoriteContext} from './Favorites'
+import {useContext as useFavoriteContext} from 'react'
 import {useAudience} from './SharingPanel'
 import {isJoint,type Sharing} from './sharedJournal'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -540,6 +542,30 @@ export function RecordModal({
   useEffect(() => { foodCityRef.current = foodCity; }, [foodCity]);
   // Keep normalCityRef synced
   useEffect(() => { normalCityRef.current = normalCity; }, [normalCity]);
+
+  const favorites = useFavoriteContext(FavoriteContext)
+  useEffect(()=>{
+    if (!isOpen || editingRecord || !favorites.seed) return
+    const {name,category,place:p}=favorites.seed
+    favorites.consume()
+    setSpecialTitle(name)
+    if(category==='美食' && isFoodMode){
+      setActiveTab('food')
+      setFoodAddress(p.address||p.name||'')
+      setFoodLat(p.lat); setFoodLng(p.lng)
+      setFoodProvince(p.province||''); setFoodCity(p.city||'全国')
+    }else if(category==='演出' && isTheaterMode){
+      setActiveTab('theatre')
+      setTheaterVenue(p.name||''); setTheaterAddress(p.address||'')
+      setTheaterPoiId(p.poiId||''); setTheaterLat(p.lat); setTheaterLng(p.lng)
+      setTheaterProvince(p.province||''); setTheaterCity(p.city||'')
+    }else{
+      setActiveTab('general')
+      setNormalLocationName(p.name||''); setNormalLocationAddress(p.address||'')
+      setNormalPoiId(p.poiId||''); setNormalLat(p.lat); setNormalLng(p.lng)
+      setNormalProvince(p.province||''); setNormalCity(p.city||'全国')
+    }
+  },[isOpen,editingRecord,favorites.seed])
 
   // ── AMap Integration Logic ──────────────────────────────────────
   const initAutoComplete = useCallback(() => {
@@ -1111,7 +1137,7 @@ export function RecordModal({
     onClose();
   }, [dailyContent, selectedColor, repeatDays, habitStartDate, habitEndDate, reflection, onAddRecord, onClose]);
 
-  const scope=useAudience(sharing,editingRecord?.record.id)
+  const scope=useAudience(sharing,editingRecord?.record.id,favorites.seed?.space && favorites.seed.space===sharing.space?.id ? favorites.seed.people : undefined)
   const handleSaveSpecial = useCallback(async () => {
     if (!specialTitle.trim()) return;
     if (!isValidDate(selYear, selMonth, selDay)) {
@@ -1490,6 +1516,7 @@ export function RecordModal({
           <button onClick={onClose} className="justify-self-start text-sm py-2">{activeTab==='habit'?'关闭':'取消'}</button>
           <h2 className="text-lg font-black bg-gradient-to-r from-blue-600 to-violet-500 bg-clip-text text-transparent">
             {editingRecord ? (editingRecord.record.type === 'daily' ? '养成管理' : '编辑记录') : '添加记录'}
+            {editingRecord?.record.type==='special' && <FavoriteButton record={editingRecord.record}/>}
           </h2>
           {activeTab!=='habit' && <button onClick={handleSaveSpecial} disabled={!specialTitle.trim() || isUploading}
             className="justify-self-end px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-sm font-bold text-sm disabled:opacity-40">

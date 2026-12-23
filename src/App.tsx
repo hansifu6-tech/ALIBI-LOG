@@ -11,7 +11,7 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Bookmark, Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { TheaterSummary } from './components/TheaterSummary';
@@ -99,7 +99,7 @@ function App() {
   const [showScrollTop, setShowScrollTop]     = useState(false);
   const [isFunctionHubOpen, setIsFunctionHubOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen]           = useState(false);
-  const [panel,setPanel] = useState<'account'|'reports'|'collection'|null>(null);
+  const [panel,setPanel] = useState<'account'|'reports'|null>(null);
   
   useEffect(() => {
     const handleScroll = () => {
@@ -238,7 +238,7 @@ function App() {
         <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
         <Route path="/" element={
-          <Spaces key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
+          <Spaces records={records} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
             ...shared,open:handleOpenModal,preview:setPreviewImage,
             modal:(space,enabled)=><>
             {isModalOpen && (
@@ -273,29 +273,25 @@ function App() {
               <ImageLightbox imageUrl={previewImage} onClose={() => setPreviewImage(null)} />
             )}
             </>
-          }}>{openSpaces=>(
+          }}>{(openSpaces,openFavorites)=>(
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
             <JournalNav viewMode={viewMode} setViewMode={setViewMode}
               switchSpace={()=>openSpaces('switch')} tools={()=>setIsFilterOpen(true)}
               filtered={selection.filtered}
-              add={()=>handleOpenModal(new Date())} panel={setPanel}/>
-            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':panel==='collection'?'收藏':'设置'}
+              add={()=>handleOpenModal(new Date())} panel={item=>item==='collection'?openFavorites():setPanel(item)}/>
+            {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':'设置'}
               onCancel={() => setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)setPanel(null)}}
               className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white  text-slate-800  shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">
               <div className="p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center gap-3 text-xl font-black">
                   <span className="grid place-items-center size-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-400 text-white shadow-md shadow-indigo-400/20">
-                    {panel==='reports'?<Sparkles size={21}/>:panel==='collection'?<Bookmark size={21}/>:<Settings size={21}/>}
+                    {panel==='reports'?<Sparkles size={21}/>:<Settings size={21}/>}
                   </span>
-                  {panel==='reports'?'回忆':panel==='collection'?'我的收藏':'设置'}
+                  {panel==='reports'?'回忆':'设置'}
                   <button aria-label="关闭" onClick={()=>setPanel(null)} className="ml-auto rounded-full bg-slate-400/10 text-slate-500 p-2"><X size={18}/></button>
                 </div>
                 <div className="journal-options grid gap-2.5 text-sm font-bold">
-                {panel==='collection' ? <div className="text-center rounded-2xl bg-amber-400/10 p-5">
-                  <Bookmark className="mx-auto mb-3 text-amber-500" size={28}/>
-                  <p>收藏夹正在开发中</p>
-                  <p className="mt-2 text-xs font-normal leading-5 text-slate-500 ">这里将收纳你挑选的餐厅、菜品和活动。<br/>日历记录不会自动加入收藏。</p>
-                </div> : <div className="contents"
+                <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
                   {panel==='reports' ? <>
                     {isHabitMode && <button data-tone="blue" onClick={()=>{setViewMode('calendar');setIsShareModalOpen(true)}}><CalendarCheck className="text-blue-500"/>打卡海报</button>}
@@ -310,7 +306,7 @@ function App() {
                     {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
                     <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
                   </>}
-                </div>}
+                </div>
                 </div>
               </div>
             </dialog>}

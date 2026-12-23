@@ -1,3 +1,5 @@
+import {Favorites} from './Favorites'
+import type {CalendarRecord} from '../types'
 import type {SharedJournal} from './sharedJournal'
 import {useState,useEffect,useCallback,useRef} from 'react'
 import {spaceFilter,modes} from './spaceFilter'
@@ -60,7 +62,7 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
 function Picker({values,value,choose}:{values:string[];value:string;choose:(item:string)=>void}){
   return <div className="space-picker">{values.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>choose(v)}>{v}</button>)}</div>
 }
-export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
+export function Spaces({records,userId,children,journal,view,setView}:{records:CalendarRecord[];journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
  const [data,setData]=useState<Snapshot>()
  const [message,setMessage]=useState('')
  useEffect(()=>{
@@ -170,12 +172,12 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
  }
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
- return <div className="space-shell" style={{'--space':tone} as CSSProperties}>
+ return <Favorites me={userId} journal={journal} space={space} records={space?journal.forSpace(space.id):records}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
    {journal.modal(space,enabled)}
-   {!space?children(open):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
+   {!space?children(open,openFavorites):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
        switchSpace={()=>open('switch')} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
-       panel={item=>item==='account'?go('settings'):setMessage(item==='collection'?'共同收藏正在开发中':'共同回忆正在开发中')}/>
+       panel={item=>item==='account'?go('settings'):item==='collection'?openFavorites():setMessage('共同回忆正在开发中')}/>
      <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
        {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
@@ -270,4 +272,5 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
      </div>
    </dialog>}
  </div>
+}</Favorites>
 }
