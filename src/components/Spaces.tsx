@@ -172,7 +172,7 @@ export function Spaces({records,userId,children,journal,view,setView}:{records:C
  }
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
- return <Favorites me={userId} journal={journal} space={space} records={space?journal.forSpace(space.id):records}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
+ return <Favorites switchSpace={()=>open('switch')} me={userId} journal={journal} space={space} records={space?journal.forSpace(space.id):records}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
    {journal.modal(space,enabled)}
    {!space?children(open,openFavorites):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}

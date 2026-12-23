@@ -92,7 +92,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
      return [{...record,participants,tag_names:[...local],globalTags:[...global]}]
    })
  }
- async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[],sourceId?:string){
+ async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[],sourceId?:string,hidden=false){
    if(!feed.me||feed.error)throw Error(feed.error||'请等待空间加载完成')
    const paths=[...record.imageUrls]
    for(const file of files){
@@ -111,7 +111,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    const mine={ids:record.tagIds,links:linkedRecordIds,visible,viewers:audience,
     publish:{thought:record.reflection,tags:{local:labels(tags,record.tagIds,false),global:labels(tags,record.tagIds,true)},
      score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}}}
-   const {error}=await supabase.rpc('alibi_events',{action:'save_v2',payload:{id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
+   const {error}=await supabase.rpc('alibi_events',{action:'save_v3',payload:{hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
    if(error)throw Error(error.message)
    await refresh()
  }

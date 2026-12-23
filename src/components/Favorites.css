@@ -93,3 +93,16 @@ dialog.alibi-shelf {
     font-size: 13px;
   }
 }
+
+.shelf-page{position:fixed;inset:0;z-index:85;overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#fff9ef,#faf9f7 32%,#f5f6ff);color:#334155;padding-bottom:env(safe-area-inset-bottom)}
+.shelf-page>section{max-width:1180px;margin:auto}
+.shelf-page header{padding:20px 14px;box-shadow:0 1px 0 #64748b14}
+.shelf-page .row{min-height:106px;border-radius:20px;padding:16px;box-shadow:0 5px 22px #33415508}
+.shelf-page .row small{margin-top:5px}
+.alibi-shelf .experience button{flex:1}
+.alibi-shelf .experience button:first-child[aria-pressed=true]{color:#b45309;border-color:#fdba74;background:#fff7ed}
+.alibi-shelf .experience button:last-child[aria-pressed=true]{color:#047857;border-color:#6ee7b7;background:#ecfdf5}
+dialog.alibi-shelf fieldset{font-size:14px}
+dialog.alibi-shelf label{font-weight:700}
+dialog.alibi-shelf label input{margin-top:8px;font-weight:400}
+@media(max-width:480px){.shelf-page header{font-size:15px;gap:5px}.shelf-page header>svg{display:none}.shelf-page .row{padding:12px}}

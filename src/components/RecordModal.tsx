@@ -1,9 +1,9 @@
 import {FavoriteButton,FavoriteContext} from './Favorites'
 import {useContext as useFavoriteContext} from 'react'
 import {useAudience} from './SharingPanel'
-import {isJoint,type Sharing} from './sharedJournal'
+import {type Sharing} from './sharedJournal'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown, CalendarMinus, CalendarPlus, LogOut } from 'lucide-react';
+import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown } from 'lucide-react';
 import { presetColors } from '../utils/colors';
 import { provinceData } from '../utils/cityData';
 import type { CalendarColor } from '../utils/colors';
@@ -1137,7 +1137,7 @@ export function RecordModal({
     onClose();
   }, [dailyContent, selectedColor, repeatDays, habitStartDate, habitEndDate, reflection, onAddRecord, onClose]);
 
-  const scope=useAudience(sharing,editingRecord?.record.id,favorites.seed?.space && favorites.seed.space===sharing.space?.id ? favorites.seed.people : undefined)
+  const scope=useAudience(sharing,editingRecord?.record.id)
   const handleSaveSpecial = useCallback(async () => {
     if (!specialTitle.trim()) return;
     if (!isValidDate(selYear, selMonth, selDay)) {
@@ -1310,7 +1310,7 @@ export function RecordModal({
             id:editingRecord?.record.id||'',createdAt:Date.now(),type:'special',
             title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
             color:specialColor,imageUrls,reflection:reflection.trim(),extra_data
-          },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined)
+          },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined,!scope.personal)
           if(convertingPersonalRecord)await onConverted?.()
         }else if (editingRecord && editingRecord.record.type === 'special') {
           await onUpdateRecord({
@@ -1519,8 +1519,8 @@ export function RecordModal({
             {editingRecord?.record.type==='special' && <FavoriteButton record={editingRecord.record}/>}
           </h2>
           {activeTab!=='habit' && <button onClick={handleSaveSpecial} disabled={!specialTitle.trim() || isUploading}
-            className="justify-self-end px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-sm font-bold text-sm disabled:opacity-40">
-            {isUploading?'上传中…':'保存'}
+            className="justify-self-end whitespace-nowrap px-2 py-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-sm font-bold text-sm disabled:opacity-40">
+            {isUploading?'上传中…':scope.label}
           </button>}
         </div>
 
@@ -3689,24 +3689,18 @@ export function RecordModal({
 
                 {editingRecord && editingRecord.record.type === 'special' && (
                   <div className="mt-3">
-                    {scope.entry&&isJoint(scope.entry)?<div className="grid grid-cols-2 gap-2">
-                      <button type="button" disabled={isUploading} className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl border-2 border-indigo-100 text-indigo-600 font-bold text-xs hover:bg-indigo-50 disabled:opacity-50"
-                        onClick={async()=>{setIsUploading(true);try{await sharing.setHidden(editingRecord.record.id,!sharing.entries.find(e=>e.id===scope.entry!.id)?.hidden);onClose()}catch(e){alert(e instanceof Error?e.message:'操作失败，请重试')}finally{setIsUploading(false)}}}>
-                        {sharing.entries.find(e=>e.id===scope.entry!.id)?.hidden?<><CalendarPlus size={16}/>添加到我的日历</>:<><CalendarMinus size={16}/>从我的日历移除</>}
-                      </button>
-                      <button type="button" disabled={isUploading} className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl border-2 border-red-50 text-red-500 font-bold text-xs hover:bg-red-50 disabled:opacity-50"
-                        onClick={async()=>{setIsUploading(true);try{if(await sharing.remove(editingRecord.record.id))onClose()}finally{setIsUploading(false)}}}><LogOut size={16}/>退出共同记录</button>
-                    </div>:
+                    {
                     <button
                       onClick={async () => {
                         if(scope.entry){if(await sharing.remove(editingRecord.record.id))onClose();return}
+                        if(!confirm('确定删除这条个人记录？'))return;
                         onDeleteRecord(editingRecord.record.id, 'special');
                         setSpecialTitle('');
                         onClose();
                       }}
                       className="w-full py-3.5 bg-transparent border-2 border-red-50 text-red-500 rounded-xl font-bold text-sm hover:bg-red-50 transition-colors"
                     >
-                      删除此记录
+                      从我的所有空间删除
                     </button>}
                   </div>
                 )}

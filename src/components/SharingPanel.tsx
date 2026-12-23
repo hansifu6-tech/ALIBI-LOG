@@ -10,15 +10,16 @@ export function useAudience(sharing:Sharing,id?:string,initialPeople?:string[]){
  const [audience,setAudience]=useState<Groups>(()=>entry?.audience??(sharing.space?{[sharing.space.id]:initialPeople??sharing.space.members.map(m=>m.id)}:{}))
  const [visible,setVisible]=useState<Groups>(()=>entry?.mine.visible??(sharing.space?{[sharing.space.id]:['tags','score','thought']}:{}))
  const [original]=useState(()=>sharing.allPersonal.find(e=>e.id===id)?.imageUrls||[])
+ const [personal,setPersonal]=useState(!entry?.hidden)
  const selected=Object.keys(audience)
- const active=!!sharing.space||!!entry||!!selected.length||!!id?.startsWith('shared:')
- const saveError=active&&(sharing.error||(id?.startsWith('shared:')&&!entry?'请刷新后重新打开记录':!entry&&!selected.length?'请选择共享空间':null))
- return {entry,audience,visible,active,saveError,original,
-   panel:(mode:string)=><SharingPanel sharing={sharing} mode={mode} {...{entry,audience,setAudience,visible,setVisible}}/>}
+ const active=!!entry||!!selected.length||!!id?.startsWith('shared:')
+ const saveError=!personal&&!selected.length?"请至少选择一个保存位置":selected.some(id=>audience[id].length<2&&!entry?.audience[id])?"请为每个空间选择同伴":active&&(sharing.error||(id?.startsWith('shared:')&&!entry?'请刷新后重新打开记录':!entry&&!selected.length?'请选择共享空间':null))
+ return {personal,label:saveLabel(personal,selected.length),entry,audience,visible,active,saveError,original,
+   panel:(mode:string)=><SharingPanel sharing={sharing} mode={mode} {...{personal,setPersonal,entry,audience,setAudience,visible,setVisible}}/>}
 }
 
-function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisible}:{
- sharing:Sharing;mode:string;entry?:Entry;audience:Groups;visible:Groups;setAudience:(v:Groups)=>void;setVisible:(v:Groups)=>void
+function SharingPanel({sharing,mode,personal,setPersonal,entry,audience,setAudience,visible,setVisible}:{
+ personal:boolean;setPersonal:(v:boolean)=>void;sharing:Sharing;mode:string;entry?:Entry;audience:Groups;visible:Groups;setAudience:(v:Groups)=>void;setVisible:(v:Groups)=>void
 }){
  const [open,setOpen]=useState(false)
  const spaces=sharing.spaces.length?sharing.spaces:sharing.space?[sharing.space]:[]
@@ -29,19 +30,19 @@ function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisibl
  return <section className="mb-4 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white text-slate-700">
    <button type="button" aria-expanded={open} className="flex w-full items-center gap-2 p-3 text-sm font-bold" onClick={()=>setOpen(!open)}>
      {count?<Users size={17} className="text-indigo-500"/>:<LockKeyhole size={16}/>}
-     <span className="truncate">{count?selected.map(s=>s.icon+' '+s.name).join('、'):'仅自己可见'}</span>
+     <span className="truncate">保存到 · {[...(personal?['🏠 我的空间']:[]),...selected.map(s=>s.icon+' '+s.name)].join('、')||'请选择'}</span>
      <span className="ml-auto shrink-0 text-xs text-indigo-600">{count?count+' 人参与':'共享到空间'}</span><ChevronDown size={15}/>
    </button>
    {sharing.error&&<p className="px-3 pb-3 text-xs text-red-600">{sharing.error}</p>}
    {open&&<div className="px-3 pb-3 space-y-3">
-     <div className="flex flex-wrap gap-2">{spaces.map(s=><button className={chip} key={s.id} aria-pressed={!!audience[s.id]}
-       disabled={!!audience[s.id]&&(s.id===sharing.space?.id||!!entry?.audience[s.id])}
+     <div className="flex flex-wrap gap-2"><button className={chip} aria-pressed={personal} onClick={()=>setPersonal(!personal)}>{personal&&<Check size={14}/>}🏠 我的空间</button>{spaces.map(s=><button className={chip} key={s.id} aria-pressed={!!audience[s.id]}
+       
        onClick={()=>{
          const next={...audience}
          if(next[s.id]){delete next[s.id];setVisible({...visible,[s.id]:[]})}
          else {
-           next[s.id]=s.members.map(m=>m.id)
-           setVisible({...visible,[s.id]:['tags','score','thought']})
+           next[s.id]=entry?.audience[s.id]||s.members.map(m=>m.id)
+           setVisible({...visible,[s.id]:entry?.mine.visible?.[s.id]||['tags','score','thought']})
          }
          setAudience(next)
        }}>{audience[s.id]&&<Check size={14}/>}{s.icon} {s.name}</button>)}</div>
@@ -53,7 +54,13 @@ function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisibl
        <div className="flex flex-wrap gap-2">{Object.entries(fields).map(([k,label])=>k==='score'&&!['food','theatre'].includes(mode)?null:<button key={k} className={chip}
          aria-pressed={visible[s.id]?.includes(k)||false} onClick={()=>setVisible({...visible,[s.id]:swap(visible[s.id]||[],k)})}>{visible[s.id]?.includes(k)&&<Check size={14}/>}{label}</button>)}</div>
      </div>)}
+     {entry&&Object.keys(entry.audience).length>0&&!Object.keys(entry.audience).some(id=>audience[id])&&<p className="text-xs text-orange-700">保存后你将退出原共享，保留独立副本。</p>}
      {!!count&&<p className="text-xs leading-5 text-slate-500">仅参与者可见并自动同步。已加入的参与者可自行退出，不能替他人移除记录。照片、费用和行程共同可见，关联记录仅自己可见。</p>}
    </div>}
  </section>
+}
+
+export function saveLabel(personal:boolean,count:number){
+ const n=Number(personal)+count
+ return n>1?'保存到'+n+'个空间':personal?'保存到个人':count?'保存到共享':'选择位置'
 }
