@@ -5,7 +5,8 @@ import type {Space} from './Spaces'
 
 export type Groups=Record<string,string[]>
 type Note={ids?:string[];links?:string[];visible?:Groups;viewers?:Groups;publish?:{tags?:{local:string[];global:string[]};score?:{overall?:number;dishes?:Record<string,number>};thought?:string}}
-export type Entry={id:string;revision:number;created_at:string;facts:Pick<EventRecord,'title'|'dateStr'|'parent_tag'|'color'|'extra_data'>&{paths:string[]};audience:Groups;mine:Note;others:{user:string;space:string;field:string;value:any}[]}
+export type Entry={id:string;revision:number;created_at:string;participant_count?:number;hidden?:boolean;facts:Pick<EventRecord,'title'|'dateStr'|'parent_tag'|'color'|'extra_data'>&{paths:string[]};audience:Groups;mine:Note;others:{user:string;space:string;field:string;value:any}[]}
+export const isJoint=(e:Entry)=> (e.participant_count??new Set(Object.values(e.audience).flat()).size)>1
 type Feed={me:string;spaces:Space[];entries:Entry[];urls:Record<string,string>;error?:string}
 const bucket=supabase.storage.from('alibi-shared')
 const empty:Feed={me:'',spaces:[],entries:[],urls:{}}
@@ -14,6 +15,8 @@ const labels=(tags:RecordTag[],ids:string[],global:boolean)=>tags.filter(t=>ids.
 export function useSharedJournal(userId:string|null,tags:RecordTag[]){
  const [state,setState]=useState(empty)
  const sequence=useRef(0)
+ const lastFeed=useRef<Feed>(empty)
+ const signedAt=useRef(0)
  const feed=state.me===userId?state:empty
  const refresh=useCallback(async()=>{
    if(!userId)return
@@ -22,27 +25,35 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
      const {data,error}=await supabase.rpc('alibi_spaces',{action:'list'})
      if(error||data?.me!==userId)throw Error()
      const spaces:Space[]=data.spaces
-     const result=spaces.length?await supabase.rpc('alibi_events',{action:'list'}):{data:[],error:null}
+     const result=await supabase.rpc('alibi_events',{action:'list'})
      const entries:Entry[]=result.data||[]
+     const previous=lastFeed.current
+     if(!result.error&&previous.me===userId&&!previous.error&&JSON.stringify(previous.spaces)===JSON.stringify(spaces)&&JSON.stringify(previous.entries)===JSON.stringify(entries)&&Date.now()-signedAt.current<300000)return
      const paths=[...new Set(entries.flatMap(e=>e.facts.paths))]
      const urls:Record<string,string>={}
      if(paths.length){
        const signed=await bucket.createSignedUrls(paths,600)
        signed.data?.forEach(row=>{if(row.path&&row.signedUrl)urls[row.path]=row.signedUrl})
      }
-     if(ticket===sequence.current)setState({me:userId,spaces,entries,urls,error:result.error?'共同记录未连接，请检查测试库 shared_events.sql 是否已执行。':undefined})
+     if(ticket===sequence.current){
+       const next={me:userId,spaces,entries,urls,error:result.error?'共同记录未连接，请检查测试库 shared_record_lifecycle.sql 是否已执行。':undefined}
+       lastFeed.current=next
+       signedAt.current=paths.every(path=>!!urls[path])?Date.now():0
+       setState(next)
+     }
    }catch{
-     if(ticket===sequence.current)setState({...empty,me:userId,error:'无法加载共享空间，请检查网络并刷新。'})
+     if(ticket===sequence.current){lastFeed.current={...empty,me:userId,error:'无法加载共享空间，请检查网络并刷新。'};setState(lastFeed.current)}
    }
  },[userId])
  useEffect(()=>{
    void refresh()
    const focus=()=>{if(!document.hidden)void refresh()}
    window.addEventListener('focus',focus)
-   const timer=setInterval(focus,60000)
-   return ()=>{sequence.current++;clearInterval(timer);window.removeEventListener('focus',focus)}
+   document.addEventListener('visibilitychange',focus)
+   const timer=setInterval(focus,8000)
+   return ()=>{sequence.current++;clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}
  },[refresh])
- const personal=useMemo(()=>feed.entries.map(e=>{
+ const allPersonal=useMemo(()=>feed.entries.map(e=>{
    const {paths,...facts}=e.facts
    const mine=e.mine
    const extra={...facts.extra_data}
@@ -53,15 +64,16 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
      extra.rating=score?.overall
      extra.dishes=extra.dishes?.map((d:{name:string})=>({...d,rating:score?.dishes?.[d.name]}))
    }else{extra.thought=thought;extra.score=score?.overall}
-   extra.linkedRecordIds=mine.links
+   extra.linkedRecordIds=mine.links?.map(id=>feed.entries.some(e=>e.id===id)?'shared:'+id:id)
    const applied=tags.filter(t=>t.tag_type==='function'?t.name===facts.parent_tag:mine.ids?.includes(t.id))
-   return {...facts,id:'shared:'+e.id,type:'special' as const,createdAt:Date.parse(e.created_at),extra_data:extra,
+   return {...facts,id:'shared:'+e.id,isJoint:isJoint(e),type:'special' as const,createdAt:Date.parse(e.created_at),extra_data:extra,
      reflection:thought,imageUrls:paths.map(path=>feed.urls[path]||'#unavailable-'+path),tagIds:applied.map(t=>t.id),tag_names:applied.map(t=>t.name)}
  }),[feed,tags])
+ const personal=useMemo(()=>allPersonal.filter((_,i)=>!feed.entries[i].hidden||!isJoint(feed.entries[i])),[allPersonal,feed.entries])
  function forSpace(space:string){
-   return personal.flatMap((record,i)=>{
+   return allPersonal.flatMap((record,i)=>{
      const e=feed.entries[i]
-     if(!e.audience[space])return []
+     if(!isJoint(e)||!e.audience[space])return []
      const members=feed.spaces.find(s=>s.id===space)?.members||[]
      const others=e.others.filter(o=>o.space===space)
      const local=new Set<string>(),global=new Set<string>()
@@ -99,18 +111,27 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    const mine={ids:record.tagIds,links:linkedRecordIds,visible,viewers:audience,
     publish:{thought:record.reflection,tags:{local:labels(tags,record.tagIds,false),global:labels(tags,record.tagIds,true)},
      score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}}}
-   const {error}=await supabase.rpc('alibi_events',{action:'save',payload:{id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
+   const {error}=await supabase.rpc('alibi_events',{action:'save_v2',payload:{id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
+   if(error)throw Error(error.message)
+   await refresh()
+ }
+ async function setHidden(id:string,hidden:boolean){
+   const entry=feed.entries.find(e=>'shared:'+e.id===id)
+   if(!entry)throw Error('请刷新后重试')
+   const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{id:entry.id,hidden}})
    if(error)throw Error(error.message)
    await refresh()
  }
  async function remove(id:string){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
-   if(!entry||!confirm('删除后，所有关联空间和参与者的日历都会移除这条记录及个人评价。确定删除吗？'))return
-   const {error}=await supabase.rpc('alibi_events',{action:'delete',payload:{id:entry.id,revision:entry.revision}})
-   if(error)alert(error.message)
+   if(!entry)return false
+   if(!confirm(isJoint(entry)?'退出后，你将不再看到这条共同记录及自己的评价，其他参与者不受影响。确定退出？':'确定删除自己的这条个人记录？'))return false
+   const {error}=await supabase.rpc('alibi_events',{action:'leave',payload:{id:entry.id,revision:entry.revision}})
+   if(error){alert(error.message);return false}
    await refresh()
+   return true
  }
- return {...feed,personal,refresh,forSpace,save,remove}
+ return {...feed,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
 }
 export type Sharing=ReturnType<typeof useSharedJournal>&{space?:Space}
 export type SharedJournal=ReturnType<typeof useSharedJournal>&{

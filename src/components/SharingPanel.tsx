@@ -9,10 +9,10 @@ export function useAudience(sharing:Sharing,id?:string){
  const [entry]=useState(()=>sharing.entries.find(e=>'shared:'+e.id===id))
  const [audience,setAudience]=useState<Groups>(()=>entry?.audience??(sharing.space?{[sharing.space.id]:sharing.space.members.map(m=>m.id)}:{}))
  const [visible,setVisible]=useState<Groups>(()=>entry?.mine.visible??(sharing.space?{[sharing.space.id]:['tags','score','thought']}:{}))
- const [original]=useState(()=>sharing.personal.find(e=>e.id===id)?.imageUrls||[])
+ const [original]=useState(()=>sharing.allPersonal.find(e=>e.id===id)?.imageUrls||[])
  const selected=Object.keys(audience)
  const active=!!sharing.space||!!entry||!!selected.length||!!id?.startsWith('shared:')
- const saveError=active&&(sharing.error||(!selected.length?'请选择共享空间':null))
+ const saveError=active&&(sharing.error||(id?.startsWith('shared:')&&!entry?'请刷新后重新打开记录':!entry&&!selected.length?'请选择共享空间':null))
  return {entry,audience,visible,active,saveError,original,
    panel:(mode:string)=><SharingPanel sharing={sharing} mode={mode} {...{entry,audience,setAudience,visible,setVisible}}/>}
 }
@@ -35,7 +35,7 @@ function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisibl
    {sharing.error&&<p className="px-3 pb-3 text-xs text-red-600">{sharing.error}</p>}
    {open&&<div className="px-3 pb-3 space-y-3">
      <div className="flex flex-wrap gap-2">{spaces.map(s=><button className={chip} key={s.id} aria-pressed={!!audience[s.id]}
-       disabled={!!audience[s.id]&&(s.id===sharing.space?.id||!!entry&&selected.length===1)}
+       disabled={!!audience[s.id]&&(s.id===sharing.space?.id||!!entry?.audience[s.id])}
        onClick={()=>{
          const next={...audience}
          if(next[s.id]){delete next[s.id];setVisible({...visible,[s.id]:[]})}
@@ -47,19 +47,13 @@ function SharingPanel({sharing,mode,entry,audience,setAudience,visible,setVisibl
        }}>{audience[s.id]&&<Check size={14}/>}{s.icon} {s.name}</button>)}</div>
      {selected.map(s=><div key={s.id} className="space-y-2 text-xs">
        <strong>{s.name} · 参与者</strong>
-       <div className="flex flex-wrap gap-2">{s.members.map(m=><button className={chip} key={m.id} disabled={m.id===sharing.me} aria-pressed={audience[s.id].includes(m.id)}
+       <div className="flex flex-wrap gap-2">{s.members.map(m=><button className={chip} key={m.id} disabled={m.id===sharing.me||!!entry?.audience[s.id]?.includes(m.id)} aria-pressed={audience[s.id].includes(m.id)}
          onClick={()=>setAudience({...audience,[s.id]:swap(audience[s.id],m.id)})}>{m.avatar} {m.id===sharing.me?'我':m.nickname}</button>)}</div>
        <p>向这些参与者公开我的</p>
        <div className="flex flex-wrap gap-2">{Object.entries(fields).map(([k,label])=>k==='score'&&!['food','theatre'].includes(mode)?null:<button key={k} className={chip}
          aria-pressed={visible[s.id]?.includes(k)||false} onClick={()=>setVisible({...visible,[s.id]:swap(visible[s.id]||[],k)})}>{visible[s.id]?.includes(k)&&<Check size={14}/>}{label}</button>)}</div>
      </div>)}
-     {!!count&&<p className="text-xs leading-5 text-slate-500">仅参与者可见并自动同步。所有参与者都能修改共同信息、调整范围或删除记录。照片、费用和行程共同可见，关联记录仅自己可见。</p>}
+     {!!count&&<p className="text-xs leading-5 text-slate-500">仅参与者可见并自动同步。已加入的参与者可自行退出，不能替他人移除记录。照片、费用和行程共同可见，关联记录仅自己可见。</p>}
    </div>}
-   {entry?.others.filter(o=>!sharing.space||sharing.space.id===o.space).map(o=>{
-     const s=spaces.find(s=>s.id===o.space)
-     const m=s?.members.find(m=>m.id===o.user)
-     const value=o.field==='tags'?[...o.value.local,...o.value.global].join('、'):o.field==='score'?[o.value.overall,...Object.entries(o.value.dishes||{}).map(([k,v])=>k+' '+v)].filter(Boolean).join(' · '):o.value
-     return value?<p key={o.space+o.user+o.field} className="px-3 pb-2 text-xs break-words">{m?.avatar} {m?.nickname} · {fields[o.field as keyof typeof fields]}　{String(value)}</p>:null
-   })}
  </section>
 }

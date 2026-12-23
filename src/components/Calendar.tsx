@@ -187,7 +187,7 @@ const DesktopDayCell = memo(({
             style={{ backgroundColor: record.color?.bg, color: record.color?.text }}
           >
             {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-            {record.id.startsWith("shared:") && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
+            {(record.isJoint??record.id.startsWith("shared:")) && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
             <span className="truncate">{record.title || getRecordTagsString(record)}</span>
           </div>
         ))}
@@ -284,7 +284,7 @@ const MobileDayCell = memo(({
                 style={{ backgroundColor: record.color?.bg, color: record.color?.text }}
               >
                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-                {record.id.startsWith("shared:") && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
+                {(record.isJoint??record.id.startsWith("shared:")) && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
             <span className="flex-1">{record.title || getRecordTagsString(record)}</span>
               </div>
             ))}

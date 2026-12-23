@@ -132,6 +132,7 @@ export interface ParticipantView {
 }
 export interface EventRecord extends BaseRecord {
   participants?:ParticipantView[]
+  isJoint?:boolean
   type: 'special';
   title: string;
   dateStr: string; // YYYY-MM-DD format

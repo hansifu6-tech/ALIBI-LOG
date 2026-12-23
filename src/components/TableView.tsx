@@ -405,9 +405,10 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
   }, [records]);
 
   const visibleSections = SECTIONS.filter(s => {
-    if (s.key === 'theater' && !isTheaterMode) return false;
-    if (s.key === 'food' && !isFoodMode) return false;
-    if (s.key === 'travel' && !isTravelMode) return false;
+    const synced = records.some(r=>r.type==='special'&&r.id.startsWith('shared:')&&getParentTag(r)===s.key)
+    if (s.key === 'theater' && !isTheaterMode && !synced) return false;
+    if (s.key === 'food' && !isFoodMode && !synced) return false;
+    if (s.key === 'travel' && !isTravelMode && !synced) return false;
     return true;
   });
 

@@ -76,12 +76,18 @@ function App() {
   // ── Data hook (unchanged — uses userId string) ──────────────────────
   const {
     records: privateRecords, tags, allAvailableTags,
-    addRecord, updateRecord, deleteRecord, addTag, deleteTag, renameTag, ensureTheaterTags,
+    addRecord, updateRecord, deleteRecord, addTag, deleteTag, renameTag, ensureTheaterTags, fetchRecords,
   } = useSupabaseData(userId);
 
   // ── UI state ────────────────────────────────────────────────────────
   const shared = useSharedJournal(userId,tags)
-  const records = useMemo(()=>[...privateRecords,...shared.personal],[privateRecords,shared.personal])
+  const records = useMemo(()=>{
+    const converted=new Set(shared.entries.map(e=>e.id))
+    return [...privateRecords.filter(r=>!converted.has(r.id)).map(r=>{
+      if(r.type!=='special'||!Array.isArray(r.extra_data?.linkedRecordIds))return r
+      return {...r,extra_data:{...r.extra_data,linkedRecordIds:r.extra_data.linkedRecordIds.map((id:string)=>converted.has(id)?'shared:'+id:id)}}
+    }),...shared.personal]
+  },[privateRecords,shared.personal,shared.entries])
   const [isModalOpen, setIsModalOpen]         = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [selectedDate, setSelectedDate]       = useState<Date | null>(null);
@@ -159,9 +165,10 @@ function App() {
 
   const filterTags=useMemo(()=>{
     const enabled=['普通模式',...(isTheaterMode?['演出模式']:[]),...(isFoodMode?['美食模式']:[]),...(isTravelMode?['旅行模式']:[])]
+    for(const record of shared.personal)if(record.parent_tag&&!enabled.includes(record.parent_tag))enabled.push(record.parent_tag)
     return allAvailableTags.filter(t=>t.tag_type==='general'||enabled.some(name=>
       t.tag_type==='function'?t.name===name:t.tag_type===FUNCTION_MAP[name]))
-  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode])
+  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode,shared.personal])
   const selection=useMemo(()=>makeSelection(filterTags,[...selectedFunctionIds,...selectedSubTagIds]),[filterTags,selectedFunctionIds,selectedSubTagIds])
   const filteredRecords = useMemo(() => {
     // 1. Module Level Gatekeeping (Safety Gates)
@@ -170,6 +177,7 @@ function App() {
       if (record.type === 'daily' && !isHabitMode) return false;
       if (record.type === 'special') {
         const ev = record as EventRecord;
+        if (ev.id.startsWith('shared:')) return true;
         if (ev.parent_tag === '演出模式' && !isTheaterMode) return false;
         if (ev.parent_tag === '美食模式' && !isFoodMode) return false;
         if (ev.parent_tag === '旅行模式' && !isTravelMode) return false;
@@ -192,7 +200,7 @@ function App() {
   };
 
   const removeRecord: typeof deleteRecord = async (id,type,content)=>{
-    if(id.startsWith('shared:')) return shared.remove(id)
+    if(id.startsWith('shared:')) { await shared.remove(id); return }
     return deleteRecord(id,type,content)
   }
   const handleCloseModal = () => {
@@ -243,6 +251,7 @@ function App() {
               onAddRecord={addRecord}
               onUpdateRecord={updateRecord}
               onDeleteRecord={removeRecord}
+              onConverted={fetchRecords}
               editingRecord={editingRecord}
               tags={tags}
               allAvailableTags={allAvailableTags}
@@ -338,7 +347,7 @@ function App() {
                   onEditRecord={(record, dateStr) => handleOpenModal(null, { record, dateStr })}
                   onPreviewImage={setPreviewImage}
                   hideAllSpecialEvents={false}
-                  isTheaterMode={isTheaterMode}
+                  isTheaterMode={isTheaterMode||shared.personal.some(r=>r.parent_tag==='演出模式')}
                 />
               ) : (
                 <TableView

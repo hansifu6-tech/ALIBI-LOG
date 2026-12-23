@@ -1,7 +1,7 @@
 import {useAudience} from './SharingPanel'
-import type {Sharing} from './sharedJournal'
+import {isJoint,type Sharing} from './sharedJournal'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown } from 'lucide-react';
+import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown, CalendarMinus, CalendarPlus, LogOut } from 'lucide-react';
 import { presetColors } from '../utils/colors';
 import { provinceData } from '../utils/cityData';
 import type { CalendarColor } from '../utils/colors';
@@ -38,6 +38,7 @@ if (typeof window !== 'undefined') {
 
 interface RecordModalProps {
   sharing: Sharing;
+  onConverted?: () => Promise<void>;
   isOpen: boolean;
   onClose: () => void;
   selectedDate: Date | null;
@@ -72,6 +73,7 @@ const WEEKDAYS = [
 ];
 
 export function RecordModal({
+  onConverted,
   sharing,
   isOpen,
   onClose,
@@ -1283,7 +1285,7 @@ export function RecordModal({
             title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
             color:specialColor,imageUrls,reflection:reflection.trim(),extra_data
           },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined)
-          if(convertingPersonalRecord)await onDeleteRecord(editingRecord.record.id,'special')
+          if(convertingPersonalRecord)await onConverted?.()
         }else if (editingRecord && editingRecord.record.type === 'special') {
           await onUpdateRecord({
             ...editingRecord.record,
@@ -3660,8 +3662,17 @@ export function RecordModal({
 
                 {editingRecord && editingRecord.record.type === 'special' && (
                   <div className="mt-3">
+                    {scope.entry&&isJoint(scope.entry)?<div className="grid grid-cols-2 gap-2">
+                      <button type="button" disabled={isUploading} className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl border-2 border-indigo-100 text-indigo-600 font-bold text-xs hover:bg-indigo-50 disabled:opacity-50"
+                        onClick={async()=>{setIsUploading(true);try{await sharing.setHidden(editingRecord.record.id,!sharing.entries.find(e=>e.id===scope.entry!.id)?.hidden);onClose()}catch(e){alert(e instanceof Error?e.message:'操作失败，请重试')}finally{setIsUploading(false)}}}>
+                        {sharing.entries.find(e=>e.id===scope.entry!.id)?.hidden?<><CalendarPlus size={16}/>添加到我的日历</>:<><CalendarMinus size={16}/>从我的日历移除</>}
+                      </button>
+                      <button type="button" disabled={isUploading} className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl border-2 border-red-50 text-red-500 font-bold text-xs hover:bg-red-50 disabled:opacity-50"
+                        onClick={async()=>{setIsUploading(true);try{if(await sharing.remove(editingRecord.record.id))onClose()}finally{setIsUploading(false)}}}><LogOut size={16}/>退出共同记录</button>
+                    </div>:
                     <button
-                      onClick={() => {
+                      onClick={async () => {
+                        if(scope.entry){if(await sharing.remove(editingRecord.record.id))onClose();return}
                         onDeleteRecord(editingRecord.record.id, 'special');
                         setSpecialTitle('');
                         onClose();
@@ -3669,7 +3680,7 @@ export function RecordModal({
                       className="w-full py-3.5 bg-transparent border-2 border-red-50 text-red-500 rounded-xl font-bold text-sm hover:bg-red-50 transition-colors"
                     >
                       删除此记录
-                    </button>
+                    </button>}
                   </div>
                 )}
               </div>
