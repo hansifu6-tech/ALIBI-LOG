@@ -1,4 +1,4 @@
-import {SharedDetails} from './SharedDetails'
+import {SharedFacts,MemberNotes} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
 import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
 import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
@@ -429,7 +429,7 @@ function TimelineViewInner({
                   )}
 
                   {/* Travel Date Range Header */}
-                  <div className="flex items-baseline gap-3 mb-4 pl-1 px-2 -ml-2">
+                  <div className={`flex items-baseline gap-3 mb-4 pl-1 px-2 -ml-2 ${record.participants?'flex-wrap gap-y-1':''}`}>
                     <Palmtree size={18} className="text-emerald-500 shrink-0 relative top-0.5" />
                     <span className="text-2xl font-black tracking-tighter" style={{ color: 'var(--text-color)' }}>
                       {startFmt.day}
@@ -459,7 +459,7 @@ function TimelineViewInner({
                                 </h3>
                               </div>
 
-                              {record.participants ? <SharedDetails record={record} preview={onPreviewImage}/> : <>
+                              {record.participants ? <SharedFacts record={record} photos={false}/> : <>
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
                               <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden">
@@ -542,7 +542,7 @@ function TimelineViewInner({
                           </div>
 
                           {/* Images */}
-                          {!record.participants && record.imageUrls && record.imageUrls.length > 0 && (
+                          {record.imageUrls && record.imageUrls.length > 0 && (
                             <div className={`mt-5 rounded-2xl overflow-hidden grid gap-1 ${
                               record.imageUrls.length === 1 ? 'grid-cols-1' : 
                               record.imageUrls.length === 2 ? 'grid-cols-2 aspect-[16/9]' :
@@ -573,6 +573,7 @@ function TimelineViewInner({
                             </div>
                           )}
 
+                          {record.participants&&<MemberNotes record={record} edit={()=>onEditRecord(record,record.dateStr)}/>}
                           {/* ── Nested Sub-Timeline: Linked Records ── */}
                           {linkedDateGroups.length > 0 && (
                             <div className="mt-6 pt-4 border-t border-emerald-100/50">
@@ -876,7 +877,7 @@ function TimelineViewInner({
                                 </h3>
                               </div>
                               
-                              {record.participants ? <SharedDetails record={record} preview={onPreviewImage}/> : <>
+                              {record.participants ? <SharedFacts record={record} photos={false}/> : <>
                               {/* --- Theater Metadata Details --- */}
                               {(() => {
                                 const extra = record.extra_data as TheaterMetadata | undefined;
@@ -1203,7 +1204,7 @@ function TimelineViewInner({
 
 
                           {/* Image Grid (Ins Style) */}
-                          {!record.participants && record.imageUrls && record.imageUrls.length > 0 && (
+                          {record.imageUrls && record.imageUrls.length > 0 && (
                             <div className={`mt-5 rounded-2xl overflow-hidden grid gap-1 ${
                               record.imageUrls.length === 1 ? 'grid-cols-1' : 
                               record.imageUrls.length === 2 ? 'grid-cols-2 aspect-[16/9]' :
@@ -1233,6 +1234,7 @@ function TimelineViewInner({
                               ))}
                             </div>
                           )}
+                          {record.participants&&<MemberNotes record={record} edit={()=>onEditRecord(record,record.dateStr)}/>}
                         </div>
                       </div>
                     </div>

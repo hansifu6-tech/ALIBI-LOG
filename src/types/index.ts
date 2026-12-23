@@ -124,6 +124,7 @@ export interface ParticipantView {
   name:string
   avatar:string
   self:boolean
+  privateFields?:string[]
   tags:string[]
   thought?:string
   score?:number

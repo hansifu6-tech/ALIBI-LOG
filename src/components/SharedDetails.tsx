@@ -1,10 +1,10 @@
-import type {EventRecord,FoodMetadata,NormalLocationData,TheaterMetadata,TravelMetadata} from '../types'
-import {Star} from 'lucide-react'
+import type {ParticipantView,EventRecord,FoodMetadata,NormalLocationData,TheaterMetadata,TravelMetadata} from '../types'
+import {Star,LockKeyhole,MapPin,Ticket,Utensils,TrainFront,Plane,Hotel,Landmark,CalendarDays,ChevronDown,Plus,Info} from 'lucide-react'
 
 const expenses={transport:'交通',accommodation:'住宿',tickets:'门票',food:'饮食',souvenirs:'纪念品',other:'其他'}
 const join=(...items:(string|undefined)[])=>items.filter(Boolean).join(' · ')
 const place=(p:{name:string;address?:string})=>join(p.name,p.address)
-function facts(record:EventRecord){
+export function sharedFacts(record:EventRecord){
   const d:Partial<TheaterMetadata & FoodMetadata & TravelMetadata & {location:NormalLocationData}>=record.extra_data||{}
   const city=d.location?.city||d.city
   const rows:[string,string|undefined][]=[
@@ -28,22 +28,51 @@ function facts(record:EventRecord){
   return rows.filter(([,value])=>value)
 }
 
-export function SharedDetails({record,part,preview}:{record:EventRecord;part?:'facts'|'notes';preview?:(url:string)=>void}){
-  return <div className="mt-2 space-y-2 text-xs leading-5 text-slate-700 break-words text-left">
-    {part!=='notes'&&<>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl bg-slate-50/80 p-3">
-        {facts(record).filter(([key])=>!part||key!=='日期').map(([key,value])=><div className="contents" key={key}><dt className="text-slate-500">{key}</dt><dd>{value}</dd></div>)}
-      </dl>
-      {!!record.imageUrls.length&&<div className="flex flex-wrap gap-2">{record.imageUrls.map((url,i)=>
-        <button key={url} type="button" onClick={()=>preview?.(url)}><img className="size-16 object-cover rounded-xl" loading="lazy" src={url} alt={'共同照片 '+(i+1)}/></button>)}</div>}
-    </>}
-    {part!=='facts'&&record.participants?.map(p=><div key={p.id} className={p.self?'rounded-xl p-3 bg-indigo-50/70':'rounded-xl p-3 bg-orange-50/70'}>
-      <div className="flex flex-wrap items-center gap-2"><strong>{p.avatar} {p.name}</strong>
-        {p.score!=null&&<span className="inline-flex items-center gap-1 text-amber-700 font-bold"><Star size={13} fill="currentColor"/>{p.score}</span>}
-        {p.tags.map((tag,i)=><span key={i} className="px-2 rounded-lg bg-white text-slate-600">{tag}</span>)}
-      </div>
-      {Object.entries(p.dishes||{}).map(([name,rating])=><span key={name} className="mr-3 inline-block">{name} <span className="text-amber-700">★ {rating}</span></span>)}
-      {p.thought&&<p className="mt-1 whitespace-pre-wrap text-sm">{p.thought}</p>}
-    </div>)}
-  </div>
+export const hasNotes=(p:ParticipantView)=>!!(p.tags.length||p.thought?.trim()||p.score!=null||Object.keys(p.dishes||{}).length)
+export const visibleParticipants=(r:EventRecord)=>(r.participants||[]).filter(p=>p.self||hasNotes(p))
+export function PrivateLock({person,field}:{person:ParticipantView;field:string}){
+ return person.self&&person.privateFields?.includes(field)?<span title="未向当前全部参与者公开" aria-label="含私有信息" className="inline-flex text-slate-400 align-middle"><LockKeyhole size={12}/></span>:null
+}
+export function Rating({person}:{person:ParticipantView}){
+ return person.score!=null?<span className="inline-flex flex-wrap items-center gap-1 text-amber-600 font-bold tabular-nums" aria-label={'评分 '+person.score}>
+   <span className="inline-flex gap-px">{[1,2,3,4,5].map(n=><Star key={n} size={13} className={n<=Math.round(person.score!)?'fill-amber-400 text-amber-400':'text-slate-300'}/>)}</span>{person.score.toFixed(1)} <PrivateLock person={person} field="score"/>
+ </span>:null
+}
+export function MemberTags({person}:{person:ParticipantView}){
+ if(!person.tags.length)return null
+ return <span className="inline-flex flex-wrap items-center gap-1">{person.tags.map(t=><span key={t} className="rounded-full px-2 py-0.5 bg-white/85 border border-slate-200/70 text-slate-600 text-[11px]">{t}</span>)}{!!person.tags.length&&<PrivateLock person={person} field="tags"/>}</span>
+}
+export function MemberThought({person,compact=false}:{person:ParticipantView;compact?:boolean}){
+ const dishes=Object.entries(person.dishes||{})
+ if(!person.thought&&!dishes.length)return null
+ return <div className="space-y-1 min-w-0">
+ {person.thought&& (compact&&person.thought.length>40?<details className="group"><summary className="cursor-pointer list-none"><span className="group-open:hidden">{person.thought.slice(0,40)}…</span><span className="hidden group-open:inline">收起感想</span> <ChevronDown size={12} className="inline group-open:rotate-180"/> <PrivateLock person={person} field="thought"/></summary><p className="whitespace-pre-wrap break-words mt-1">{person.thought}</p></details>:<p className="whitespace-pre-wrap break-words">{person.thought} <PrivateLock person={person} field="thought"/></p>)}
+ {!!dishes.length&&<details open={!compact&&dishes.length<=3}><summary className="cursor-pointer text-xs text-slate-500">菜品评分（{dishes.length}） <PrivateLock person={person} field="score"/></summary><div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-1">{dishes.map(([name,rating])=><span key={name}>{name} <span className="text-amber-600">★ {rating}</span></span>)}</div></details>}
+ </div>
+}
+export function SharedFacts({record,preview,photos=true}:{record:EventRecord;preview?:(url:string)=>void;photos?:boolean}){
+ const theme=record.parent_tag==='旅行模式'?'bg-emerald-50/60 text-emerald-800':record.parent_tag==='演出模式'?'bg-purple-50/60 text-purple-800':record.parent_tag==='美食模式'?'bg-orange-50/60 text-orange-800':'bg-slate-50 text-slate-600'
+ const iconFor=(k:string)=>k==='日期'?CalendarDays:k==='菜品'?Utensils:k==='航班'?Plane:k==='火车'?TrainFront:k==='酒店'?Hotel:k==='景点'?Landmark:k.includes('支出')||k==='餐费'||k==='票价'?Ticket:['城市','地点','地址','目的地'].includes(k)?MapPin:Info
+ return <div className="mt-3 space-y-2 text-xs leading-5 break-words">
+ <div className={theme+' rounded-xl p-3 space-y-1.5'}>{sharedFacts(record).map(([key,value])=>{const Icon=iconFor(key);return <div key={key} className="flex items-start gap-2"><Icon size={14} className="shrink-0 mt-0.5 opacity-70"/><span className="shrink-0 opacity-70">{key}</span><span className="min-w-0">{value}</span></div>})}</div>
+ {photos&&!!record.imageUrls.length&&<div className="flex flex-wrap gap-2">{record.imageUrls.map((url,i)=><button key={i} type="button" onClick={()=>preview?.(url)}><img className="size-16 object-cover rounded-xl" loading="lazy" src={url} alt={'共同照片 '+(i+1)}/></button>)}</div>}
+ </div>
+}
+export function MemberNotes({record,edit,compact=false}:{record:EventRecord;edit:()=>void;compact?:boolean}){
+ const people=visibleParticipants(record)
+ return <div className="mt-4 border-t border-slate-100 pt-3 space-y-3 text-slate-700">
+   {people.map(p=>!hasNotes(p)?<button key={p.id} type="button" onClick={edit} className="ml-auto flex items-center gap-1 rounded-full text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-2"><Plus size={14}/> 添加我的感想</button>:compact?
+   <details key={p.id} className="group rounded-xl bg-slate-50 px-3 py-2 text-xs">
+     <summary className="list-none flex items-center gap-2 cursor-pointer flex-wrap"><span className="text-lg">{p.avatar}</span><strong>{p.name}</strong><Rating person={p}/><MemberTags person={p}/><ChevronDown size={14} className="ml-auto shrink-0 group-open:rotate-180"/></summary>
+     <div className="pt-2 text-sm"><MemberThought person={p}/></div>
+   </details>:<div key={p.id} className={'flex items-start gap-2 '+(p.self?'flex-row-reverse':'')}>
+     <div className="shrink-0 size-9 grid place-items-center rounded-full bg-slate-100 text-xl">{p.avatar}</div>
+     <div className={'min-w-0 max-w-[84%] flex flex-col '+(p.self?'items-end':'items-start')}>
+       <div className="text-xs font-medium text-slate-500 mb-1 px-1">{p.name}</div>
+       <div className={'rounded-2xl px-3 py-2.5 space-y-2 text-sm leading-relaxed break-words min-w-0 max-w-full '+(p.self?'rounded-tr-sm':'rounded-tl-sm bg-slate-100')} style={p.self?{backgroundColor:'color-mix(in srgb, var(--space, #6366f1) 13%, white)'}:undefined}>
+         <Rating person={p}/><MemberTags person={p}/><MemberThought person={p}/>
+       </div>
+     </div>
+   </div>)}
+ </div>
 }

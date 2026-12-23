@@ -4,7 +4,7 @@ import type {CalendarRecord,EventRecord,RecordTag} from '../types'
 import type {Space} from './Spaces'
 
 export type Groups=Record<string,string[]>
-type Note={ids?:string[];links?:string[];visible?:Groups;publish?:{tags?:{local:string[];global:string[]};score?:{overall?:number;dishes?:Record<string,number>};thought?:string}}
+type Note={ids?:string[];links?:string[];visible?:Groups;viewers?:Groups;publish?:{tags?:{local:string[];global:string[]};score?:{overall?:number;dishes?:Record<string,number>};thought?:string}}
 export type Entry={id:string;revision:number;created_at:string;facts:Pick<EventRecord,'title'|'dateStr'|'parent_tag'|'color'|'extra_data'>&{paths:string[]};audience:Groups;mine:Note;others:{user:string;space:string;field:string;value:any}[]}
 type Feed={me:string;spaces:Space[];entries:Entry[];urls:Record<string,string>;error?:string}
 const bucket=supabase.storage.from('alibi-shared')
@@ -73,7 +73,8 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
        const localNames=own?.local||[], globalNames=own?.global||[]
        localNames.forEach(t=>local.add(t))
        globalNames.forEach(t=>global.add(t))
-       return {id:m.id,name:self?'我':m.nickname,avatar:m.avatar,self,tags:[...localNames,...globalNames],
+       const privateFields=self?['tags','score','thought'].filter(field=>!e.mine.visible?.[space]?.includes(field)||e.audience[space].some(id=>id!==feed.me&&!e.mine.viewers?.[space]?.includes(id))):[]
+       return {id:m.id,name:self?m.nickname+'（我）':m.nickname,avatar:m.avatar,self,privateFields,tags:[...localNames,...globalNames],
          thought:fields?.thought,score:fields?.score?.overall,dishes:fields?.score?.dishes}
      }).sort((a,b)=>Number(b.self)-Number(a.self))
      return [{...record,participants,tag_names:[...local],globalTags:[...global]}]

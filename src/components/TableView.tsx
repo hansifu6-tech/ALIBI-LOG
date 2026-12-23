@@ -1,4 +1,4 @@
-import {SharedDetails} from './SharedDetails'
+import {sharedFacts,SharedFacts,MemberNotes,visibleParticipants,MemberTags,MemberThought,Rating} from './SharedDetails'
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Pencil, Trash2, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2 } from 'lucide-react';
 import type { CalendarRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
@@ -325,12 +325,23 @@ function Pagination({ page, totalPages, onPageChange }: { page: number; totalPag
 
 /* ──────── Sort Value Extractors (via ColumnDef) ──────── */
 function getSortValue(r: EventRecord, sectionKey: string, colKey: string): string | number {
+  if(r.participants){
+    if(colKey==='平均评分')return average(r)??-1
+    if(colKey==='标题')return r.title
+    if(colKey==='图片')return r.imageUrls.length
+    const val=sharedFacts(r).find(([key])=>key===colKey)?.[1]||''
+    return /^¥[0-9.]+$/.test(val)?Number(val.slice(1)):val
+  }
   const cols = ALL_COLUMNS[sectionKey];
   const col = cols?.find(c => c.key === colKey);
   if (col) return col.sortValue(r);
   return '';
 }
 
+function average(r:EventRecord){
+  const scores=(r.participants||[]).flatMap(p=>p.score==null?[]:[p.score])
+  return scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:undefined
+}
 interface SortState { col: string; dir: 'asc' | 'desc' }
 
 /* ──────── Main Component ──────── */
@@ -347,6 +358,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
     for (const [key, def] of Object.entries(DEFAULT_VISIBLE)) init[key] = new Set(def);
     return init;
   });
+  const [sharedHidden,setSharedHidden]=useState<Record<string,string[]>>({})
   const [colPickerOpen, setColPickerOpen] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
@@ -461,8 +473,21 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
         const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
         const allSel = items.length > 0 && items.every(r => selected.has(r.id));
         const shared=!!items[0]?.participants
-        const allCols = (ALL_COLUMNS[section.key] || []).filter(c=>!shared||c.titleStyle||c.key.endsWith('日期'));
-        const visCols = visibleCols[section.key] || new Set<string>();
+        const infoKeys=['标题',...new Set(rawItems.flatMap(r=>sharedFacts(r).map(([key])=>key))),'图片',...(['food','theater'].includes(section.key)?['平均评分']:[])]
+        const sharedColumns:ColumnDef[]=infoKeys.map(key=>({
+          key,label:key,defaultOn:key!=='平均评分',
+          render:r=><td>{String(getSortValue(r,section.key,key))}</td>,sortValue:r=>getSortValue(r,section.key,key)
+        }))
+        const memberKeys=[...(['food','theater'].includes(section.key)?['评分']:[]),'标签',section.key==='food'?'感想 / 菜品评分':'感想']
+        const allCols = shared?sharedColumns:(ALL_COLUMNS[section.key] || []);
+        const hidden=sharedHidden[section.key]||['平均评分']
+        const visCols = shared?new Set([...infoKeys,...memberKeys].filter(key=>!hidden.includes(key))):visibleCols[section.key] || new Set<string>();
+        const toggleShared=(key:string)=>setSharedHidden(prev=>{
+          const h=new Set(prev[section.key]||['平均评分'])
+          h.has(key)?h.delete(key):h.add(key)
+          return {...prev,[section.key]:[...h]}
+        })
+
         const activeCols = allCols.filter(c => visCols.has(c.key));
         const getFields = fieldGetters[section.key];
 
@@ -490,10 +515,10 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                     {colPickerOpen === section.key && (
                       <div className="absolute right-0 top-full mt-1 w-44 bg-white  rounded-xl shadow-xl border border-gray-200  py-2 z-50 max-h-[300px] overflow-y-auto">
                         <div className="px-3 py-1.5 text-[10px] font-black text-gray-400  uppercase tracking-wider">显示列</div>
-                        {allCols.map(col => (
+                        {(shared?[...allCols,...memberKeys.map(key=>({key,label:key}))]:allCols).map(col => (
                           <button
                             key={col.key}
-                            onClick={() => toggleCol(section.key, col.key)}
+                            onClick={() => shared?toggleShared(col.key):toggleCol(section.key, col.key)}
                             className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-gray-700  hover:bg-gray-50  transition-colors"
                           >
                             {visCols.has(col.key)
@@ -545,12 +570,32 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                                 </button>
                               </th>
                             ))}
-                            {shared&&['共同信息','参与者记录'].map(label=><th key={label} className="px-3 py-2 text-xs font-bold text-slate-500">{label}</th>)}
+                            {shared&&['成员',...memberKeys.filter(k=>visCols.has(k))].map(label=><th key={label} className="px-3 py-2 text-xs font-bold text-slate-500">{label}</th>)}
                             <th className="px-3 py-2 text-[10px] font-black text-gray-400  uppercase tracking-wider w-12">操作</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {pageItems.map(r => (
+                          {pageItems.map(r => shared?(()=>{
+                            const people=visibleParticipants(r)
+                            const count=Math.max(1,people.length)
+                            return <React.Fragment key={r.id}>{(people.length?people:[undefined]).map((person,i)=><tr key={person?.id||i}
+                              className={`text-xs align-top border-b transition-colors ${i===count-1?'border-slate-200':'border-slate-100'} ${selected.has(r.id)?'bg-blue-50/60':section.bgRow} ${deletingIds.has(r.id)?'opacity-30 pointer-events-none':''}`}>
+                              {i===0&&<>
+                              <td rowSpan={count} className="px-3 py-3 align-middle"><button onClick={()=>toggleSelect(r.id)} className="text-slate-400">{selected.has(r.id)?<CheckSquare size={14}/>:<Square size={14}/>}</button></td>
+                              {activeCols.map(col=>{
+                                const val=col.key==='标题'?r.title:col.key==='平均评分'?average(r)?.toFixed(1):sharedFacts(r).find(([k])=>k===col.key)?.[1]
+                                return <td rowSpan={count} key={col.key} className={`px-3 py-3 align-middle border-r border-slate-100 min-w-24 max-w-52 break-words ${col.key==='标题'?'font-bold text-slate-800 text-sm':'text-slate-600'}`}>
+                                {col.key==='图片'?r.imageUrls.length?<div className="flex flex-wrap gap-1 items-center">{r.imageUrls.slice(0,2).map((url,index)=><button key={index} onClick={()=>preview?.(url)}><img loading="lazy" className="size-9 object-cover rounded-md" src={url} alt="共同照片"/></button>)}<span>{r.imageUrls.length}张</span></div>:'—':val??'—'}
+                                </td>
+                              })}
+                              </>}
+                              <td className="px-3 py-3 whitespace-nowrap min-w-28 font-semibold"><span className="mr-1 text-base">{person?.avatar}</span>{person?.name||'—'}</td>
+                              {visCols.has('评分')&&<td className="px-3 py-3 min-w-32">{person&&<Rating person={person}/>}</td>}
+                              {visCols.has('标签')&&<td className="px-3 py-3 min-w-28 max-w-48">{person&&<MemberTags person={person}/>}</td>}
+                              {(visCols.has('感想 / 菜品评分')||visCols.has('感想'))&&<td className="px-3 py-3 min-w-48 max-w-80 break-words">{person&&<MemberThought person={person} compact/>}</td>}
+                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle"><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></td>}
+                            </tr>)}</React.Fragment>
+                          })():(
                             <tr key={r.id}
                               className={`border-b border-gray-50  transition-all ${section.bgRow} ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 ' : ''}`}>
                               <td className="px-3 py-2.5 w-8">
@@ -559,7 +604,6 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                                 </button>
                               </td>
                               {activeCols.map(col => <React.Fragment key={col.key}>{col.render(r)}</React.Fragment>)}
-                              {shared&&(['facts','notes'] as const).map(part=><td key={part} className="min-w-60 max-w-96 whitespace-normal align-top px-3 py-2"><SharedDetails record={r} part={part} preview={preview}/></td>)}
                               <td className="px-3 py-2.5 w-12">
                                 <button onClick={() => onEditRecord(r, r.dateStr)}
                                   className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all" title="编辑">
@@ -591,7 +635,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               </button>
                             </div>
                             {/* Fields grid */}
-                            {shared?<SharedDetails record={r} preview={preview}/>:<div className="grid grid-cols-2 gap-x-4 gap-y-1 ml-6">
+                            {shared?<><SharedFacts record={r} preview={preview}/><MemberNotes record={r} compact edit={()=>onEditRecord(r,r.dateStr)}/></>:<div className="grid grid-cols-2 gap-x-4 gap-y-1 ml-6">
                               {fields.map((f, i) => (
                                 <div key={i} className="flex items-start gap-1 min-w-0">
                                   <span className="text-[10px] font-bold text-gray-400  shrink-0 mt-0.5">{f.label}</span>
