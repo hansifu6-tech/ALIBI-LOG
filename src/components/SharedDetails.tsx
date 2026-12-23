@@ -34,20 +34,20 @@ export function PrivateLock({person,field}:{person:ParticipantView;field:string}
  return person.self&&person.privateFields?.includes(field)?<span title="未向当前全部参与者公开" aria-label="含私有信息" className="inline-flex text-slate-400 align-middle"><LockKeyhole size={12}/></span>:null
 }
 export function Rating({person}:{person:ParticipantView}){
- return person.score!=null?<span className="inline-flex flex-wrap items-center gap-1 text-amber-600 font-bold tabular-nums" aria-label={'评分 '+person.score}>
-   <span className="inline-flex gap-px">{[1,2,3,4,5].map(n=><Star key={n} size={13} className={n<=Math.round(person.score!)?'fill-amber-400 text-amber-400':'text-slate-300'}/>)}</span>{person.score.toFixed(1)} <PrivateLock person={person} field="score"/>
+ return person.score!=null?<span className="inline-flex shrink-0 items-center gap-1 leading-none text-amber-600 font-bold tabular-nums" aria-label={'评分 '+person.score}>
+   <span className="inline-flex items-center gap-px">{[1,2,3,4,5].map(n=><Star key={n} size={13} className={n<=Math.round(person.score!)?'fill-amber-400 text-amber-400':'text-slate-300'}/>)}</span>{person.score.toFixed(1)} <PrivateLock person={person} field="score"/>
  </span>:null
 }
 export function MemberTags({person}:{person:ParticipantView}){
  if(!person.tags.length)return null
- return <span className="inline-flex flex-wrap items-center gap-1">{person.tags.map(t=><span key={t} className="rounded-full px-2 py-0.5 bg-white/85 border border-slate-200/70 text-slate-600 text-[11px]">{t}</span>)}{!!person.tags.length&&<PrivateLock person={person} field="tags"/>}</span>
+ return <span className="inline-flex flex-wrap items-center gap-1">{person.tags.map(t=><span key={t} className="rounded-full px-2 py-0.5 bg-white/85 border border-slate-200/70 text-slate-600 text-[11px] leading-4">{t}</span>)}{!!person.tags.length&&<PrivateLock person={person} field="tags"/>}</span>
 }
 export function MemberThought({person,compact=false}:{person:ParticipantView;compact?:boolean}){
  const dishes=Object.entries(person.dishes||{})
  if(!person.thought&&!dishes.length)return null
  return <div className="space-y-1 min-w-0">
  {person.thought&& (compact&&person.thought.length>40?<details className="group"><summary className="cursor-pointer list-none"><span className="group-open:hidden">{person.thought.slice(0,40)}…</span><span className="hidden group-open:inline">收起感想</span> <ChevronDown size={12} className="inline group-open:rotate-180"/> <PrivateLock person={person} field="thought"/></summary><p className="whitespace-pre-wrap break-words mt-1">{person.thought}</p></details>:<p className="whitespace-pre-wrap break-words">{person.thought} <PrivateLock person={person} field="thought"/></p>)}
- {!!dishes.length&&<details open={!compact&&dishes.length<=3}><summary className="cursor-pointer text-xs text-slate-500">菜品评分（{dishes.length}） <PrivateLock person={person} field="score"/></summary><div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-1">{dishes.map(([name,rating])=><span key={name}>{name} <span className="text-amber-600">★ {rating}</span></span>)}</div></details>}
+ {!!dishes.length&&<div><div className="text-xs text-slate-500 flex items-center gap-1">菜品评分（{dishes.length}） <PrivateLock person={person} field="score"/></div><div className="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-1">{dishes.map(([name,rating])=><span key={name} className="inline-flex flex-wrap items-center gap-1.5"><span>{name}</span><span className="inline-flex items-center gap-px shrink-0" aria-label={rating+' / 5'}>{Array.from({length:5},(_,i)=><span key={i} style={{fontSize:'10px',color:i<rating?'#f59e0b':'#e5e7eb',lineHeight:1}}>★</span>)}</span></span>)}</div></div>}
  </div>
 }
 export function SharedFacts({record,preview,photos=true}:{record:EventRecord;preview?:(url:string)=>void;photos?:boolean}){
@@ -71,7 +71,7 @@ export function MemberNotes({record,compact=false}:{record:EventRecord;edit:()=>
      <div className={'min-w-0 max-w-[84%] flex flex-col '+(p.self?'items-end':'items-start')}>
        <div className="text-xs font-medium text-slate-500 mb-1 px-1">{p.name}</div>
        <div className={'rounded-2xl px-3 py-2.5 space-y-2 text-sm leading-relaxed break-words min-w-0 max-w-full '+(p.self?'rounded-tr-sm':'rounded-tl-sm bg-slate-100')} style={p.self?{backgroundColor:'color-mix(in srgb, var(--space, #6366f1) 13%, white)'}:undefined}>
-         <Rating person={p}/><MemberTags person={p}/><MemberThought person={p}/>
+         {(p.score!=null||p.tags.length>0)&&<div className="flex flex-wrap items-center gap-x-2 gap-y-1"><Rating person={p}/><MemberTags person={p}/></div>}<MemberThought person={p}/>
        </div>
      </div>
    </div>)}
