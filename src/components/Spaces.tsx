@@ -60,9 +60,8 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
 function Picker({values,value,choose}:{values:string[];value:string;choose:(item:string)=>void}){
   return <div className="space-picker">{values.map(v=><button type="button" key={v} aria-pressed={v===value} onClick={()=>choose(v)}>{v}</button>)}</div>
 }
-export function Spaces({userId,children,journal}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void)=>ReactNode}){
+export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
  const [data,setData]=useState<Snapshot>()
- const [view,setView]=useState<'calendar'|'timeline'|'table'>('calendar')
  const [message,setMessage]=useState('')
  useEffect(()=>{
    if(!message)return
@@ -123,7 +122,7 @@ export function Spaces({userId,children,journal}:{journal:SharedJournal;userId:s
    window.addEventListener('focus',refresh)
    return ()=>window.removeEventListener('focus',refresh)
  },[selected,page,run])
- const select=(id:string)=>{setMessage('');setView('calendar');setSelected(id);go(null);window.scrollTo(0,0)}
+ const select=(id:string)=>{setMessage('');setSelected(id);go(null);window.scrollTo(0,0)}
  async function save(){
    if(page==='profile'){
      if(await run('profile',{nickname:nickname.trim(),avatar}))go(null)
