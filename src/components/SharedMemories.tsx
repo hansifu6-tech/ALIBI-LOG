@@ -15,7 +15,7 @@ function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;ch
 }
 function Ranked({rows,choose,empty}:{rows:{name:string;records:EventRecord[]}[];choose:(detail:Detail)=>void;empty:string}){
   if(!rows.length)return <p className="memory-muted">{empty}</p>
-  return <div className="memory-ranks">{rows.map((row,i)=><button key={row.name+'-'+i} onClick={()=>choose({title:row.name,records:row.records})}>
+  return <div className="memory-ranks">{rows.slice(0,3).map((row,i)=><button key={row.name+'-'+i} onClick={()=>choose({title:row.name,records:row.records})}>
     <span className="memory-rank">{i+1}</span><span className="memory-rank-name"><b>{row.name}</b><span className="memory-bar"><i style={{width:100*row.records.length/rows[0].records.length+'%'}}/></span></span><span>{row.records.length} 次</span>
   </button>)}</div>
 }
