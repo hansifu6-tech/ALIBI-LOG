@@ -19,8 +19,9 @@ import { FoodSummary } from './components/FoodSummary';
 import { FunctionHub } from './components/FunctionHub';
 import { GlobalFilter } from './components/GlobalFilter';
 import { TravelSummary } from './components/TravelSummary';
+import { HabitSummary } from './components/HabitSummary';
 import { TableView } from './components/TableView';
-import type { CalendarRecord, EventRecord } from './types';
+import type { CalendarRecord, DailyRecord, EventRecord } from './types';
 
 // ── Inline component (avoids external file import issue on Vercel) ────
 function ImageLightbox({ imageUrl, onClose }: { imageUrl: string; onClose: () => void }) {
@@ -89,7 +90,6 @@ function App() {
     }),...shared.personal]
   },[privateRecords,shared.personal,shared.entries])
   const [isModalOpen, setIsModalOpen]         = useState(false);
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [selectedDate, setSelectedDate]       = useState<Date | null>(null);
   const [editingRecord, setEditingRecord]     = useState<{ record: CalendarRecord; dateStr: string } | null>(null);
   const [viewMode, setViewMode]               = useState<'calendar' | 'timeline' | 'table'>('calendar');
@@ -237,6 +237,7 @@ function App() {
         <Route path="/theater-summary" element={<TheaterSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
+        <Route path="/habit-summary" element={<HabitSummary records={records.filter(r => r.type === 'daily') as DailyRecord[]} />} />
         <Route path="/" element={
           <Spaces converted={fetchRecords} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
             ...shared,open:handleOpenModal,preview:setPreviewImage,
@@ -294,7 +295,7 @@ function App() {
                 <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
                   {panel==='reports' ? <>
-                    {isHabitMode && <button data-tone="blue" onClick={()=>{setViewMode('calendar');setIsShareModalOpen(true)}}><CalendarCheck className="text-blue-500"/>打卡海报</button>}
+                    {isHabitMode && <button data-tone="blue" onClick={()=>navigate('/habit-summary')}><CalendarCheck className="text-blue-500"/>打卡总结</button>}
                     {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
                     {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
@@ -332,8 +333,6 @@ function App() {
                   tags={tags}
                   onUpdateRecord={updateRecord}
                   hideAllSpecialEvents={false}
-                  isShareModalOpen={isShareModalOpen}
-                  onCloseShareModal={() => setIsShareModalOpen(false)}
                   showRainbowBorder={showRainbowBorder}
                   isHabitMode={isHabitMode}
                 />
