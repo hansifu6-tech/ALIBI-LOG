@@ -190,7 +190,7 @@ function Location({
     </>
   )
 }
-type Feed = { rows: Favorite[]; cats: Record<string, Category[]> | null }
+type Feed = { resolveFavorites?: boolean; rows: Favorite[]; cats: Record<string, Category[]> | null }
 function Shelf({
   me,switchSpace,
   space,
@@ -276,7 +276,7 @@ function Shelf({
     put(item)
     go('edit')
   }
-  const [notice,notifyCard]=useState<{id?:string;text:string}>()
+  const [notice,notifyCard]=useState<{id?:string;text:string;error?:boolean}>()
   async function mergeFavorite(personal:Favorite,target:Favorite,editing=false){
     const prefer=await chooseFavorite(personal,target)
     if(!prefer)return
@@ -284,7 +284,7 @@ function Shelf({
       personalId:personal.id,personalRevision:personal.revision,prefer})
   }
   useEffect(()=>{
-    if(!notice)return
+    if(!notice||notice.error)return
     const timer=setTimeout(()=>notifyCard(undefined),3600)
     return ()=>clearTimeout(timer)
   },[notice])
@@ -295,8 +295,9 @@ function Shelf({
         active={space?!r.hidden:!!r.spaces.length} disabled={busy} click={()=>{
           if(space){
             const existing=r.hidden&&duplicateOf(r)
-            if(existing){void mergeFavorite(existing,r);return}
-            void run('visibility',{id:r.id,revision:r.revision,hidden:!r.hidden})
+            if(existing&&!feed?.resolveFavorites){void mergeFavorite(existing,r);return}
+            notifyCard(undefined)
+            void run('visibility',{id:r.id,revision:r.revision,hidden:!r.hidden,resolve:true})
           }else{warn('');put(r);go('share')}
         }}/>}
     </div>
@@ -319,7 +320,7 @@ function Shelf({
       {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
         <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
       </span>}
-      {inline&&notice&&notice.id===r.id&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">✓ {notice.text}</span>}
+      {inline&&notice&&notice.id===r.id&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">{notice.error?'ⓘ':'✓'} {notice.text}</span>}
     </button>
   }
   async function remove(){
@@ -337,9 +338,15 @@ function Shelf({
         payload:action==='list'?payload:{...payload,op:crypto.randomUUID()},
       })
       if (error) {
-        if(action==='visibility'){
-          set(previousFeed)
-          if(error.message.includes('已有相同收藏')){notifyCard({id:toggle.id,text:"已有相同收藏，请刷新后重试"});return}
+        if(action==='visibility')set(previousFeed)
+        if(action==='visibility'||action==='merge_favorite'){
+          const message=error.message.includes('未知操作')||error.code==='PGRST202'
+            ?'测试库尚未更新收藏合并脚本，请执行最新版 favorite_merge.sql'
+            :error.message
+          const text=message+' ('+(error.code||'请求失败')+')'
+          if(page==='list')notifyCard({id:toggle.id,text,error:true})
+          else warn(text)
+          return
         }
         warn(
           error.code === 'PGRST202'
@@ -349,7 +356,14 @@ function Shelf({
         return
       }
       set(data)
-      if(action==='merge_favorite'){
+      if(action==='visibility'&&data.matchId){
+        const current=data.rows.find((x:Favorite)=>x.id===toggle.id)
+        const existing=data.rows.find((x:Favorite)=>x.id===data.matchId)
+        if(!existing||!current){notifyCard({id:toggle.id,text:'收藏已变化，请刷新后重试',error:true});return}
+        await mergeFavorite(existing,current)
+        return
+      }
+      if(action==='merge_favorite'||data.merged){
         notifyCard({id:toggle.id,text:'已与我的收藏合并'})
         if(page==='list')return
       }

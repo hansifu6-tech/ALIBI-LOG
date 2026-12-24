@@ -11,7 +11,7 @@ await db.exec(['shared_events','shared_record_lifecycle','favorites','space_savi
 async function call(user,action='list',payload={},name='alibi_shelf'){
  await db.exec(`set app.me='${user}'; set role authenticated`)
  let result=(await db.query('select public.'+name+'($1,$2) as x',[action,JSON.stringify(payload)])).rows[0].x
- return result.rows||result
+ return payload.resolve?result:result.rows||result
 }
 
 const event=(u,x='list',p={})=>call(u,x,p,'alibi_events')
@@ -156,5 +156,27 @@ for(const prefer of ['auto','shared','personal']){
  assert.equal((await call(a)).filter(x=>x.name===base.name).length,1)
 }
 console.log('favorite auto merge, both conflict choices, stale input, permissions and exit ok')
+for(const conflict of [true,false]){
+ const base={...fav,spaces:[t],name:'旺德福'+Number(conflict),place:{city:'合肥市',name:'旺德福牛排馆',address:'金寨路330号',poiId:'sample'+Number(conflict)}}
+ const src=(await call(c,'save_v4',{...base,spaces:[],again:!conflict})).find(x=>x.name===base.name)
+ const dest=(await call(a,'save_v4',base)).find(x=>x.name===base.name)
+ const request={id:dest.id,revision:dest.revision,hidden:false,resolve:true,op:crypto.randomUUID()}
+ const response=await call(c,'visibility',request)
+ assert.equal(response.resolveFavorites,true)
+ if(conflict){
+   assert.equal(response.matchId,src.id)
+   assert.equal(response.rows.find(x=>x.id===dest.id).hidden,true)
+   assert.equal(response.rows.find(x=>x.id===src.id).hidden,false)
+   await call(c,'merge_favorite',{id:dest.id,revision:dest.revision,personalId:src.id,personalRevision:src.revision,prefer:'personal',hidden:false})
+ }else{
+   assert.equal(response.merged,true)
+   await call(c,'visibility',request)
+ }
+ const list=(await call(c)).filter(x=>x.name===base.name)
+ assert.equal(list.length,1)
+ assert.equal(list[0].hidden,false)
+ assert.equal(list[0].again,!conflict)
+}
+console.log('server-side matching, conflict cancellation and replay passed')
 }catch(e){console.log(e.message,e.where,e.position,e.stack?.slice(0,300));process.exitCode=1}
 await db.close()

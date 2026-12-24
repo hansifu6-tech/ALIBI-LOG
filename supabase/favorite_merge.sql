@@ -67,6 +67,20 @@ begin
  end if;
  if action='visibility' then
    if previous is null then raise exception '该收藏已经不在共享空间'; end if;
+   -- Match against the caller's current personal shelf, never another member's.
+   if personal and choice is null and payload->>'resolve'='true' and not (me=any(f.enrolled)) then
+     select a.* into src from alibi.shelf a
+       where a.id<>fid and (a.owner_id=me or (me=any(a.enrolled) and exists(
+         select from alibi.shelf_access x where x.item=a.id and x.person=me)))
+       and (a.origin_id=f.origin_id or alibi.matches(a,f))
+       order by (a.origin_id=f.origin_id) desc, a.created, a.id limit 1 for update;
+     if found then
+       if (src.name,src.category,src.again,src.place) is distinct from (f.name,f.category,f.again,f.place) then
+         return public.alibi_shelf('list','{}'::jsonb)||jsonb_build_object('matchId',src.id);
+       end if;
+       choice:='auto';
+     end if;
+   end if;
    update alibi.shelf set enrolled=case when personal then array_append(array_remove(enrolled,me),me) else array_remove(enrolled,me) end where id=fid;
  elsif action in ('link','unlink') then
    if action='link' then
@@ -151,7 +165,7 @@ begin
    end if;
  end if;
  elsif action is distinct from 'list' then raise exception '未知操作'; end if;
- return jsonb_build_object('rows',coalesce((select jsonb_agg((to_jsonb(a)-'enrolled'-'hidden'-'owner_id')||
+ return jsonb_build_object('resolveFavorites',true,'merged',choice is not null,'rows',coalesce((select jsonb_agg((to_jsonb(a)-'enrolled'-'hidden'-'owner_id')||
   jsonb_build_object('links',array(select record_id from alibi.shelf_links l where l.person=me and l.item=a.id),'hidden',not(me=any(a.enrolled)),'spaces',coalesce(b.ids,'{}'::uuid[]),'space',b.ids[1]) order by a.created desc)
   from alibi.shelf a left join (select item,array_agg(x.sid order by x.sid) ids from alibi.shelf_access x where person=me group by item) b on b.item=a.id
   where a.owner_id=me or b.ids is not null),'[]'),

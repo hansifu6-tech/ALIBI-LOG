@@ -454,11 +454,22 @@ function TimelineViewInner({
                         <div className="flex-1 min-w-0">
                           <div className="flex justify-between items-start gap-4">
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5 sm:gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-                                <h3 className="text-lg font-bold text-slate-800  leading-tight">
+                                <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
+                                <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
+                              <FavoriteButton record={record}/>
+                              <button 
+                                onClick={() => onEditRecord(record, record.dateStr)}
+                                className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                title="编辑记录"
+                              >
+                                <Edit3 size={18} />
+                              </button>
+                              <RecordShortcut record={record}/>
+                            </div>
                               </div>
 
                               {<>
@@ -533,17 +544,6 @@ function TimelineViewInner({
                             </div>
 
                             {/* Edit Button */}
-                            <div className="flex flex-col items-end gap-2 shrink-0">
-                              <FavoriteButton record={record}/>
-                              <button 
-                                onClick={() => onEditRecord(record, record.dateStr)}
-                                className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
-                                title="编辑记录"
-                              >
-                                <Edit3 size={18} />
-                              </button>
-                              <RecordShortcut record={record}/>
-                            </div>
                           </div>
 
                           {/* Images */}
@@ -874,11 +874,23 @@ function TimelineViewInner({
                           {/* Title & Tags */}
                           <div className="flex justify-between items-start gap-4">
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5 sm:gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
-                                <h3 className="text-lg font-bold text-slate-800  leading-tight">
+                                <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
+                                <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
+                              {/* Edit Button */}
+                              <FavoriteButton record={record}/>
+                              <button 
+                                onClick={() => onEditRecord(record, record.dateStr)}
+                                className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                title="编辑记录"
+                              >
+                                <Edit3 size={18} />
+                              </button>
+                              <RecordShortcut record={record}/>
+                            </div>
                               </div>
                               
                           <div className="flex items-start gap-2">
@@ -1198,18 +1210,6 @@ function TimelineViewInner({
                               </>}
                             </div>
                             
-                            <div className="flex flex-col items-end gap-2 shrink-0">
-                              {/* Edit Button */}
-                              <FavoriteButton record={record}/>
-                              <button 
-                                onClick={() => onEditRecord(record, record.dateStr)}
-                                className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
-                                title="编辑记录"
-                              >
-                                <Edit3 size={18} />
-                              </button>
-                              <RecordShortcut record={record}/>
-                            </div>
                           </div>
 
 
