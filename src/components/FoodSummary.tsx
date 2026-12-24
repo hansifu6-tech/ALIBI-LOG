@@ -1,10 +1,12 @@
 import {showNotice} from './Feedback'
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Utensils, MapPin, Star, Calendar, TrendingUp, CheckSquare, Square, Filter, Trophy, DollarSign, Store, Map as MapIcon, Download, X, Share2 } from 'lucide-react';
+import { ArrowLeft, Utensils, MapPin, Star, Calendar, TrendingUp, CheckSquare, Square, Filter, Trophy, DollarSign, Store, Map as MapIcon, X, Share2, ChevronRight, Loader2 } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import type { EventRecord, RecordTag, FoodMetadata } from '../types';
 import { FoodMap } from './FoodMap';
+import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import './MemoryExport.css';
 
 interface FoodSummaryProps {
   records: EventRecord[];
@@ -16,8 +18,20 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   const [selectedYears, setSelectedYears] = useState<string[]>([]);
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
-  const [posterImage, setPosterImage] = useState<string | null>(null);
+  const [leaderboardCollapsed, setLeaderboardCollapsed] = useState(false);
+  const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const [isPosterLoading, setIsPosterLoading] = useState(false);
+  const summaryAreaRef = useRef<HTMLDivElement>(null);
+  const pieChartRef = useRef<any>(null);
+  const exportDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!exportResult) return;
+    exportDialogRef.current?.showModal();
+    return () => {
+      if (exportResult.url) URL.revokeObjectURL(exportResult.url);
+    };
+  }, [exportResult]);
 
   // Food tags
   const foodTags = useMemo(() => tags.filter(t => t.tag_type === 'food'), [tags]);
@@ -217,90 +231,97 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     return `${fy}.${fm} - ${ly}.${lm}`;
   }, [selectedYears, selectedMonths, filteredRecords]);
 
-  // ── Top 5 Restaurants ──
-  const top5Restaurants = useMemo(() => {
-    const rMap: Record<string, { name: string; rating: number; count: number }> = {};
-    filteredRecords.forEach(r => {
-      const extra = r.extra_data as FoodMetadata | undefined;
-      const name = extra?.restaurant || r.title || '';
-      if (!name || !extra?.rating) return;
-      const existing = rMap[name];
-      if (!existing || extra.rating > existing.rating) {
-        rMap[name] = { name, rating: extra.rating, count: (existing?.count || 0) + 1 };
-      } else {
-        rMap[name] = { ...existing, count: existing.count + 1 };
-      }
-    });
-    return Object.values(rMap).sort((a, b) => b.rating - a.rating).slice(0, 5);
-  }, [filteredRecords]);
-
-  // ── Top 5 Dishes ──
-  const top5Dishes = useMemo(() => {
-    const dishes: { dish: string; rating: number; restaurant: string }[] = [];
-    filteredRecords.forEach(r => {
-      const extra = r.extra_data as FoodMetadata | undefined;
-      const restaurant = extra?.restaurant || r.title || '';
-      if (!extra?.dishes) return;
-      extra.dishes.forEach(d => {
-        if (d.name && d.rating && d.rating > 0) {
-          dishes.push({ dish: d.name, rating: d.rating, restaurant });
-        }
-      });
-    });
-    return dishes.sort((a, b) => b.rating - a.rating).slice(0, 5);
-  }, [filteredRecords]);
-
   // ── Poster Export ──
   const handleExportPoster = async () => {
+    if (isPosterLoading || !summaryAreaRef.current) return;
     setIsPosterLoading(true);
     try {
-      if (!(window as any).html2canvas) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = 'https://html2canvas.hertzen.com/dist/html2canvas.min.js';
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
+      const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('.export-hide').forEach(el => el.remove());
+
+      snapshotECharts(clone, [
+        { selector: '[data-export-chart="pie"]', instance: pieChartRef.current?.getEchartsInstance?.(), alt: '标签占比' },
+      ]);
+
+      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
+      if (headerBlock) {
+        const tagText = selectedTagNames.length === foodTags.length
+          ? '全部标签'
+          : (selectedTagNames.length > 0 ? selectedTagNames.join('、') : '未选标签');
+        const caption = document.createElement('p');
+        caption.textContent = `${posterTimeLabel} · ${tagText}`;
+        caption.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#d97706;';
+        headerBlock.appendChild(caption);
       }
-      await new Promise(r => setTimeout(r, 600));
-      const el = document.getElementById('food-poster-template');
-      if (!el) { setIsPosterLoading(false); return; }
 
-      const cloneContainer = document.createElement('div');
-      cloneContainer.style.cssText = 'position:fixed;left:-9999px;top:0;width:750px;';
-      const clone = el.cloneNode(true) as HTMLElement;
-      clone.style.cssText = 'margin:0;position:static;width:750px;max-width:none;';
-      cloneContainer.appendChild(clone);
-      document.body.appendChild(cloneContainer);
+      const footer = document.createElement('footer');
+      footer.className = 'food-export-footer';
+      footer.textContent = 'ALIBI LOG  ·  美食总结';
+      clone.appendChild(footer);
 
-      const h2c = (window as any).html2canvas;
-      const canvas = await h2c(clone, {
-        useCORS: true, scale: 2, backgroundColor: '#1a1a2e',
-        windowWidth: 750, x: 0, y: 0
+      const docStyles = collectDocumentStyles();
+      const extraStyles = `
+        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .food-export-page {
+          --bg-color: #FDFCF9;
+          --text-color: #0f172a;
+          width: ${EXPORT_WIDTH}px;
+          padding: 20px;
+          background: #FDFCF9;
+          color: #0f172a;
+          box-sizing: border-box;
+        }
+        .food-export-footer {
+          text-align: center;
+          color: #d97706;
+          font-size: 12px;
+          letter-spacing: 3px;
+          font-weight: 700;
+          padding: 18px 10px 6px;
+        }
+      `;
+
+      const blob = await rasterizeElementToPng({
+        width: EXPORT_WIDTH,
+        createPage: (doc) => {
+          const page = doc.createElement('div');
+          page.className = 'food-export-page';
+          const style = doc.createElement('style');
+          style.textContent = docStyles + '\n' + extraStyles;
+          page.append(style, clone);
+          return page;
+        },
       });
-      document.body.removeChild(cloneContainer);
-      setPosterImage(canvas.toDataURL('image/png'));
-    } catch (err) {
-      showNotice('海报生成失败，请重试');
+
+      setExportResult({
+        url: URL.createObjectURL(blob),
+        note: '仅包含当前筛选条件下的统计内容，美食地图已略过。手机可长按图片保存。',
+      });
+    } catch {
+      showNotice('长图生成失败，请尝试折叠评分榜、缩短筛选范围或使用其他浏览器');
     } finally {
       setIsPosterLoading(false);
     }
   };
 
+  const visibleLeaderboardTags = useMemo(
+    () => foodTags.filter(tag => selectedTagNames.includes(tag.name)),
+    [foodTags, selectedTagNames]
+  );
+
   return (
     <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <div ref={summaryAreaRef} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/')}
-              className="p-2.5 bg-white hover:bg-gray-50 rounded-xl transition-all border border-gray-100 shadow-sm text-slate-900"
+              className="p-2.5 bg-white hover:bg-gray-50 rounded-xl transition-all border border-gray-100 shadow-sm text-slate-900 export-hide"
             >
               <ArrowLeft size={20} />
             </button>
-            <div>
+            <div data-export-header="true">
               <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
                 <Utensils className="text-amber-500" />
                 美食总结
@@ -312,7 +333,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShowFilterPanel(!showFilterPanel)}
-              className={`flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all shadow-sm hover:shadow-md ${showFilterPanel ? 'bg-amber-500 text-white' : 'bg-white text-amber-600'}`}
+              className={`flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all shadow-sm hover:shadow-md export-hide ${showFilterPanel ? 'bg-amber-500 text-white' : 'bg-white text-amber-600'}`}
             >
               <Filter size={20} />
               筛选记录
@@ -320,9 +341,9 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
             <button
               onClick={handleExportPoster}
               disabled={isPosterLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl shadow-lg shadow-amber-500/20 transition-all active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl shadow-lg shadow-amber-500/20 transition-all active:scale-95 disabled:opacity-50 export-hide"
             >
-              {isPosterLoading ? <div className="w-[18px] h-[18px] border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Share2 size={18} />}
+              {isPosterLoading ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />}
               <span className="text-sm font-bold">{isPosterLoading ? '生成中...' : '导出海报'}</span>
             </button>
           </div>
@@ -330,7 +351,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
         {/* Filter Panel */}
         {showFilterPanel && (
-          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300">
+          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300 export-hide">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Year */}
               <div className="space-y-4">
@@ -436,13 +457,15 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
               标签占比
             </h3>
             {Object.values(stats.categoryCount).some(v => v > 0) ? (
-              <ReactECharts option={pieOption} style={{ height: pieChartHeight }} />
+              <div data-export-chart="pie">
+                <ReactECharts ref={pieChartRef} option={pieOption} style={{ height: pieChartHeight }} />
+              </div>
             ) : (
               <div className="h-[280px] flex items-center justify-center text-gray-300 text-sm font-medium">暂无数据</div>
             )}
           </div>
 
-          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
+          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm export-hide">
             <h3 className="text-base font-black text-slate-800  mb-4 flex items-center gap-2">
               <MapIcon size={16} className="text-amber-500" />
               美食地图
@@ -454,54 +477,70 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
         </div>
 
         {/* Rating Leaderboard */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-black text-[var(--text-color)] flex items-center gap-2">
-            <Trophy size={20} className="text-amber-500" />
-            评分榜 · 各类 TOP 3
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {foodTags.map(tag => {
-              const topItems = (stats.categoryRatings[tag.name] || []).slice(0, 3);
-              return (
-                <div key={tag.id} className="bg-white  rounded-2xl p-5 border border-gray-100  shadow-sm">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="w-2 h-6 rounded-full bg-amber-400" />
-                    <h4 className="text-sm font-black text-slate-700  uppercase tracking-wide">{tag.name}</h4>
-                    <span className="text-[10px] text-gray-400 font-bold ml-auto">{stats.categoryCount[tag.name] || 0} 条</span>
-                  </div>
-                  {topItems.length > 0 ? (
-                    <div className="space-y-3">
-                      {topItems.map((item, i) => {
-                        const medalColors = ['text-amber-500', 'text-gray-400', 'text-orange-400'];
-                        const bgColors = ['bg-amber-50 ', 'bg-gray-50 ', 'bg-orange-50 '];
-                        return (
-                          <div key={`${tag.id}-${i}`} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl ${bgColors[i] || 'bg-gray-50'}`}>
-                            <span className={`text-lg font-black ${medalColors[i] || 'text-gray-400'}`}>
-                              {i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}
-                            </span>
-                            <span className="flex-1 text-sm font-bold text-slate-700  truncate">{item.name}</span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {item.count > 1 && (
-                                <span className="text-[10px] font-bold text-gray-400">{item.count}次</span>
-                              )}
-                              <Star size={12} className="text-amber-400" fill="currentColor" />
-                              <span className="text-sm font-black text-amber-600">{item.rating.toFixed(1)}</span>
-                            </div>
-                          </div>
-                        );
-                      })}
+        {visibleLeaderboardTags.length > 0 && (
+          <div className={`space-y-4 ${leaderboardCollapsed ? 'export-hide' : ''}`}>
+            <h3 className="text-lg font-black text-[var(--text-color)] flex items-center gap-2">
+              <Trophy size={20} className="text-amber-500" />
+              <span>评分榜 · 各类 TOP 3</span>
+              <button
+                type="button"
+                className="ml-auto w-[30px] h-[30px] rounded-full bg-amber-50 text-amber-600 inline-flex items-center justify-center hover:bg-amber-100 transition-colors export-hide"
+                aria-expanded={!leaderboardCollapsed}
+                aria-label={leaderboardCollapsed ? '展开评分榜' : '收起评分榜'}
+                onClick={() => setLeaderboardCollapsed(v => !v)}
+              >
+                <ChevronRight
+                  size={17}
+                  style={{ transform: leaderboardCollapsed ? undefined : 'rotate(90deg)', transition: 'transform 0.15s ease' }}
+                />
+              </button>
+            </h3>
+            {!leaderboardCollapsed && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleLeaderboardTags.map(tag => {
+                  const topItems = (stats.categoryRatings[tag.name] || []).slice(0, 3);
+                  return (
+                    <div key={tag.id} className="bg-white  rounded-2xl p-5 border border-gray-100  shadow-sm">
+                      <div className="flex items-center gap-2 mb-4">
+                        <div className="w-2 h-6 rounded-full bg-amber-400" />
+                        <h4 className="text-sm font-black text-slate-700  uppercase tracking-wide">{tag.name}</h4>
+                        <span className="text-[10px] text-gray-400 font-bold ml-auto">{stats.categoryCount[tag.name] || 0} 条</span>
+                      </div>
+                      {topItems.length > 0 ? (
+                        <div className="space-y-3">
+                          {topItems.map((item, i) => {
+                            const medalColors = ['text-amber-500', 'text-gray-400', 'text-orange-400'];
+                            const bgColors = ['bg-amber-50 ', 'bg-gray-50 ', 'bg-orange-50 '];
+                            return (
+                              <div key={`${tag.id}-${i}`} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl ${bgColors[i] || 'bg-gray-50'}`}>
+                                <span className={`text-lg font-black ${medalColors[i] || 'text-gray-400'}`}>
+                                  {i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}
+                                </span>
+                                <span className="flex-1 text-sm font-bold text-slate-700  truncate">{item.name}</span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {item.count > 1 && (
+                                    <span className="text-[10px] font-bold text-gray-400">{item.count}次</span>
+                                  )}
+                                  <Star size={12} className="text-amber-400" fill="currentColor" />
+                                  <span className="text-sm font-black text-amber-600">{item.rating.toFixed(1)}</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-300 italic text-center py-6">暂无评分记录</p>
+                      )}
                     </div>
-                  ) : (
-                    <p className="text-xs text-gray-300 italic text-center py-6">暂无评分记录</p>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
+        )}
 
         {/* Global Footer Disclaimer */}
-        <div className="mt-8 pb-6 text-center">
+        <div className="mt-8 pb-6 text-center export-hide">
           <p className="text-[12px] text-[#bbb]  leading-relaxed">
             本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
           </p>
@@ -509,150 +548,37 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
       </div>
 
       {/* ═══ Poster Preview Modal ═══ */}
-      {posterImage && (
-        <div className="fixed inset-0 z-[200] bg-black/90 flex flex-col items-center justify-center p-4 sm:p-10 animate-in fade-in duration-300">
-          <button onClick={() => setPosterImage(null)} className="absolute top-6 right-6 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all">
-            <X size={28} />
-          </button>
-          <div className="bg-white p-2 rounded-2xl shadow-2xl max-w-full max-h-[80vh] overflow-y-auto mb-6">
-            <img src={posterImage} alt="Food Summary Poster" className="w-full h-auto block rounded-xl shadow-lg" />
+      {exportResult && (
+        <dialog
+          ref={exportDialogRef}
+          className="memory-output"
+          style={{ ['--memory-ink' as string]: '#d97706' }}
+          onClose={() => setExportResult(undefined)}
+          aria-label="长图预览"
+        >
+          <div>
+            <strong>长图预览</strong>
+            {exportResult.url && (
+              <a href={exportResult.url} download="美食总结.png">
+                保存长图
+              </a>
+            )}
+            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
+              <X size={18} />
+            </button>
           </div>
-          <div className="text-white text-center space-y-3">
-            <p className="text-2xl font-black flex items-center justify-center gap-3">
-              <Download size={24} className="text-amber-400" /> 海报已生成
-            </p>
-            <p className="text-base text-gray-300 font-bold">长按上方图片保存到相册</p>
-          </div>
-        </div>
+          <p>{exportResult.note}</p>
+          {exportResult.url && (
+            <section>
+              <img
+                src={exportResult.url}
+                alt="美食总结长图"
+                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
+              />
+            </section>
+          )}
+        </dialog>
       )}
-
-      {/* ═══ Hidden Poster Template ═══ */}
-      <div
-        id="food-poster-template"
-        style={{
-          position: 'fixed', left: '-9999px', top: 0,
-          width: '750px',
-          fontFamily: '"PingFang SC", "Noto Serif SC", sans-serif',
-          color: '#ffffff',
-          backgroundColor: '#1a1a2e',
-          padding: '0',
-        }}
-      >
-        <div style={{
-          padding: '60px 48px',
-          background: 'linear-gradient(160deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%)',
-          display: 'flex', flexDirection: 'column', gap: '28px',
-        }}>
-
-          {/* Title area on dark bg */}
-          <div style={{ textAlign: 'center', padding: '20px 0 10px 0' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, letterSpacing: '0.5em', color: 'rgba(255,255,255,0.45)', marginBottom: '16px', textTransform: 'uppercase' }}>ALIBI LOG · FOOD ARCHIVE</div>
-            <div style={{ fontSize: '52px', fontWeight: 900, color: '#ffffff', letterSpacing: '0.25em', margin: '0 0 14px 0', textShadow: '0 2px 20px rgba(245,158,11,0.3)' }}>美 食 菜 单</div>
-            <div style={{ width: '80px', height: '3px', background: 'linear-gradient(90deg, transparent, #f59e0b, transparent)', margin: '0 auto 16px auto', borderRadius: '2px' }} />
-            <div style={{ fontSize: '20px', color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
-              {posterTimeLabel}
-            </div>
-          </div>
-
-          {/* Stats Card */}
-          <div style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: '20px', padding: '36px 40px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '24px' }}>
-              <span style={{ fontSize: '22px', fontWeight: 800, color: '#1a1a2e' }}>📊 数据总览</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#f59e0b', letterSpacing: '0.15em', fontStyle: 'italic' }}>DATA OVERVIEW</span>
-            </div>
-            {[
-              ['🏪 探店数', `${stats.uniqueCount} 家`],
-              ['💰 总花费', `¥${stats.totalSpend.toLocaleString()}`],
-              ['🏙️ 城市足迹', `${stats.cityCount} 城`],
-              ['📝 记录数量', `${filteredRecords.length} 条`],
-            ].map(([label, value], i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: '14px', fontSize: '22px' }}>
-                <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{label}</span>
-                <div style={{ flex: 1, borderTop: '3px dotted #94a3b8', margin: '0 14px', minWidth: '30px', position: 'relative', top: '12px' }} />
-                <span style={{ fontWeight: 800, color: '#f59e0b', whiteSpace: 'nowrap', fontSize: '24px' }}>{value}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Tag Distribution Card */}
-          {Object.entries(stats.categoryCount).filter(([_, c]) => c > 0).length > 0 && (
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: '20px', padding: '36px 40px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '24px' }}>
-                <span style={{ fontSize: '22px', fontWeight: 800, color: '#1a1a2e' }}>🏷️ 标签占比</span>
-                <span style={{ fontSize: '14px', fontWeight: 700, color: '#f59e0b', letterSpacing: '0.15em', fontStyle: 'italic' }}>TAG DISTRIBUTION</span>
-              </div>
-              {Object.entries(stats.categoryCount)
-                .filter(([_, count]) => count > 0)
-                .sort(([, a], [, b]) => b - a)
-                .map(([name, count], i) => {
-                  const total = Object.values(stats.categoryCount).reduce((s, c) => s + c, 0);
-                  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                  return (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: '14px', fontSize: '22px' }}>
-                      <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{name}</span>
-                      <div style={{ flex: 1, borderTop: '3px dotted #94a3b8', margin: '0 14px', minWidth: '30px', position: 'relative', top: '12px' }} />
-                      <span style={{ fontWeight: 800, color: '#f59e0b', whiteSpace: 'nowrap', fontSize: '22px' }}>{count}次 ({pct}%)</span>
-                    </div>
-                  );
-                })}
-            </div>
-          )}
-
-          {/* Top 5 Restaurants Card */}
-          {top5Restaurants.length > 0 && (
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: '20px', padding: '36px 40px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '24px' }}>
-                <span style={{ fontSize: '22px', fontWeight: 800, color: '#1a1a2e' }}>🏆 最佳餐厅 TOP 5</span>
-                <span style={{ fontSize: '14px', fontWeight: 700, color: '#f59e0b', letterSpacing: '0.15em', fontStyle: 'italic' }}>TOP 5 RESTAURANTS</span>
-              </div>
-              {top5Restaurants.map((r, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: '14px', fontSize: '22px' }}>
-                  <span style={{ fontWeight: 800, color: i === 0 ? '#d4a017' : i === 1 ? '#a0a0a0' : i === 2 ? '#cd7f32' : '#334155', marginRight: '12px', fontSize: '22px' }}>
-                    {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`}
-                  </span>
-                  <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{r.name}</span>
-                  <div style={{ flex: 1, borderTop: '3px dotted #94a3b8', margin: '0 14px', minWidth: '30px', position: 'relative', top: '12px' }} />
-                  <span style={{ fontWeight: 800, color: '#f59e0b', whiteSpace: 'nowrap', fontSize: '22px' }}>
-                    {'★'.repeat(Math.round(r.rating))} {r.rating.toFixed(1)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Top 5 Dishes Card */}
-          {top5Dishes.length > 0 && (
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: '20px', padding: '36px 40px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '24px' }}>
-                <span style={{ fontSize: '22px', fontWeight: 800, color: '#1a1a2e' }}>🍜 最佳菜品 TOP 5</span>
-                <span style={{ fontSize: '14px', fontWeight: 700, color: '#f59e0b', letterSpacing: '0.15em', fontStyle: 'italic' }}>TOP 5 DISHES</span>
-              </div>
-              {top5Dishes.map((d, i) => (
-                <div key={i} style={{ marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', fontSize: '22px' }}>
-                    <span style={{ fontWeight: 800, color: i === 0 ? '#d4a017' : i === 1 ? '#a0a0a0' : i === 2 ? '#cd7f32' : '#334155', marginRight: '12px', fontSize: '22px' }}>
-                      {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`}
-                    </span>
-                    <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{d.dish}</span>
-                    <div style={{ flex: 1, borderTop: '3px dotted #94a3b8', margin: '0 14px', minWidth: '30px', position: 'relative', top: '12px' }} />
-                    <span style={{ fontWeight: 800, color: '#f59e0b', whiteSpace: 'nowrap', fontSize: '22px' }}>
-                      {'★'.repeat(d.rating)} {d.rating}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '16px', color: '#94a3b8', marginLeft: '38px', marginTop: '4px', fontStyle: 'italic' }}>— {d.restaurant}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Bottom branding on dark */}
-          <div style={{ textAlign: 'center', padding: '16px 0 8px 0' }}>
-            <div style={{ fontSize: '28px', fontWeight: 900, color: '#ffffff', letterSpacing: '0.35em', marginBottom: '10px', textShadow: '0 2px 10px rgba(245,158,11,0.2)' }}>ALIBI LOG</div>
-            <div style={{ fontSize: '15px', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.2em' }}>你的生活本就值得记录</div>
-          </div>
-
-        </div>
-      </div>
     </div>
   );
 };

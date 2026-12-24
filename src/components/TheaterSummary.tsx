@@ -5,7 +5,7 @@ import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, Trendin
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts/core';
 import type { EventRecord, RecordTag, TheaterMetadata } from '../types';
-import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng } from '../utils/longImageExport';
+import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
 import { provinceData } from '../utils/cityData';
 import './MemoryExport.css';
 
@@ -361,24 +361,10 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       clone.querySelectorAll('.export-hide').forEach(el => el.remove());
 
       // Replace live ECharts canvases with crisp PNG snapshots
-      const chartSnapshots: Array<{ selector: string; ref: React.RefObject<any>; alt: string }> = [
-        { selector: '[data-export-chart="map"]', ref: echartsRef, alt: '各省足迹分布' },
-        { selector: '[data-export-chart="pie"]', ref: pieChartRef, alt: '观看类别构成' },
-      ];
-      for (const { selector, ref, alt } of chartSnapshots) {
-        const container = clone.querySelector<HTMLElement>(selector);
-        const instance = ref.current?.getEchartsInstance?.();
-        if (container && instance) {
-          const dataUrl = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });
-          container.innerHTML = '';
-          container.style.minHeight = '0';
-          const img = document.createElement('img');
-          img.src = dataUrl;
-          img.alt = alt;
-          img.style.cssText = 'width:100%;height:auto;display:block;';
-          container.appendChild(img);
-        }
-      }
+      snapshotECharts(clone, [
+        { selector: '[data-export-chart="map"]', instance: echartsRef.current?.getEchartsInstance?.(), alt: '各省足迹分布' },
+        { selector: '[data-export-chart="pie"]', instance: pieChartRef.current?.getEchartsInstance?.(), alt: '观看类别构成' },
+      ]);
 
       // Append active filter summary to the cloned header
       const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');

@@ -1,5 +1,27 @@
 export const EXPORT_WIDTH = 560
 
+export function snapshotECharts(
+  root: HTMLElement,
+  charts: Array<{ selector: string; instance: any; alt: string }>
+) {
+  for (const { selector, instance, alt } of charts) {
+    const container = root.querySelector<HTMLElement>(selector)
+    if (!container || !instance?.getDataURL) continue
+    const dataUrl = instance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: '#ffffff',
+    })
+    container.innerHTML = ''
+    container.style.minHeight = '0'
+    const img = document.createElement('img')
+    img.src = dataUrl
+    img.alt = alt
+    img.style.cssText = 'width:100%;height:auto;display:block;'
+    container.appendChild(img)
+  }
+}
+
 export function collectDocumentStyles(): string {
   const chunks: string[] = []
   for (const sheet of Array.from(document.styleSheets)) {
