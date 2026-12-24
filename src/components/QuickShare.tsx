@@ -5,7 +5,6 @@ import type {CalendarRecord,EventRecord} from '../types'
 import type {Sharing,SharedJournal} from './sharedJournal'
 import type {Space} from './Spaces'
 import {useAudience} from './SharingPanel'
-import {supabase} from '../supabase'
 
 type Props={journal:SharedJournal;space?:Space;converted:()=>Promise<void>}
 const Context=createContext<(Props&{show:(r:EventRecord)=>void})|null>(null)
@@ -60,12 +59,10 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
      const {entry,audience,visible,personal}=scope
      if(entry){
        if(await sharing.match(entry,entry,audience,!personal)){close();return}
-       const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{known:Object.fromEntries(sharing.entries.map(e=>[e.id,e.revision])),
+       await sharing.writeEvents('save_v4',{known:Object.fromEntries(sharing.entries.map(e=>[e.id,e.revision])),
          op:crypto.randomUUID(),id:entry.id,revision:entry.revision,facts:entry.facts,audience,hidden:!personal,
          mine:{...entry.mine,visible,viewers:audience}
-       }})
-       if(error)throw Error(error.message)
-       await sharing.refresh()
+       })
      }else if(scope.active){
        const files=await Promise.all(record.imageUrls.map(async(url,i)=>{
          const res=await fetch(url)
@@ -76,7 +73,7 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
        const extra=record.extra_data||{}
        await sharing.save({...record,parent_tag:record.parent_tag||'普通模式',extra_data:extra,
          imageUrls:[],reflection:record.reflection||extra.comment||extra.thought},undefined,audience,visible,files,record.id,!personal)
-       await converted()
+       void converted().catch(()=>showNotice('已保存，个人记录刷新失败，请刷新页面'))
      }
      close()
    }catch(e){if(!(e instanceof DOMException&&e.name==='AbortError'))warn(e instanceof Error?e.message:'保存失败，请重试')}

@@ -23,35 +23,88 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
  const lastFeed=useRef<Feed>(empty)
  const signedAt=useRef(0)
  const feed=state.me===userId?state:empty
+ const activeUser=useRef(userId)
+ activeUser.current=userId
+ const writes=useRef(0)
+ const overlappingWrites=useRef(false)
+ // The mutation RPC already returns the complete, permission-filtered event list.
+ // Publish that authoritative result before resolving any new image URLs.
+ const publish=useCallback((entries:Entry[],spaces:Space[],ticket:number,error?:string)=>{
+   if(!userId||activeUser.current!==userId||ticket!==sequence.current)return
+   const previous=lastFeed.current
+   const paths=[...new Set(entries.flatMap(e=>e.facts.paths))]
+   const reusable=previous.me===userId&&Date.now()-signedAt.current<300000
+   const urls:Record<string,string>={}
+   if(reusable)for(const path of paths)if(previous.urls[path])urls[path]=previous.urls[path]
+   const next:Feed={me:userId,spaces,entries,urls,error}
+   const install=(value:Feed)=>{
+     lastFeed.current=value
+     setState({...value,entries:value.entries.map(e=>pendingVisibility.current.has(e.id)?{...e,hidden:pendingVisibility.current.get(e.id)}:e)})
+   }
+   install(next)
+   const missing=paths.filter(path=>!urls[path])
+   if(!missing.length){if(!paths.length)signedAt.current=Date.now();return}
+   const previousSignedAt=reusable?signedAt.current:0
+   signedAt.current=Object.keys(urls).length?previousSignedAt:0
+   void (async()=>{
+     try{
+       const signed=await bucket.createSignedUrls(missing,600)
+       if(activeUser.current!==userId||ticket!==sequence.current)return
+       const resolved={...urls}
+       signed.data?.forEach(row=>{if(row.path&&row.signedUrl)resolved[row.path]=row.signedUrl})
+       // Reused URLs may be older; never extend their local expiry.
+       signedAt.current=Object.keys(urls).length?previousSignedAt:Date.now()
+       install({...next,urls:resolved})
+     }catch{/* Missing images can be retried by the next refresh. */}
+   })()
+ },[userId])
  const refresh=useCallback(async(known?:Snapshot)=>{
-   if(!userId)return
+   if(!userId||activeUser.current!==userId||(!known&&writes.current))return
    const ticket=++sequence.current
    try{
-     const data:Snapshot|undefined=known??(await supabase.rpc('alibi_spaces',{action:'list'})).data
-     if(ticket!==sequence.current)return
+     const [data,result]=await Promise.all([
+       known?Promise.resolve(known):supabase.rpc('alibi_spaces',{action:'list'}).then(r=>r.data as Snapshot|undefined),
+       supabase.rpc('alibi_events',{action:'list'})
+     ])
+     if(ticket!==sequence.current||activeUser.current!==userId)return
      if(data?.me!==userId)throw Error()
      cache(prev=>JSON.stringify(prev)===JSON.stringify(data)?prev:data)
-     const spaces:Space[]=data.spaces
-     const result=await supabase.rpc('alibi_events',{action:'list'})
      const entries:Entry[]=result.data||[]
      const previous=lastFeed.current
-     if(!result.error&&previous.me===userId&&!previous.error&&JSON.stringify(previous.spaces)===JSON.stringify(spaces)&&JSON.stringify(previous.entries)===JSON.stringify(entries)&&Date.now()-signedAt.current<300000)return
-     const paths=[...new Set(entries.flatMap(e=>e.facts.paths))]
-     const urls:Record<string,string>={}
-     if(paths.length){
-       const signed=await bucket.createSignedUrls(paths,600)
-       signed.data?.forEach(row=>{if(row.path&&row.signedUrl)urls[row.path]=row.signedUrl})
-     }
-     if(ticket===sequence.current){
-       const next={me:userId,spaces,entries,urls,error:result.error?'共同记录未连接，请检查测试库 shared_record_lifecycle.sql 是否已执行。':undefined}
-       lastFeed.current=next
-       signedAt.current=paths.every(path=>!!urls[path])?Date.now():0
-       setState({...next,entries:next.entries.map(e=>pendingVisibility.current.has(e.id)?{...e,hidden:pendingVisibility.current.get(e.id)}:e)})
-     }
+     if(!result.error&&previous.me===userId&&!previous.error&&JSON.stringify(previous.spaces)===JSON.stringify(data.spaces)&&JSON.stringify(previous.entries)===JSON.stringify(entries)&&Date.now()-signedAt.current<300000&&entries.every(e=>e.facts.paths.every(path=>!!previous.urls[path])))return
+     publish(entries,data.spaces,ticket,result.error?'共同记录未连接，请检查测试库 shared_record_lifecycle.sql 是否已执行。':undefined)
    }catch{
-     if(ticket===sequence.current){lastFeed.current={...empty,me:userId,error:'无法加载共享空间，请检查网络并刷新。'};setState(lastFeed.current)}
+     if(ticket===sequence.current&&activeUser.current===userId){
+       // A transient background failure must not discard recently saved records.
+       if(lastFeed.current.me===userId&&!lastFeed.current.error)return
+       lastFeed.current={...empty,me:userId,error:'无法加载共享空间，请检查网络并刷新。'}
+       setState(lastFeed.current)
+     }
    }
- },[userId])
+ },[userId,publish])
+ async function writeEvents(action:string,payload:Record<string,unknown>){
+   if(!userId||activeUser.current!==userId)throw Error('请重新登录')
+   if(++writes.current>1)overlappingWrites.current=true
+   try{
+     const {data,error}=await supabase.rpc('alibi_events',{action,payload})
+     if(error)throw Error(error.message)
+     if(activeUser.current!==userId)return
+     // Do not allow a poll started before this commit to overwrite its result.
+     const ticket=++sequence.current
+     if(!overlappingWrites.current&&Array.isArray(data)&&lastFeed.current.me===userId){
+       publish(data as Entry[],lastFeed.current.spaces,ticket)
+     }else{
+       // Concurrent responses can arrive out of order; fetch once after all writes settle.
+       overlappingWrites.current=true
+     }
+   }finally{
+     writes.current--
+     if(!writes.current&&overlappingWrites.current){
+       overlappingWrites.current=false
+       if(activeUser.current===userId)void refresh()
+     }
+   }
+ }
  useEffect(()=>{
    void refresh()
    const focus=()=>{if(!document.hidden)void refresh()}
@@ -134,14 +187,12 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    for(const file of files)await upload(file)
    const groups:Groups={...target.audience}
    for(const [sid,people] of Object.entries(audience))groups[sid]=[...new Set([...(groups[sid]||[]),...people])]
-   const {error}=await supabase.rpc('alibi_events',{action:'resolve_v1',payload:{
+   await writeEvents('resolve_v1',{
      op:crypto.randomUUID(),id:targetRaw?undefined:target.id,revision:target.revision,
      source_id:targetRaw?.id,sourceVersion:targetRaw?.editVersion,priorMine:targetRaw?target.mine:undefined,
      match:source?{id:source.id,revision:source.revision,kind:(useCurrent?localCopy:!entry)?'local':'shared'}:{},
      facts:{...chosen.facts,paths},mine:choice.mine,audience:groups,hidden:hidden&&(useCurrent||!!target.hidden)
-   }})
-   if(error)throw Error(error.message)
-   await refresh()
+   })
    return true
  }
  async function matchPersonal(record:EventRecord,files:File[]){
@@ -174,11 +225,14 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    const source=origin(entry,hidden)
    if(!source&&await match(describe(record),entry,audience,hidden,sourceId?record:undefined,files))return
    const paths=[...record.imageUrls]
-   for(const file of files){
-     const path=feed.me+'/'+crypto.randomUUID()
-     const {error}=await bucket.upload(path,file)
-     if(error)throw Error('共同照片上传失败，请重试')
-     paths.push(path)
+   for(let i=0;i<files.length;i+=3){
+     const uploaded=await Promise.all(files.slice(i,i+3).map(async file=>{
+       const path=feed.me+'/'+crypto.randomUUID()
+       const {error}=await bucket.upload(path,file)
+       if(error)throw Error('共同照片上传失败，请重试')
+       return path
+     }))
+     paths.push(...uploaded)
    }
    const {thought,comment,score,rating,dishes,linkedRecordIds,...extra}=record.extra_data
    if(record.parent_tag==='演出模式'&&entry){
@@ -192,9 +246,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
      score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}}}
    const resolution=source?await chooseOrigin(source,facts,mine):undefined
    if(resolution===null)throw new DOMException('取消','AbortError')
-   const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{resolution,sourceVersion:record.editVersion,known:Object.fromEntries(feed.entries.map(e=>[e.id,e.revision])),op:crypto.randomUUID(),hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
-   if(error)throw Error(error.message)
-   await refresh()
+   await writeEvents('save_v4',{resolution,sourceVersion:record.editVersion,known:Object.fromEntries(feed.entries.map(e=>[e.id,e.revision])),op:crypto.randomUUID(),hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine})
  }
  async function setHidden(id:string,hidden:boolean){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
@@ -215,13 +267,8 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    }
    if(!source)patch(hidden)
    try{
-     const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{resolution,op:crypto.randomUUID(),id:entry.id,revision:entry.revision,hidden}})
-     if(error)throw Error(error.message)
-     // Invalidate older reads and refresh in the background.
-     sequence.current++
+     await writeEvents('visibility',{resolution,op:crypto.randomUUID(),id:entry.id,revision:entry.revision,hidden})
      pendingVisibility.current.delete(entry.id)
-     if(source)await refresh()
-     else void refresh()
    }catch(error){
      pendingVisibility.current.delete(entry.id)
      patch(previous)
@@ -232,12 +279,11 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
    if(!entry)return false
    if(!await askUser(isJoint(entry)?'退出后，你将不再看到这条共同记录及自己的评价，其他参与者不受影响。确定退出？':'确定删除自己的这条个人记录？',isJoint(entry)?'退出记录':'删除记录',true))return false
-   const {error}=await supabase.rpc('alibi_events',{action:'leave',payload:{op:crypto.randomUUID(),id:entry.id,revision:entry.revision}})
-   if(error){showNotice(error.message);return false}
-   await refresh()
+   try{await writeEvents('leave',{op:crypto.randomUUID(),id:entry.id,revision:entry.revision})}
+   catch(error){showNotice(error instanceof Error?error.message:'删除失败，请重试');return false}
    return true
  }
- return {...feed,aliases,match,matchPersonal,originals,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
+ return {...feed,aliases,match,matchPersonal,originals,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden,writeEvents}
 }
 export type Sharing=ReturnType<typeof useSharedJournal>&{space?:Space}
 export type SharedJournal=ReturnType<typeof useSharedJournal>&{

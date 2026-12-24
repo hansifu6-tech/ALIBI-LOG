@@ -1295,7 +1295,7 @@ export function RecordModal({
             type:'special',createdAt:Date.now(),title:specialTitle.trim(),dateStr,parent_tag:parentTagName,
             tagIds:finalTagIds,tag_names:[],color:specialColor,imageUrls:existingImageUrls,reflection:reflection.trim(),extra_data
           },newImageFiles)){
-            await onConverted?.()
+            void onConverted?.().catch(()=>showNotice('已保存，个人记录刷新失败，请刷新页面'))
             onClose()
             return
           }
@@ -1328,7 +1328,7 @@ export function RecordModal({
             title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
             color:specialColor,imageUrls,reflection:reflection.trim(),extra_data
           },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined,!scope.personal)
-          if(convertingPersonalRecord)await onConverted?.()
+          if(convertingPersonalRecord)void onConverted?.().catch(()=>showNotice('已保存，个人记录刷新失败，请刷新页面'))
         }else if (editingRecord && editingRecord.record.type === 'special') {
           await onUpdateRecord({
             ...editingRecord.record,
