@@ -238,7 +238,7 @@ function App() {
         <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
         <Route path="/" element={
-          <Spaces key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
+          <Spaces converted={fetchRecords} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
             ...shared,open:handleOpenModal,preview:setPreviewImage,
             modal:(space,enabled)=><>
             {isModalOpen && (

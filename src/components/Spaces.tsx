@@ -1,3 +1,4 @@
+import {QuickActions} from './QuickShare'
 import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
 import {Favorites} from './Favorites'
@@ -60,7 +61,7 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
    </div>
  </div>
 }
-export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile',button?:HTMLButtonElement)=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
+export function Spaces({converted,userId,children,journal,view,setView}:{converted:()=>Promise<void>;journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile',button?:HTMLButtonElement)=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
  const data=journal.snapshot
  const [anchor,setAnchor]=useState<HTMLButtonElement|null>(null)
  const [message,setMessage]=useState('')
@@ -169,6 +170,7 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
  return <Favorites switchSpace={button=>open('switch',button)} me={userId} journal={journal} space={space}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
+   <QuickActions journal={journal} space={space} converted={converted}>
    {journal.modal(space,enabled)}
    {!space?children(open,openFavorites):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
@@ -273,6 +275,7 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
        </fieldset>
      </div>
    </dialog>}
+   </QuickActions>
  </div>
 }</Favorites>
 }

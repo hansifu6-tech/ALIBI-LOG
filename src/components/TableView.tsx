@@ -1,3 +1,4 @@
+import {RecordShortcut} from './QuickShare'
 import {sharedFacts,SharedFacts,MemberNotes,visibleParticipants,MemberTags,MemberThought,Rating} from './SharedDetails'
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Pencil, Trash2, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2 } from 'lucide-react';
@@ -594,7 +595,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               {visCols.has('评分')&&<td className="px-3 py-3 min-w-32">{person&&<Rating person={person}/>}</td>}
                               {visCols.has('标签')&&<td className="px-3 py-3 min-w-28 max-w-48">{person&&<MemberTags person={person}/>}</td>}
                               {(visCols.has('感想 / 菜品评分')||visCols.has('感想'))&&<td className="px-3 py-3 min-w-48 max-w-80 break-words">{person&&<MemberThought person={person} compact/>}</td>}
-                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle"><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></td>}
+                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle whitespace-nowrap"><RecordShortcut record={r}/><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></td>}
                             </tr>)}</React.Fragment>
                           })():(
                             <tr key={r.id}
@@ -605,7 +606,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                                 </button>
                               </td>
                               {activeCols.map(col => <React.Fragment key={col.key}>{col.render(r)}</React.Fragment>)}
-                              <td className="px-3 py-2.5 w-12">
+                              <td className="px-3 py-2.5 w-20 whitespace-nowrap"><RecordShortcut record={r}/>
                                 <button onClick={() => onEditRecord(r, r.dateStr)}
                                   className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all" title="编辑">
                                   <Pencil size={14} />
@@ -629,7 +630,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               <button onClick={() => toggleSelect(r.id)} className="text-gray-400 hover:text-blue-500 transition-colors shrink-0">
                                 {selected.has(r.id) ? <CheckSquare size={16} className="text-blue-500" /> : <Square size={16} />}
                               </button>
-                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span>
+                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span><RecordShortcut record={r}/>
                               <button onClick={() => onEditRecord(r, r.dateStr)}
                                 className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all shrink-0" title="编辑">
                                 <Pencil size={14} />

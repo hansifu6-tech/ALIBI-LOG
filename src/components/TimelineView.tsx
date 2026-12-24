@@ -1,3 +1,4 @@
+import {RecordShortcut} from './QuickShare'
 import {FavoriteButton} from './Favorites'
 import {MemberNotes,sharedFacts} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
@@ -541,6 +542,7 @@ function TimelineViewInner({
                               >
                                 <Edit3 size={18} />
                               </button>
+                              <RecordShortcut record={record}/>
                             </div>
                           </div>
 
@@ -627,6 +629,15 @@ function TimelineViewInner({
                                                           <h4 className="text-sm font-bold text-slate-800  leading-tight">
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
+                                                        {score && (
+                                                          <div className={`ml-auto shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
+                                                            lrIsFoodTag
+                                                              ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                                              : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                                          }`}>
+                                                            <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
+                                                          </div>
+                                                        )}
                                                         </div>
 
                                                         {/* Theater Metadata */}
@@ -752,17 +763,7 @@ function TimelineViewInner({
                                                         })()}
                                                       </div>
 
-                                                      {/* Star Rating + Edit */}
                                                       <div className="flex flex-col items-end gap-2 shrink-0">
-                                                        {score && (
-                                                          <div className={`w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
-                                                            lrIsFoodTag
-                                                              ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                                              : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                                          }`}>
-                                                            <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
-                                                          </div>
-                                                        )}
                                                         <button
                                                           onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
                                                           className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
@@ -869,10 +870,10 @@ function TimelineViewInner({
                         {/* Accent Line */}
                         <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#cbd5e1' }} />
                         
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           {/* Title & Tags */}
                           <div className="flex justify-between items-start gap-4">
-                            <div className="flex-1">
+                            <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
                                 <h3 className="text-lg font-bold text-slate-800  leading-tight">
@@ -880,7 +881,9 @@ function TimelineViewInner({
                                 </h3>
                               </div>
                               
-                              {<>
+                          <div className="flex items-start gap-2">
+                            <div className="flex-1 min-w-0">
+                              
                               {/* --- Theater Metadata Details --- */}
                               {(() => {
                                 const extra = record.extra_data as TheaterMetadata | undefined;
@@ -1029,6 +1032,46 @@ function TimelineViewInner({
                                 </div>
                               );
                             })()}
+                            </div>
+                                {/* Star Rating Display (Theater & Food) */}
+                                {(() => {
+                                  if(record.participants)return null;
+                                  const theaterExtra = record.extra_data as TheaterMetadata | undefined;
+                                  const foodExtra = record.extra_data as FoodMetadata | undefined;
+                                  
+                                  const score = (record.parent_tag === '演出模式' && isTheaterMode) 
+                                    ? theaterExtra?.score 
+                                    : (record.parent_tag === '美食模式') 
+                                      ? foodExtra?.rating 
+                                      : null;
+
+                                  if (!score) return null;
+                                  const isFood = record.parent_tag === '美食模式';
+
+                                  return (
+                                    <div className="mt-3 shrink-0 flex flex-col items-end">
+                                      <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
+                                        isFood 
+                                          ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                          : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                      }`}>
+                                        <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
+                                          {score.toFixed(1)}
+                                        </span>
+                                        <div className="flex gap-px mt-0.5">
+                                          {[1, 2, 3, 4, 5].map(s => (
+                                            <span 
+                                              key={s} 
+                                              style={{ fontSize: '10px', lineHeight: 1, color: s <= score ? (isFood ? '#f59e0b' : '#a855f7') : '#d1d5db' }}
+                                            >★</span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                          </div>
+                          {<>
 
                             {/* --- Travel Metadata Details --- */}
                             {(() => {
@@ -1156,44 +1199,6 @@ function TimelineViewInner({
                             </div>
                             
                             <div className="flex flex-col items-end gap-2 shrink-0">
-                                {/* Star Rating Display (Theater & Food) */}
-                                {(() => {
-                                  if(record.participants)return null;
-                                  const theaterExtra = record.extra_data as TheaterMetadata | undefined;
-                                  const foodExtra = record.extra_data as FoodMetadata | undefined;
-                                  
-                                  const score = (record.parent_tag === '演出模式' && isTheaterMode) 
-                                    ? theaterExtra?.score 
-                                    : (record.parent_tag === '美食模式') 
-                                      ? foodExtra?.rating 
-                                      : null;
-
-                                  if (!score) return null;
-                                  const isFood = record.parent_tag === '美食模式';
-
-                                  return (
-                                    <div className="flex flex-col items-end">
-                                      <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
-                                        isFood 
-                                          ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                          : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                      }`}>
-                                        <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
-                                          {score.toFixed(1)}
-                                        </span>
-                                        <div className="flex gap-px mt-0.5">
-                                          {[1, 2, 3, 4, 5].map(s => (
-                                            <span 
-                                              key={s} 
-                                              style={{ fontSize: '10px', lineHeight: 1, color: s <= score ? (isFood ? '#f59e0b' : '#a855f7') : '#d1d5db' }}
-                                            >★</span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  );
-                                })()}
-                              
                               {/* Edit Button */}
                               <FavoriteButton record={record}/>
                               <button 
@@ -1203,6 +1208,7 @@ function TimelineViewInner({
                               >
                                 <Edit3 size={18} />
                               </button>
+                              <RecordShortcut record={record}/>
                             </div>
                           </div>
 
@@ -1267,3 +1273,4 @@ function TimelineViewInner({
 }
 
 export const TimelineView = memo(TimelineViewInner);
+

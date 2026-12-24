@@ -1,3 +1,5 @@
+import {Shortcut} from './QuickShare'
+import './QuickShare.css'
 import {presetColors,getSafeColor} from '../utils/colors'
 import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
@@ -205,7 +207,7 @@ function Shelf({
   const [q, query] = useState('')
   const [status, filter] = useState('')
   const [kind, select] = useState('')
-  const [page, go] = useState<'list' | 'edit' | 'cats'>(
+  const [page, go] = useState<'list' | 'edit' | 'cats' | 'share'>(
     source ? 'edit' : 'list',
   )
   const blank = (s?: Space) => ({
@@ -272,6 +274,21 @@ function Shelf({
     setDraw(undefined)
     put(item)
     go('edit')
+  }
+  function listCard(r:Favorite){
+    return <div className="favorite-actions" key={r.id}>
+      {card(r)}
+      {!!journal.spaces.length&&<Shortcut kind="favorite" shared={!!space}
+        active={space?!r.hidden:!!r.spaces.length} disabled={busy} click={()=>{
+          if(space){
+            if(r.hidden&&rows.some(x=>x.id!==r.id&&!x.hidden&&sameFavorite(x,r))){
+              warn('我的收藏中已有同一地点')
+              return
+            }
+            void run('save',{...r,hidden:!r.hidden})
+          }else{warn('');put(r);go('share')}
+        }}/>}
+    </div>
   }
   function card(r:Favorite){
     const c = categories(space?.id||r.space).find((c) => c.name === r.category)
@@ -377,6 +394,7 @@ function Shelf({
     list: space ? '共同收藏' : '我的收藏',
     edit: f.id ? '编辑收藏' : '添加收藏',
     cats: '管理类别',
+    share:'快捷分享',
   }[page]
 
   const listing=!source&&<main aria-label="收藏" className="alibi-shelf shelf-page"><section>
@@ -445,7 +463,7 @@ function Shelf({
 
               {!map&&<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
 
-                {shown.map(card)}
+                {shown.map(listCard)}
               </div>}
             </>
           )}
@@ -470,10 +488,10 @@ function Shelf({
       {feed ? (
 
         <fieldset disabled={busy} key={page} className={editing?'space-y-4 min-w-0':''}>
-          {page === 'edit' && (
+          {(editing||page==='share') && (
             <>
 
-              <details className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700">
+              <details open={page==='share'||undefined} className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700">
                <summary className="font-bold text-indigo-700 cursor-pointer">保存到 · {[!f.hidden&&'🏠 我的空间',destinations(f)].filter(Boolean).join('、')||'请选择'}</summary>
                <div className="flex gap-2 flex-wrap my-2 shelf-options">
                 <button aria-pressed={!f.hidden} onClick={()=>update({hidden:!f.hidden})}>🏠 我的空间</button>
@@ -484,7 +502,10 @@ function Shelf({
                </div>
                <small>所选共享空间全员可查看和编辑。取消所有原共享空间后将保留独立副本。</small>
               </details>
-
+              {page==='share'?<div className="flex items-center justify-end gap-4 text-sm font-bold">
+                <button onClick={back}>取消</button>
+                <button className="primary" disabled={!!f.hidden&&!f.spaces.length} onClick={saveFavorite}>保存</button>
+              </div>:<>
               <label className="block space-y-3 border-b border-gray-100 pb-4">
                 <span className={editorLabel}>📝 收藏名称</span>
                 <input className={editorInput}
@@ -586,6 +607,7 @@ function Shelf({
                 <button className={editorDeleteButton} onClick={remove}>从我的所有空间删除</button>
               </div>}
               </div>
+              </>}
             </>
           )}
           {page === 'cats' && (
@@ -672,7 +694,7 @@ function Shelf({
     {page!=='list'&&(
 
     <dialog key={page}
-      className={editing?'shelf-editor':'alibi-shelf'}
+      className={editing?'shelf-editor':page==='share'?'alibi-shelf shelf-editor quick-favorite':'alibi-shelf'}
       aria-label={title}
       ref={(el) => {
         if (el && !el.open) el.showModal()

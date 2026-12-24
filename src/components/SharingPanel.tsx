@@ -15,13 +15,13 @@ export function useAudience(sharing:Sharing,id?:string,initialPeople?:string[]){
  const active=!!entry||!!selected.length||!!id?.startsWith('shared:')
  const saveError=!personal&&!selected.length?"请至少选择一个保存位置":selected.some(id=>audience[id].length<2&&!entry?.audience[id])?"请为每个空间选择同伴":active&&(sharing.error||(id?.startsWith('shared:')&&!entry?'请刷新后重新打开记录':!entry&&!selected.length?'请选择共享空间':null))
  return {personal,label:saveLabel(personal,selected.length),entry,audience,visible,active,saveError,original,
-   panel:(mode:string)=><SharingPanel sharing={sharing} mode={mode} {...{personal,setPersonal,entry,audience,setAudience,visible,setVisible}}/>}
+   panel:(mode:string,expanded=false)=><SharingPanel expanded={expanded} sharing={sharing} mode={mode} {...{personal,setPersonal,entry,audience,setAudience,visible,setVisible}}/>}
 }
 
-function SharingPanel({sharing,mode,personal,setPersonal,entry,audience,setAudience,visible,setVisible}:{
- personal:boolean;setPersonal:(v:boolean)=>void;sharing:Sharing;mode:string;entry?:Entry;audience:Groups;visible:Groups;setAudience:(v:Groups)=>void;setVisible:(v:Groups)=>void
+function SharingPanel({expanded,sharing,mode,personal,setPersonal,entry,audience,setAudience,visible,setVisible}:{
+ expanded:boolean;personal:boolean;setPersonal:(v:boolean)=>void;sharing:Sharing;mode:string;entry?:Entry;audience:Groups;visible:Groups;setAudience:(v:Groups)=>void;setVisible:(v:Groups)=>void
 }){
- const [open,setOpen]=useState(false)
+ const [open,setOpen]=useState(expanded)
  const spaces=sharing.spaces.length?sharing.spaces:sharing.space?[sharing.space]:[]
  if(!spaces.length&&!sharing.error)return null
  const selected=spaces.filter(s=>audience[s.id])
