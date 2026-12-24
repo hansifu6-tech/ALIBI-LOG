@@ -1,11 +1,13 @@
 import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen} from 'lucide-react'
+import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen, Bookmark, ChevronDown, Star} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
 import {MemoryDate} from './MemoryDate'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
 import {Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {average,themeStats} from './MemoryThemes'
+import {PersonalWordCloud} from './PersonalWordCloud'
+import './MemoryMoments.css'
 import './PersonalSummary.css'
 
 const modes=['普通模式','美食模式','演出模式','旅行模式']
@@ -80,12 +82,10 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const activePlace=mapPoints.find(p=>p.key===place)
   const selectedDay=selected>=start&&selected<=end?selected:''
   const best=[...progress].sort((a,b)=>b.longest-a.longest||b.total-a.total)[0]
-  const keywords=new Map<string,number>()
-  for(const r of rows){
-    const words=new Set([...(r.tag_names||[]),...stats.places.filter(p=>p.records.some(x=>x.id===r.id)).map(p=>p.name)])
-    for(const word of words)if(word.trim()&&!modes.includes(word))keywords.set(word,(keywords.get(word)||0)+1)
-  }
-  const words=[...keywords].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'zh-CN')).slice(0,32)
+  const cloudStart=activeYear+'-01-01'
+  const cloudEnd=[activeYear+'-12-31',today].sort()[0]
+  const cloudRows=events.filter(r=>{const span=eventSpan(r);return span&&span.start<=cloudEnd&&span.end>=cloudStart})
+  const cloudPlaces=summarizeMemories(cloudRows,cloudStart,cloudEnd,today).places.map(p=>p.name)
   const highlights=[...diary].filter(([,items])=>items.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,3)
   return <main className="memory-page personal-memory">
     <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1></header>
@@ -102,6 +102,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
           <Heatmap year={activeYear} start={start} end={end} days={diary} checks={checks} choose={()=>{}} onDay={select}/>
           {selectedDay&&<div className="personal-detail"><b>{selectedDay}</b><ul>{diary.get(selectedDay)?.map(r=><li key={r.id}>{r.title}</li>)}{checks.get(selectedDay)?.map((h,i)=><li key={i}>✓ {h}</li>)}</ul></div>}
         </Card>
+        <div className="personal-columns">
         <Card title="生活足迹" icon={<Footprints size={22}/>} tone="green">
           <div className="personal-map-key">{modes.filter(enabled).map(mode=><span key={mode} style={{color:tone(mode)}}>● {mode.replace('模式','')}</span>)}</div>
           <FootprintMap places={mapPoints} pick={p=>setPlace(p.key)} color={p=>tone(p.records[0]?.parent_tag)}/>
@@ -112,6 +113,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
           {!!best?.longest&&<p className="personal-insight">「{best.name}」最长连续打卡 {best.longest} 天。</p>}
           {progress.length?<ul className="personal-habits">{[...progress].sort((a,b)=>b.total-a.total).map(h=><li key={h.id}><div><b>{h.name}</b><span>{h.planned?`${h.scheduledChecks}/${h.planned} 个计划日 · ${Math.round(h.scheduledChecks/h.planned*100)}%`:'无计划日'}</span></div>{h.planned>0&&<progress aria-label={h.name+'完成率'} value={h.scheduledChecks} max={h.planned}/>}<small>打卡 {h.total} 次 · 最长连续 {h.longest} 天</small></li>)}</ul>:<p className="memory-muted">所选时间内没有打卡或计划日。</p>}
         </Card>}
+        </div>
         <Card title="生活切片" icon={<ChartNoAxesCombined size={22}/>}>
           <div className="personal-slices">{modes.filter(enabled).map(mode=>{
             const group=rows.filter(r=>mode==='普通模式'?!modes.slice(1).includes(r.parent_tag||''):r.parent_tag===mode)
@@ -121,17 +123,36 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
             return <article className="personal-slice" key={mode} style={{'--slice-color':tone(mode)} as CSSProperties}>
               <h3><Icon size={19}/>{mode.replace('模式','')}</h3>
               <div className="personal-metrics">{metrics.map(([n,label])=><Stat key={label} number={Number(n)} label={String(label)}/>)}</div>
-              {picks.map(r=>{const photo=r.imageUrls?.find(url=>/^https?:\/\//.test(url));const thought=r.extra_data?.thought??r.extra_data?.comment;return <div className="personal-pick" key={r.id}>{photo&&<img src={photo} alt="" loading="lazy"/>}<div><b>{r.title}</b><small>{eventSpan(r)?.start}{score(r)?' · ★ '+score(r).toFixed(1):''}</small>{typeof thought==='string'&&thought.trim()&&<p>{thought}</p>}</div></div>})}
+              {!!picks.length&&<div className="theme-selection-heading personal-selection">精选回忆</div>}
+              {picks.map(r=>{
+                const photo=r.imageUrls?.find(url=>/^https?:\/\//.test(url))
+                const thought=r.extra_data?.thought??r.extra_data?.comment??r.reflection
+                const rating=score(r)
+                return <article className="theme-experience personal-experience" key={r.id}>
+                  <div className="theme-record-title"><span><small>{eventSpan(r)?.start}</small><b>{r.title}</b></span>
+                    {rating>0&&<span className="personal-rating"><Star size={13} fill="currentColor"/> {rating.toFixed(1)}</span>}
+                  </div>
+                  {photo&&<img src={photo} alt="" loading="lazy" className="personal-experience-photo"/>}
+                  {typeof thought==='string'&&thought.trim()&&<div className="theme-bubble personal-quote"><p>{thought}</p></div>}
+                </article>
+              })}
               {!picks.length&&<p className="memory-muted">这段时间没有此类记录。</p>}
             </article>
           })}</div>
         </Card>
-        {!!highlights.length&&<Card title="值得翻看的日子" icon={<Sparkles size={22}/>}>
-          {highlights.map(([date,items])=><details key={date} className="personal-detail"><summary>{date} · {items.length} 条记录</summary><ul>{items.map(r=><li key={r.id}>{r.title}</li>)}</ul></details>)}
-        </Card>}
-        <Card title="这段日子的关键词" icon={<Hash size={22}/>}>
-          {words.length?<div className="personal-cloud" aria-label="按出现频率排列的关键词">{words.map(([word,n],i)=><span key={word} title={word+' · '+n+' 条记录'} style={{fontSize:`clamp(13px, ${1.7+Math.sqrt(n/words[0][1])*2}vw, ${15+Math.round(19*Math.sqrt(n/words[0][1]))}px)`,color:colors[i%colors.length]}}>{word}</span>)}</div>:<p className="memory-muted">所选时间内还没有可统计的标签或地点。</p>}
-        </Card>
+        <div className="personal-columns">
+          <section className="memory-card memory-days">
+            <h2><Bookmark size={22}/>值得翻看的日子</h2>
+            <div className="moment-days personal-moment-days">{highlights.map(([date,items])=><details key={date}>
+              <summary><span className="moment-date"><b>{date.slice(5).replace('-',' / ')}</b><small>{date.slice(0,4)}</small></span><span className="moment-day-text"><b>{new Set(items.map(r=>r.parent_tag||'普通模式')).size>1?'活动多样的一天':'记录丰富的一天'}</b><small>{items.length} 条记录</small></span><ChevronDown size={17}/></summary>
+              <ul>{items.map(r=><li key={r.id}>{r.title}</li>)}</ul>
+            </details>)}</div>
+            {!highlights.length&&<p className="memory-muted personal-empty">所选时间内暂无单日多条记录。</p>}
+          </section>
+          <Card title={activeYear+' 年关键词'} icon={<Hash size={22}/>}>
+            <PersonalWordCloud year={activeYear} rows={cloudRows} places={cloudPlaces}/>
+          </Card>
+        </div>
       </>}
     </div>
   </main>
