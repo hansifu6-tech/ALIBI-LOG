@@ -1,3 +1,4 @@
+import {MemoryExport} from './MemoryExport'
 import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
 import {MemoryDate} from './MemoryDate'
@@ -114,7 +115,7 @@ export function SharedMemories({space,events,enabled,close,switchSpace,error,ref
   }
   const selectedDetail=detail&&{...detail,records:detail.records.flatMap(record=>{const fresh=rows.find(r=>r.id===record.id);return fresh?[fresh]:[]})}
   return <main className="memory-page" aria-label="共同回忆">
-    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button><button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
+    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}<button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
     <div className="memory-body">
       <div className="memory-controls"><div className="memory-ranges">
         <button aria-pressed={range==='all'} onClick={()=>changeRange('all')}>全部</button>

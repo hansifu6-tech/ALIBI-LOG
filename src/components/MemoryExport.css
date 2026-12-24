@@ -1,0 +1,10 @@
+.memory-output{margin:auto;width:min(94vw,610px);max-height:92dvh;border:none;border-radius:22px;color:#334155;background:#fff;overflow:hidden}
+.memory-output[open]{display:flex;flex-direction:column}
+.memory-output::backdrop{background:#17203480}
+.memory-output>div{display:flex;align-items:center;gap:12px;padding:14px 16px 6px}
+.memory-output strong{margin-right:auto;font-size:18px}
+.memory-output a{background:var(--memory-ink);color:white;padding:8px 15px;border-radius:14px;font-weight:700;font-size:14px}
+.memory-output p{padding:6px 16px 14px;font-size:13px;color:#64748b;white-space:normal}
+.memory-output section{overflow:auto;overscroll-behavior:contain}
+.memory-output img{width:100%;max-width:none;cursor:zoom-in}
+.memory-output img.zoom{width:auto;cursor:zoom-out}
