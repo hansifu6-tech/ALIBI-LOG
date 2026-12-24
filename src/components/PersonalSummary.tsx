@@ -3,7 +3,7 @@ import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen, Bookmark, ChevronRight, Star} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
-import {MemoryDate} from './MemoryDate'
+import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
 import {MemoryDetail,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {average,themeStats} from './MemoryThemes'
@@ -29,7 +29,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const [detail,setDetail]=useState<{title:string;records:EventRecord[]}>()
   const [filtersOpen,setFiltersOpen]=useState(false)
   const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
-  const [range,setRange]=useState('recent')
+  const [range,setRange]=useState<string>('30d')
   const [from,setFrom]=useState(stepDay(today,-29))
   const [to,setTo]=useState(today)
   const [year,setYear]=useState('')
@@ -39,7 +39,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const habits=records.filter(r=>r.type==='daily')
   const habitStart=(h:typeof habits[number])=>validDay(h.startDate)?h.startDate:[dayKey(new Date(h.createdAt)),...(h.completedDates||[]).filter(validDay)].sort()[0]
   const earliest=[today,...events.map(r=>eventSpan(r)?.start).filter(validDay),...habits.map(habitStart).filter(validDay)].sort()[0]
-  const start=range==='custom'?from:range==='year'?today.slice(0,4)+'-01-01':range==='all'?earliest:stepDay(today,-29)
+  const start=range==='custom'?from:range==='year'?today.slice(0,4)+'-01-01':range==='all'?earliest:range==='month'?today.slice(0,7)+'-01':stepDay(today,-29)
   const end=range==='custom'?to:today
   const valid=validDay(start)&&validDay(end)&&start<=end&&end<=today
   const rows=valid?events.filter(r=>{const span=eventSpan(r);return span&&span.start<=end&&span.end>=start}):[]
@@ -73,7 +73,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
       longest=Math.max(longest,streak)
       previous=d
     }
-    return {id:h.id,name:h.content,planned,scheduledChecks,total,longest}
+    return {id:h.id,name:h.content,color:h.color?.bg,planned,scheduledChecks,total,longest}
   }).filter(h=>h.planned||h.total):[]
   const totalChecks=progress.reduce((sum,h)=>sum+h.total,0)
   const activeDays=new Set([...diary.keys(),...checks.keys()]).size
@@ -94,10 +94,11 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   return <main className="memory-page personal-memory">
     <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/></header>
     <div className="memory-body">
-      {filtersOpen&&<div className="summary-options" id="summary-options">
-      <div className="memory-controls"><div className="memory-ranges">{[['recent','最近 30 天'],['year','今年'],['all','全部'],['custom','自定义']].map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>{setRange(key);select('');setYear('');setPlace('')}}>{label}</button>)}</div></div>
-      {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);select('');setPlace('')}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);select('');setPlace('')}}/></div>}
-      </div>}
+      {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range}
+        onPreset={key=>{setRange(key);select('');setYear('');setPlace('')}}
+        start={from} end={to} maxStart={today} maxEnd={today}
+        onStart={v=>{setFrom(v);select('');setPlace('')}} onEnd={v=>{setTo(v);select('');setPlace('')}}
+        label={start.replaceAll('-','.')+' - '+end.replaceAll('-','.')}/>}/>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围。</p>:<>
         <section className="memory-hero personal-hero">
           <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里留下了记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>
@@ -117,7 +118,15 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         {enabled('打卡模式')&&<Card title="习惯养成" icon={<CheckCircle2 size={22}/>} tone="habit">
           <div className="personal-metrics"><Stat number={totalChecks} label="次打卡"/><Stat number={checks.size} label="天有打卡"/><Stat number={best?.longest||0} label="天最长连续打卡"/></div>
           {!!best?.longest&&<p className="personal-insight">「{best.name}」最长连续打卡 {best.longest} 天。</p>}
-          {progress.length?<ul className="personal-habits">{[...progress].sort((a,b)=>b.total-a.total).map(h=><li key={h.id}><div><b>{h.name}</b><span>{h.planned?`${h.scheduledChecks}/${h.planned} 个计划日 · ${Math.round(h.scheduledChecks/h.planned*100)}%`:'无计划日'}</span></div>{h.planned>0&&<progress aria-label={h.name+'完成率'} value={h.scheduledChecks} max={h.planned}/>}<small>打卡 {h.total} 次 · 最长连续 {h.longest} 天</small></li>)}</ul>:<p className="memory-muted">所选时间内没有打卡或计划日。</p>}
+          {progress.length?<ul className="personal-habits">{[...progress].sort((a,b)=>b.total-a.total).map(h=><li key={h.id}>
+            <div className="habit-card-heading">
+              <span className="habit-card-icon" style={{'--habit-color':h.color||'#93c5fd'} as CSSProperties}><CheckCircle2 size={17}/></span>
+              <b>{h.name}</b>
+              {h.planned>0&&<strong>{Math.round(h.scheduledChecks/h.planned*100)}%</strong>}
+            </div>
+            {h.planned>0&&<progress aria-label={h.name+'完成率'} value={h.scheduledChecks} max={h.planned}/>}
+            <div className="habit-card-caption"><small>{h.planned?h.scheduledChecks+' / '+h.planned+' 个计划日':'无计划日'}</small><small>打卡 {h.total} 次{h.longest>0?' · 最长连续 '+h.longest+' 天':''}</small></div>
+          </li>)}</ul>:<p className="memory-muted">所选时间内没有打卡或计划日。</p>}
         </Card>}
         </div>
         <Card title="生活切片" icon={<ChartNoAxesCombined size={22}/>}>

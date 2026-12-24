@@ -7,7 +7,6 @@ import {
   CalendarDays,
   CheckSquare,
   Square,
-  Filter,
   Share2,
   Loader2,
   X,
@@ -18,7 +17,7 @@ import {
 import type { DailyRecord } from '../types'
 import { getPosterSafeColor } from '../utils/colors'
 import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng } from '../utils/longImageExport'
-import { MemoryDate } from './MemoryDate'
+import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import { showNotice } from './Feedback'
 import './MemoryExport.css'
 
@@ -438,56 +437,9 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
 
         {/* Filter Panel */}
         {showFilterPanel && (
-          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-6 animate-in fade-in zoom-in duration-300 export-hide">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Time Range */}
-              <div className="space-y-4">
-                <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <CalendarDays size={14} className="text-blue-500" /> 时间范围
-                </h4>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ['month', '本月'],
-                      ['30d', '近30天'],
-                      ['year', '本年'],
-                      ['custom', '自定义'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      onClick={() => setPreset(key)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-                        preset === key
-                          ? 'bg-blue-600 text-white border-transparent shadow-sm'
-                          : 'bg-gray-50 text-gray-500 border-gray-100 hover:border-blue-200'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {preset === 'custom' && (
-                  <div className="flex flex-wrap gap-3 pt-1 [&_.memory-date-field]:flex [&_.memory-date-field]:items-center [&_.memory-date-field]:gap-2 [&_.memory-date-field>span]:text-xs [&_.memory-date-field>span]:font-bold [&_.memory-date-field>span]:text-slate-500 [&_.anniversary]:flex [&_.anniversary]:items-center [&_.anniversary]:gap-1.5 [&_.anniversary_label]:relative [&_.anniversary_label]:inline-flex [&_.anniversary_label]:items-center [&_.anniversary_select]:appearance-none [&_.anniversary_select]:bg-slate-50 [&_.anniversary_select]:border [&_.anniversary_select]:border-slate-200 [&_.anniversary_select]:rounded-lg [&_.anniversary_select]:pl-2.5 [&_.anniversary_select]:pr-6 [&_.anniversary_select]:py-1.5 [&_.anniversary_select]:text-xs [&_.anniversary_select]:font-bold [&_.anniversary_select]:text-slate-700 [&_.anniversary_svg]:pointer-events-none [&_.anniversary_svg]:absolute [&_.anniversary_svg]:right-1.5 [&_.anniversary_svg]:text-slate-400">
-                    <MemoryDate
-                      label="开始"
-                      value={customStart}
-                      max={todayStr}
-                      onChange={handleCustomStartChange}
-                    />
-                    <MemoryDate
-                      label="结束"
-                      value={customEnd}
-                      max="2099-12-31"
-                      onChange={handleCustomEndChange}
-                    />
-                  </div>
-                )}
-                <p className="text-xs text-slate-400 font-medium">
-                  当前统计范围：{rangeLabel}（跨度限 1 年内）
-                </p>
-              </div>
-
+          <SummaryFilterPanel range={<SummaryDateRange presets={summaryPresets} preset={preset} onPreset={setPreset}
+            start={customStart} end={customEnd} maxStart={todayStr} maxEnd="2099-12-31"
+            onStart={handleCustomStartChange} onEnd={handleCustomEndChange} label={rangeLabel+'（跨度限 1 年内）'}/>}>
               {/* Habit Selection */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -546,8 +498,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
                   <p className="text-xs text-slate-400 italic">暂无日常习惯记录</p>
                 )}
               </div>
-            </div>
-          </div>
+          </SummaryFilterPanel>
         )}
 
         {summary && (

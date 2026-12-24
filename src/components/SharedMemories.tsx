@@ -2,7 +2,7 @@ import {SummaryFilter} from './SummaryFilter'
 import {MemoryExport} from './MemoryExport'
 import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
-import {MemoryDate} from './MemoryDate'
+import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users,X,Utensils,Ticket,Plane} from 'lucide-react'
@@ -109,8 +109,8 @@ export function SharedMemories({space,events,enabled,close,switchSpace,error,ref
   const earliest=firstDates[0]||thisYear+'-01-01'
   const firstYear=Number(earliest.slice(0,4))
   const years=Array.from({length:thisYear-firstYear+1},(_,i)=>thisYear-i)
-  const start=range==='all'?earliest:range==='custom'?from:range+'-01-01'
-  const end=[range==='all'?today:range==='custom'?to:range+'-12-31',today].sort()[0]
+  const start=range==='all'?earliest:range==='custom'?from:range==='month'?today.slice(0,7)+'-01':range==='30d'?stepDay(today,-29):range==='year'?thisYear+'-01-01':range+'-01-01'
+  const end=[range==='custom'?to:/^\d{4}$/.test(range)?range+'-12-31':today,today].sort()[0]
   const valid=start<=end&&!!start&&!!end
   const rows=valid?filterMemories(eligible,member,start,end,enabled,today):[]
   const stats=summarizeMemories(rows,start,end,today)
@@ -125,16 +125,19 @@ export function SharedMemories({space,events,enabled,close,switchSpace,error,ref
   return <main className="memory-page" aria-label="共同回忆">
     <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}<button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
     <div className="memory-body">
-      {filtersOpen&&<div className="summary-options" id="summary-options">
-      <div className="memory-controls"><div className="memory-ranges">
-        <button aria-pressed={range==='all'} onClick={()=>changeRange('all')}>全部</button>
-        <select aria-label="选择年份" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} data-active={/^\d{4}$/.test(range)}><option value="" disabled>年份</option>{years.map(y=><option key={y} value={y}>{y}年</option>)}</select>
-        <button aria-pressed={range==='custom'} onClick={()=>changeRange('custom')}>自定义</button>
-      </div><details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'全部成员'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'全部成员',avatar:'👥'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'✓':''}</span></button>)}</div></details></div>
-      {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);setDetail(undefined)}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);setDetail(undefined)}}/></div>}
-      </div>}      {error&&<p role="alert" className="memory-warning">{error}</p>}
+      {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range} onPreset={changeRange}
+        start={from} end={to} maxStart={today} maxEnd={today}
+        onStart={v=>{setFrom(v);setDetail(undefined)}} onEnd={v=>{setTo(v);setDetail(undefined)}}
+        label={fmt(start)+' - '+fmt(end)}
+        extra={firstYear<thisYear&&<select aria-label="往年" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-600"><option value="" disabled>往年</option>{years.filter(y=>y<thisYear).map(y=><option key={y} value={y}>{y} 年</option>)}</select>}/>}>
+        <div className="memory-controls space-y-4" style={{display:'block'}}>
+          <h4 className="flex items-center gap-2 text-sm font-black tracking-widest text-gray-800"><Users size={14} className="text-blue-500"/>成员</h4>
+          <details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'全部成员'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'全部成员',avatar:'👥'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'✓':''}</span></button>)}</div></details>
+        </div>
+      </SummaryFilterPanel>}
+      {error&&<p role="alert" className="memory-warning">{error}</p>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围</p>:<>
-      <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':range==='custom'?fmt(start)+' – '+fmt(end):range+'年'}</span><h2>一起走过的日子，<span>留下了 <strong>{rows.length}</strong> 条记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
+      <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':fmt(start)+' – '+fmt(end)}</span><h2>一起走过的日子，<span>留下了 <strong>{rows.length}</strong> 条记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
         <div className="memory-stats"><Stat number={stats.days.size} label="天有共同记录"/><Stat number={stats.cities.length} label="座已识别城市"/><Stat number={stats.places.length} label="个地点"/>{enabled('旅行模式')&&<Stat number={stats.trips} label="次旅行"/>}</div>
       </section>
       <Card title="相聚的日子" icon={<CalendarDays size={22}/>}>

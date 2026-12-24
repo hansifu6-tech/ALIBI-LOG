@@ -1,0 +1,53 @@
+import type {ReactNode} from 'react'
+import {CalendarDays} from 'lucide-react'
+import {MemoryDate} from './MemoryDate'
+
+export const summaryPresets = [
+  ['month', '本月'],
+  ['30d', '近30天'],
+  ['year', '本年'],
+  ['custom', '自定义'],
+] as const
+
+export function SummaryFilterPanel({range,children}:{range:ReactNode;children?:ReactNode}){
+  return <div id="summary-options" className="summary-options bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-6 animate-in fade-in zoom-in duration-300 export-hide">
+    <div className={children?'grid grid-cols-1 md:grid-cols-2 gap-8':undefined}>
+      {range}
+      {children}
+    </div>
+  </div>
+}
+
+interface SummaryDateRangeProps<T extends string> {
+  presets: ReadonlyArray<readonly [T,string]>
+  preset: T
+  onPreset: (preset:T)=>void
+  start: string
+  end: string
+  maxStart: string
+  maxEnd: string
+  onStart: (date:string)=>void
+  onEnd: (date:string)=>void
+  label: string
+  extra?: ReactNode
+}
+
+export function SummaryDateRange<T extends string>({presets,preset,onPreset,start,end,maxStart,maxEnd,onStart,onEnd,label,extra}:SummaryDateRangeProps<T>){
+  return <div className="space-y-4 min-w-0">
+    <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+      <CalendarDays size={14} className="text-blue-500" /> 时间范围
+    </h4>
+    <div className="flex flex-wrap gap-2">
+      {presets.map(([key,name])=><button key={key} type="button" aria-pressed={preset===key} onClick={()=>onPreset(key)}
+        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${preset===key?'bg-blue-600 text-white border-transparent shadow-sm':'bg-gray-50 text-gray-500 border-gray-100 hover:border-blue-200'}`}>
+        {name}
+      </button>)}
+      {extra}
+    </div>
+    {preset==='custom'&&<div className="flex flex-wrap gap-3 pt-1 [&_.memory-date-field]:flex [&_.memory-date-field]:items-center [&_.memory-date-field]:gap-2 [&_.memory-date-field>span]:text-xs [&_.memory-date-field>span]:font-bold [&_.memory-date-field>span]:text-slate-500 [&_.anniversary]:flex [&_.anniversary]:items-center [&_.anniversary]:gap-1.5 [&_.anniversary_label]:relative [&_.anniversary_label]:inline-flex [&_.anniversary_label]:items-center [&_.anniversary_select]:appearance-none [&_.anniversary_select]:bg-slate-50 [&_.anniversary_select]:border [&_.anniversary_select]:border-slate-200 [&_.anniversary_select]:rounded-lg [&_.anniversary_select]:pl-2.5 [&_.anniversary_select]:pr-6 [&_.anniversary_select]:py-1.5 [&_.anniversary_select]:text-xs [&_.anniversary_select]:font-bold [&_.anniversary_select]:text-slate-700 [&_.anniversary_svg]:pointer-events-none [&_.anniversary_svg]:absolute [&_.anniversary_svg]:right-1.5 [&_.anniversary_svg]:text-slate-400 summary-range-dates">
+      <MemoryDate label="开始" value={start} max={maxStart} onChange={onStart}/>
+      <MemoryDate label="结束" value={end} max={maxEnd} onChange={onEnd}/>
+    </div>}
+    <p className="text-xs text-slate-400 font-medium">当前统计范围：{label}</p>
+  </div>
+}
