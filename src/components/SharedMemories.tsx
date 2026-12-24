@@ -3,7 +3,7 @@ import {MemoryThemes} from './MemoryThemes'
 import {MemoryDate} from './MemoryDate'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users} from 'lucide-react'
+import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users,X,Utensils,Ticket,Plane} from 'lucide-react'
 import type {EventRecord} from '../types'
 import type {Space} from './Spaces'
 import {dayKey,eventSpan,filterMemories,stepDay,summarizeMemories,weekday,type Footprint} from './memoryModel'
@@ -139,8 +139,8 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
       </>}
     </div>
     {selectedDetail&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} className="memory-detail" aria-label={selectedDetail.title} onCancel={e=>{e.preventDefault();setDetail(undefined)}} onClick={e=>{if(e.target===e.currentTarget)setDetail(undefined)}}>
-      <div className="memory-detail-inner"><header><h2>{selectedDetail.title}</h2><button onClick={()=>setDetail(undefined)}>关闭</button></header><p className="memory-muted">{selectedDetail.records.length} 条共同记录</p>
-        {selectedDetail.records.map(r=><button className="memory-record" key={r.id} onClick={()=>{setDetail(undefined);open(r)}}><span><b>{r.title}</b><small>{eventSpan(r)?.start} · {r.parent_tag||'普通模式'}</small></span><ChevronRight size={18}/></button>)}
+      <div className="memory-detail-inner"><header><span className="memory-detail-emblem"><CalendarDays size={24}/></span><div className="memory-detail-heading"><h2>{selectedDetail.title}</h2><p>{selectedDetail.records.length} 条共同记录</p></div><button aria-label="关闭" onClick={()=>setDetail(undefined)}><X size={19}/></button></header>
+        {selectedDetail.records.map(r=><button className="memory-record" key={r.id} onClick={()=>{setDetail(undefined);open(r)}}><span className="memory-record-icon" data-mode={r.parent_tag}>{r.parent_tag==='美食模式'?<Utensils size={19}/>:r.parent_tag==='演出模式'?<Ticket size={19}/>:r.parent_tag==='旅行模式'?<Plane size={19}/>:<CalendarDays size={19}/>}</span><span className="memory-record-copy"><b>{r.title}</b><small>{fmt(eventSpan(r)?.start||r.dateStr)}<i/>{(r.parent_tag||'普通模式').replace('模式','')}</small></span><ChevronRight size={18}/></button>)}
       </div>
     </dialog>}
   </main>
