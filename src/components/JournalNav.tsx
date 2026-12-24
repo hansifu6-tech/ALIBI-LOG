@@ -15,7 +15,7 @@ type Props = {
 export function JournalNav({viewMode,setViewMode,switchSpace,tools,filtered=false,add,panel,space}:Props){
   const toolLabel='筛选'
   return <>
-    <header className="journal-header fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
+    <header className="journal-header fixed inset-x-0 top-0 z-[55] flex h-18 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
       <div className="flex items-center gap-3 min-w-0 md:max-w-[25vw] lg:max-w-[29vw]">
         <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
         <button className="flex items-center gap-1.5 font-bold text-base min-w-0" onClick={e=>switchSpace(e.currentTarget)}>

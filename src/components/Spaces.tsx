@@ -183,7 +183,7 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
      <JournalNav viewMode={view} setViewMode={setView} space={space}
        switchSpace={button=>open('switch',button)} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
        panel={item=>item==='account'?go('settings'):item==='collection'?openFavorites():(setMemories(true),window.scrollTo(0,0))}/>
-     <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+     <main className="pt-18 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
        {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
        :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onPreviewImage={journal.preview} hideAllSpecialEvents={false} isTheaterMode={enabled('演出模式')}/>
