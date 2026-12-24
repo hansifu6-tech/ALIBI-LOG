@@ -15,6 +15,7 @@ const labels=(tags:RecordTag[],ids:string[],global:boolean)=>tags.filter(t=>ids.
 export function useSharedJournal(userId:string|null,tags:RecordTag[]){
  const [snapshot,cache]=useState<Snapshot>()
  const [state,setState]=useState(empty)
+ const pendingVisibility=useRef(new Map<string,boolean>())
  const sequence=useRef(0)
  const lastFeed=useRef<Feed>(empty)
  const signedAt=useRef(0)
@@ -42,7 +43,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
        const next={me:userId,spaces,entries,urls,error:result.error?'共同记录未连接，请检查测试库 shared_record_lifecycle.sql 是否已执行。':undefined}
        lastFeed.current=next
        signedAt.current=paths.every(path=>!!urls[path])?Date.now():0
-       setState(next)
+       setState({...next,entries:next.entries.map(e=>pendingVisibility.current.has(e.id)?{...e,hidden:pendingVisibility.current.get(e.id)}:e)})
      }
    }catch{
      if(ticket===sequence.current){lastFeed.current={...empty,me:userId,error:'无法加载共享空间，请检查网络并刷新。'};setState(lastFeed.current)}
@@ -121,9 +122,26 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
  async function setHidden(id:string,hidden:boolean){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
    if(!entry)throw Error('请刷新后重试')
-   const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{id:entry.id,hidden}})
-   if(error)throw Error(error.message)
-   await refresh()
+   if(pendingVisibility.current.has(entry.id))return
+   const previous=!!entry.hidden
+   pendingVisibility.current.set(entry.id,hidden)
+   function patch(value:boolean){
+     setState(current=>current.me!==userId?current:{...current,
+       entries:current.entries.map(e=>e.id===entry.id?{...e,hidden:value}:e)})
+   }
+   patch(hidden)
+   try{
+     const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{id:entry.id,hidden}})
+     if(error)throw Error(error.message)
+     // Invalidate older reads and refresh in the background.
+     sequence.current++
+     pendingVisibility.current.delete(entry.id)
+     void refresh()
+   }catch(error){
+     pendingVisibility.current.delete(entry.id)
+     patch(previous)
+     throw error
+   }
  }
  async function remove(id:string){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
