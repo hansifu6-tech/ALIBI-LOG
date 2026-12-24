@@ -2,24 +2,19 @@ import {MemoryExport} from './MemoryExport'
 import {SummaryFilter} from './SummaryFilter'
 import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen, Bookmark, ChevronRight, Star} from 'lucide-react'
+import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Bookmark, ChevronRight} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
 import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
 import {MemoryDetail,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
-import {average,themeStats} from './MemoryThemes'
+import {MemoryThemes} from './MemoryThemes'
 import {PersonalWordCloud} from './PersonalWordCloud'
 import './MemoryMoments.css'
 import './PersonalSummary.css'
 
 const modes=['普通模式','美食模式','演出模式','旅行模式']
 const colors=['#5577ad','#c57938','#9061ae','#378b72']
-const icons=[BookOpen,Utensils,Ticket,Plane]
 const tone=(mode?:string)=>colors[Math.max(0,modes.indexOf(mode||''))]
-const score=(r:EventRecord)=>{
-  const value=Number(r.extra_data?.rating??r.extra_data?.score??average(r))
-  return Number.isFinite(value)&&value>0?value:0
-}
 function daysBetween(start:string,end:string){
   return Math.floor((Date.parse(end)-Date.parse(start))/86400000)+1
 }
@@ -29,7 +24,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const today=dayKey(new Date())
   const [detail,setDetail]=useState<{title:string;records:EventRecord[]}>()
   const [filtersOpen,setFiltersOpen]=useState(false)
-  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
+  const [photo,setPhoto]=useState<string>()
   const [range,setRange]=useState<string>('30d')
   const [from,setFrom]=useState(stepDay(today,-29))
   const [to,setTo]=useState(today)
@@ -93,7 +88,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const cloudPlaces=summarizeMemories(cloudRows,cloudStart,cloudEnd,today).places.map(p=>p.name)
   const highlights=[...diary].filter(([,items])=>items.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,3)
   return <main className="memory-page personal-memory">
-    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&<MemoryExport personal/>}</header>
+    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><div className="summary-toolbar"><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&<MemoryExport personal/>}</div></header>
     <div className="memory-body">
       {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range}
         onPreset={key=>{setRange(key);select('');setYear('');setPlace('')}}
@@ -131,30 +126,8 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         </Card>}
         </div>
         <Card title="生活切片" icon={<ChartNoAxesCombined size={22}/>}>
-          <div className="personal-slices">{modes.filter(enabled).map(mode=>{
-            const group=rows.filter(r=>mode==='普通模式'?!modes.slice(1).includes(r.parent_tag||''):r.parent_tag===mode)
-            const Icon=icons[modes.indexOf(mode)]
-            const metrics=mode==='普通模式'?[[group.length,'条事件']]:themeStats(group,mode,start,end).metrics
-            const picks=[...group].sort((a,b)=>score(b)-score(a)||(eventSpan(b)?.start||'').localeCompare(eventSpan(a)?.start||'')).slice(0,2)
-            return <article className="personal-slice" key={mode} style={{'--slice-color':tone(mode)} as CSSProperties}>
-              <h3><Icon size={19}/>{mode.replace('模式','')}{!!picks.length&&<button type="button" className="personal-slice-toggle" aria-expanded={!collapsed[mode]} aria-label={collapsed[mode]?'展开精选回忆':'收起精选回忆'} onClick={()=>setCollapsed(prev=>({...prev,[mode]:!prev[mode]}))}><ChevronRight size={17}/></button>}</h3>
-              <div className="personal-metrics">{metrics.map(([n,label])=><Stat key={label} number={Number(n)} label={String(label)}/>)}</div>
-              {!!picks.length&&!collapsed[mode]&&<div className="theme-selection-heading personal-selection">精选回忆</div>}
-              {!collapsed[mode]&&picks.map(r=>{
-                const photo=r.imageUrls?.find(url=>/^https?:\/\//.test(url))
-                const thought=r.extra_data?.thought??r.extra_data?.comment??r.reflection
-                const rating=score(r)
-                return <article className="theme-experience personal-experience" key={r.id}>
-                  <div className="theme-record-title"><span><small>{eventSpan(r)?.start}</small><b>{r.title}</b></span>
-                    {rating>0&&<span className="personal-rating"><Star size={13} fill="currentColor"/> {rating.toFixed(1)}</span>}
-                  </div>
-                  {photo&&<img src={photo} alt="" loading="lazy" className="personal-experience-photo"/>}
-                  {typeof thought==='string'&&thought.trim()&&<div className="personal-quote"><p>{thought}</p></div>}
-                </article>
-              })}
-              {!picks.length&&<p className="memory-muted">这段时间没有此类记录。</p>}
-            </article>
-          })}</div>
+          <div className="personal-slices"><MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={setPhoto} personal/></div>
+          {!rows.length&&<p className="memory-muted">所选时间内没有事件记录。</p>}
         </Card>
         <div className="personal-columns">
           <section className="memory-card memory-days">
@@ -168,6 +141,10 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         </div>
       </>}
     </div>
+    {photo&&<dialog className="memory-output" aria-label="照片预览" ref={node=>{if(node&&!node.open)node.showModal()}} onClose={()=>setPhoto(undefined)} onClick={event=>{if(event.target===event.currentTarget)setPhoto(undefined)}}>
+      <div><strong>照片预览</strong><button type="button" aria-label="关闭" onClick={()=>setPhoto(undefined)}>×</button></div>
+      <section><img src={photo} alt="记录照片"/></section>
+    </dialog>}
     {detail&&<MemoryDetail detail={detail} close={()=>setDetail(undefined)}/>}
   </main>
 }

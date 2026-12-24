@@ -5,14 +5,14 @@ import {MemoryThemes} from './MemoryThemes'
 import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users,X,Utensils,Ticket,Plane} from 'lucide-react'
+import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,Users,X,Utensils,Ticket,Plane} from 'lucide-react'
 import type {EventRecord} from '../types'
 import type {Space} from './Spaces'
 import {dayKey,eventSpan,filterMemories,stepDay,summarizeMemories,weekday,type Footprint} from './memoryModel'
 import './SharedMemories.css'
 
 type Detail={title:string;records:EventRecord[]}
-type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;switchSpace:(button:HTMLButtonElement)=>void;error?:string;refresh:()=>void;preview:(url:string)=>void}
+type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;error?:string;preview:(url:string)=>void}
 const fmt=(date:string)=>date.replaceAll('-','.')
 export function Stat({number,label}:{number:number;label:string}){return <div className="memory-stat"><strong>{number.toLocaleString()}</strong><span>{label}</span></div>}
 export function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;children:ReactNode;tone?:string}){
@@ -95,7 +95,7 @@ export function Heatmap({year,start,end,days,choose,checks,onDay}:{year:number;s
     })}
   </div></div><div className="memory-legend">少{[0,1,2,3,4].map(level=><i key={level} className="memory-cell" data-level={level}/>)}多</div></>
 }
-export function SharedMemories({space,events,enabled,close,switchSpace,error,refresh,preview}:Props){
+export function SharedMemories({space,events,enabled,close,error,preview}:Props){
   const today=dayKey(new Date()),thisYear=Number(today.slice(0,4))
   const [filtersOpen,setFiltersOpen]=useState(false)
   const [range,setRange]=useState('all')
@@ -123,7 +123,7 @@ export function SharedMemories({space,events,enabled,close,switchSpace,error,ref
   }
   const selectedDetail=detail&&{...detail,records:detail.records.flatMap(record=>{const fresh=rows.find(r=>r.id===record.id);return fresh?[fresh]:[]})}
   return <main className="memory-page" aria-label="共同回忆">
-    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}<button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
+    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><div className="summary-toolbar"><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}</div></header>
     <div className="memory-body">
       {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range} onPreset={changeRange}
         start={from} end={to} maxStart={today} maxEnd={today}
