@@ -57,3 +57,18 @@ export function fromRecord(r?: EventRecord) {
   return { name: d.restaurant || r?.title || '', category, again: !!r, place }
 }
 
+
+/** A venue can host several distinct films or shows. Keep those separate. */
+export function sameFavorite(a:Favorite,b:Favorite){
+  const x=a.place,y=b.place
+  const title=norm(a.name)
+  const sameTitle=!!title&&title===norm(b.name)
+  const program=(item:Favorite)=>['影视','演出'].includes(item.category)
+  if((program(a)||program(b))&&!sameTitle)return false
+  if(x.poiId&&y.poiId)return x.poiId===y.poiId
+  const city=(p:Place)=>norm(p.city).replace(/市$/,'')
+  if(city(x)&&city(y)&&city(x)!==city(y))return false
+  if(x.address&&y.address&&norm(x.address)!==norm(y.address))return false
+  if(x.name&&y.name)return !!norm(x.name)&&norm(x.name)===norm(y.name)
+  return sameTitle && a.category===b.category
+}

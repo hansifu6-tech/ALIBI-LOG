@@ -1,3 +1,4 @@
+import {presetColors,getSafeColor} from '../utils/colors'
 import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
@@ -30,6 +31,7 @@ import {
   defaults,
   fromRecord,
   norm,
+  sameFavorite,
   type Place,
   type Favorite,
   type Category,
@@ -239,14 +241,23 @@ function Shelf({
         norm(v).includes(norm(q)),
       ),
   )
-  const dup = rows.find(
-    (r) =>
-      r.id !== f.id &&
-      
-      ((norm(f.name) && norm(r.name) === norm(f.name)) ||
-        (f.place.poiId && r.place.poiId === f.place.poiId)),
-  )
-
+  const original=rows.find(r=>r.id===f.id)
+  const dup=rows.find(r=>r.id!==f.id && sameFavorite(f,r) &&
+    (!original||!sameFavorite(original,r)))
+  const saving=useRef(false)
+  async function saveFavorite(){
+    if(dup||saving.current)return
+    saving.current=true
+    lock(true)
+    try{
+      const {data,error}=await supabase.rpc('alibi_shelf',{action:'list',payload:{}})
+      if(error){warn(error.message);return}
+      const conflict=data.rows.some((r:Favorite)=>r.id!==f.id&&sameFavorite(f,r)&&(!original||!sameFavorite(original,r)))
+      if(conflict){set(data);warn('已有相同收藏，请打开已有条目。');return}
+      await run('save',f)
+    }catch{warn('无法检查已有收藏，请重试')}
+    finally{saving.current=false;lock(false)}
+  }
   const [map,setMap]=useState(false)
   const destinations=(item:Favorite)=>journal.spaces.filter(s=>item.spaces.includes(s.id)).map(s=>s.icon+' '+s.name).join('、')
 
@@ -485,7 +496,7 @@ function Shelf({
               </label>
               {dup && (
                 <small className="text-amber-700">
-                  已收藏「{dup.name}」，仍可继续保存。
+                  已收藏「{dup.name}」。<button type="button" className="ml-1 underline" onClick={()=>{warn('');pick(dup)}}>编辑已有收藏</button>
                 </small>
               )}
 
@@ -601,13 +612,20 @@ function Shelf({
                   value={cat.name}
                   onChange={(e) => paint({ ...cat, name: e.target.value })}
                 />
-                <input
-                  aria-label="颜色"
-                  type="color"
-                  value={cat.color}
-                  onChange={(e) => paint({ ...cat, color: e.target.value })}
-                />
               </EmojiPicker>
+              <div>
+                <strong className="text-sm text-slate-700">🎨 类别颜色</strong>
+                <div className="grid grid-cols-9 sm:grid-cols-12 gap-1 mt-2">
+                  {presetColors.map(({bg,text})=>{
+                    const hex=getSafeColor(text)
+                    const selected=cat.color===hex
+                    return <button key={hex} type="button" aria-label={'选择颜色 '+hex}
+                      aria-pressed={selected} className="aspect-square !rounded-full !p-0 !min-w-0"
+                      style={{background:bg,color:text,borderColor:selected?text:'transparent',borderWidth:2}}
+                      onClick={()=>paint({...cat,color:hex})}>{selected?'✓':''}</button>
+                  })}
+                </div>
+              </div>
               <small>
                 修改会应用到{group?.name || '个人空间'}
                 的同类收藏，删除类别后归入「其他」。
@@ -667,7 +685,7 @@ function Shelf({
 
       {editing?<EditorFrame title={title} onClose={back} busy={busy}
         action={busy?'保存中…':saveLabel(!f.hidden,f.spaces.length)}
-        disabled={!feed||!f.name.trim()||!!(f.hidden&&!f.spaces.length)} onSave={()=>run('save',f)}>
+        disabled={!feed||!!dup||!f.name.trim()||!!(f.hidden&&!f.spaces.length)} onSave={saveFavorite}>
         <div className={editorBody}>{content}</div>
       </EditorFrame>:<>
       <header>
