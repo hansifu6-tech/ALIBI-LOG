@@ -2,10 +2,9 @@ import {showNotice} from './Feedback'
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Utensils, MapPin, Star, Calendar, TrendingUp, CheckSquare, Square, Filter, Trophy, DollarSign, Store, Map as MapIcon, X, Share2, ChevronRight, Loader2 } from 'lucide-react';
-import ReactECharts from 'echarts-for-react';
 import type { EventRecord, RecordTag, FoodMetadata } from '../types';
 import { FoodMap } from './FoodMap';
-import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng } from '../utils/longImageExport';
 import './MemoryExport.css';
 
 interface FoodSummaryProps {
@@ -19,11 +18,11 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [leaderboardCollapsed, setLeaderboardCollapsed] = useState(false);
+  const [showAllTags, setShowAllTags] = useState(false);
   const [overallRankMode, setOverallRankMode] = useState<'weighted' | 'single'>('weighted');
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const [isPosterLoading, setIsPosterLoading] = useState(false);
   const summaryAreaRef = useRef<HTMLDivElement>(null);
-  const pieChartRef = useRef<any>(null);
   const exportDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -151,61 +150,19 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     };
   }, [filteredRecords, foodTags]);
 
-  // Pie chart
-  const pieOption = useMemo(() => {
-    const data = Object.entries(stats.categoryCount)
-      .filter(([_, count]) => count > 0)
-      .map(([name, value]) => ({ name, value }));
-
-    // Adaptive layout: when legend items are many, shrink pie and give legend more space
-    const itemCount = data.length;
-    // Estimate legend rows: ~4 items per row on average
-    const legendRows = Math.ceil(itemCount / 4);
-    // Each legend row is about 22px; reserve space at bottom
-    const legendHeightPct = Math.min(40, legendRows * 8); // max 40% for legend
-    const pieTopPct = Math.max(35, 50 - legendHeightPct / 2); // pie center moves up
-    const outerRadius = Math.max(45, 70 - legendRows * 4) + '%'; // pie shrinks
-    const innerRadius = Math.max(25, 40 - legendRows * 2) + '%';
-
-    return {
-      tooltip: { trigger: 'item' },
-      legend: {
-        bottom: '2%',
-        left: 'center',
-        textStyle: { color: 'inherit', fontSize: 12 },
-        itemGap: 8,
-        itemWidth: 10,
-        itemHeight: 10,
-      },
-      series: [{
-        name: '类别占比',
-        type: 'pie',
-        radius: [innerRadius, outerRadius],
-        center: ['50%', pieTopPct + '%'],
-        avoidLabelOverlap: false,
-        itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-        label: { show: false },
-        emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
-        labelLine: { show: false },
-        data,
-        color: [
-          '#f59e0b', '#3b82f6', '#ef4444', '#10b981',
-          '#8b5cf6', '#ec4899', '#06b6d4', '#f97316',
-          '#6366f1', '#14b8a6', '#e11d48', '#84cc16',
-          '#a855f7', '#0ea5e9', '#f43f5e', '#22c55e',
-          '#d946ef', '#0891b2', '#fb7185', '#65a30d',
-          '#7c3aed', '#2dd4bf', '#be123c', '#facc15',
-        ],
-      }],
-    };
-  }, [stats.categoryCount]);
-
-  // Adaptive chart height based on number of categories
-  const pieChartHeight = useMemo(() => {
-    const itemCount = Object.entries(stats.categoryCount).filter(([_, c]) => c > 0).length;
-    const legendRows = Math.ceil(itemCount / 4);
-    // base 260px + extra height per legend row beyond 2
-    return Math.max(280, 260 + Math.max(0, legendRows - 2) * 28);
+  // Tag distribution sorted by count
+  const tagDistribution = useMemo(() => {
+    const sorted = Object.entries(stats.categoryCount)
+      .filter(([, count]) => count > 0)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+    const total = sorted.reduce((sum, [, count]) => sum + count, 0);
+    const maxCount = sorted[0]?.[1] || 1;
+    return sorted.map(([name, count]) => ({
+      name,
+      count,
+      pct: total > 0 ? Math.round((count / total) * 100) : 0,
+      widthPct: (count / maxCount) * 100,
+    }));
   }, [stats.categoryCount]);
 
   // ── Poster Time Label ──
@@ -239,10 +196,6 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     try {
       const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
       clone.querySelectorAll('.export-hide').forEach(el => el.remove());
-
-      snapshotECharts(clone, [
-        { selector: '[data-export-chart="pie"]', instance: pieChartRef.current?.getEchartsInstance?.(), alt: '标签占比' },
-      ]);
 
       const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
       if (headerBlock) {
@@ -530,20 +483,49 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
           </div>
         </div>
 
-        {/* Category Pie + Map Placeholder */}
+        {/* Tag Distribution + Food Map */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Pie Chart */}
-          <div className="bg-white  rounded-2xl p-6 border border-gray-100  shadow-sm">
-            <h3 className="text-base font-black text-slate-800  mb-4 flex items-center gap-2">
-              <TrendingUp size={16} className="text-amber-500" />
-              标签占比
-            </h3>
-            {Object.values(stats.categoryCount).some(v => v > 0) ? (
-              <div data-export-chart="pie">
-                <ReactECharts ref={pieChartRef} option={pieOption} style={{ height: pieChartHeight }} />
+          {/* Tag Distribution Bar List */}
+          <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="text-base font-black text-slate-800 flex items-center gap-2">
+                <TrendingUp size={16} className="text-amber-500" />
+                标签占比
+              </h3>
+              {tagDistribution.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllTags(v => !v)}
+                  className="text-xs font-bold text-amber-600 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-full transition-colors export-hide"
+                >
+                  {showAllTags ? '收起' : `查看全部 (${tagDistribution.length})`}
+                </button>
+              )}
+            </div>
+            {tagDistribution.length > 0 ? (
+              <div className="space-y-3.5 my-auto">
+                {(showAllTags ? tagDistribution : tagDistribution.slice(0, 6)).map((item, idx) => (
+                  <div key={item.name} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-5 text-xs font-black text-amber-500 tabular-nums shrink-0">{idx + 1}.</span>
+                        <span className="font-bold text-slate-700 truncate">{item.name}</span>
+                      </div>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                        <span className="text-amber-600 font-black">{item.count}</span> 次 · {item.pct}%
+                      </span>
+                    </div>
+                    <div className="h-2.5 bg-amber-50 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all duration-300"
+                        style={{ width: `${Math.max(item.widthPct, 4)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="h-[280px] flex items-center justify-center text-gray-300 text-sm font-medium">暂无数据</div>
+              <div className="h-[240px] flex items-center justify-center text-gray-300 text-sm font-medium">暂无数据</div>
             )}
           </div>
 
