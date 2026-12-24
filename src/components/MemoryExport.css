@@ -3,7 +3,7 @@
 .memory-output::backdrop{background:#17203480}
 .memory-output>div{display:flex;align-items:center;gap:12px;padding:14px 16px 6px}
 .memory-output strong{margin-right:auto;font-size:18px}
-.memory-output a{background:var(--memory-ink);color:white;padding:8px 15px;border-radius:14px;font-weight:700;font-size:14px}
+.memory-output a{background:var(--memory-ink,#172034);color:white;padding:8px 15px;border-radius:14px;font-weight:700;font-size:14px}
 .memory-output p{padding:6px 16px 14px;font-size:13px;color:#64748b;white-space:normal}
 .memory-output section{overflow:auto;overscroll-behavior:contain}
 .memory-output img{width:100%;max-width:none;cursor:zoom-in}

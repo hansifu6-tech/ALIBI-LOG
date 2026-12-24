@@ -1,13 +1,13 @@
 import {showNotice} from './Feedback'
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, TrendingUp, CheckSquare, Square, Filter, Share2, Download, X, Loader2, Users } from 'lucide-react';
+import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, TrendingUp, CheckSquare, Square, Filter, Share2, X, Loader2, Users } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts/core';
 import type { EventRecord, RecordTag, TheaterMetadata } from '../types';
-import { renderTheaterTicket } from '../utils/theaterTicketRenderer';
-import { renderHorizontalTicket } from '../utils/horizontalTicketRenderer';
+import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng } from '../utils/longImageExport';
 import { provinceData } from '../utils/cityData';
+import './MemoryExport.css';
 
 const ensureFullName = (name: string): string => {
   if (!name) return "";
@@ -60,12 +60,19 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [chinaGeo, setChinaGeo] = useState<any>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const [isExportingH, setIsExportingH] = useState(false);
-  const [showExportMenu, setShowExportMenu] = useState(false);
-  const [posterImage, setPosterImage] = useState<string | null>(null);
+  const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
+  const exportDialogRef = useRef<HTMLDialogElement>(null);
   const summaryAreaRef = useRef<HTMLDivElement>(null);
   const echartsRef = useRef<any>(null);
   const pieChartRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!exportResult) return;
+    exportDialogRef.current?.showModal();
+    return () => {
+      if (exportResult.url) URL.revokeObjectURL(exportResult.url);
+    };
+  }, [exportResult]);
 
   // selectedYears [] = all years (no filter applied)
 
@@ -346,135 +353,95 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
   }, [filteredRecords, chinaGeo]);
 
   const handleExport = async () => {
-    if (isExporting) return;
+    if (isExporting || !summaryAreaRef.current) return;
     setIsExporting(true);
-    
+
     try {
-      // 1. Prepare Stats for Renderer
-      const uniqueProvinces = new Set<string>();
-      filteredRecords.forEach(r => {
-        const extra = r.extra_data as TheaterMetadata | undefined;
-        if (extra?.city) {
-          let provinceValue = '';
-          if (Array.isArray(extra.city) && extra.city[0]) {
-            provinceValue = extra.city[0];
-          } else if (typeof extra.city === 'string') {
-            const inputCity = extra.city;
-            const foundProv = provinceData.find(p => p.cities.includes(inputCity) || p.name === inputCity);
-            provinceValue = foundProv ? foundProv.name : inputCity;
-          }
-          if (provinceValue) uniqueProvinces.add(provinceValue);
-        }
-      });
+      const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('.export-hide').forEach(el => el.remove());
 
-      const provinces = Array.from(uniqueProvinces);
-      
-      const renderStats = {
-        total: stats.total,
-        spend: stats.spend,
-        categoryCount: stats.categoryCount,
-        loyalty: stats.loyalty,
-        provinceCount: provinces.length,
-        provinces: provinces
-      };
-
-      // 2. Generate Date Range String from user selection (not from filtered records)
-      let dateRangeStr = '';
-      if (selectedYears.length === 1) {
-        const year = selectedYears[0];
-        const sortedMonths = [...selectedMonths].map(m => parseInt(m, 10)).sort((a, b) => a - b);
-        if (sortedMonths.length === 1) {
-          dateRangeStr = `${year}.${sortedMonths[0]}`;
-        } else if (sortedMonths.length > 1) {
-          dateRangeStr = `${year}.${sortedMonths[0]} - ${year}.${sortedMonths[sortedMonths.length - 1]}`;
-        } else {
-          dateRangeStr = `${year} 年度总结`;
+      // Replace live ECharts canvases with crisp PNG snapshots
+      const chartSnapshots: Array<{ selector: string; ref: React.RefObject<any>; alt: string }> = [
+        { selector: '[data-export-chart="map"]', ref: echartsRef, alt: '各省足迹分布' },
+        { selector: '[data-export-chart="pie"]', ref: pieChartRef, alt: '观看类别构成' },
+      ];
+      for (const { selector, ref, alt } of chartSnapshots) {
+        const container = clone.querySelector<HTMLElement>(selector);
+        const instance = ref.current?.getEchartsInstance?.();
+        if (container && instance) {
+          const dataUrl = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });
+          container.innerHTML = '';
+          container.style.minHeight = '0';
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.alt = alt;
+          img.style.cssText = 'width:100%;height:auto;display:block;';
+          container.appendChild(img);
         }
-      } else if (selectedYears.length > 1) {
-        const sorted = [...selectedYears].sort();
-        dateRangeStr = `${sorted[0]} - ${sorted[sorted.length - 1]}`;
-      } else {
-        dateRangeStr = '全时段总结';
       }
 
-      // 3. Render Canvas
-      const dataUrl = await renderTheaterTicket({
-        records: filteredRecords,
-        stats: renderStats,
-        dateRangeStr
+      // Append active filter summary to the cloned header
+      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
+      if (headerBlock) {
+        const yearText = selectedYears.length === 0 ? '全部年份' : [...selectedYears].sort().map(y => y + '年').join('、');
+        const monthText = selectedMonths.length === 0 ? '全部月份' : [...selectedMonths].map(Number).sort((a, b) => a - b).map(m => m + '月').join('、');
+        const tagText = selectedTagNames.length === theaterTags.length ? '全部类别' : (selectedTagNames.length > 0 ? selectedTagNames.join('、') : '未选类别');
+        const caption = document.createElement('p');
+        caption.textContent = `${yearText} · ${monthText} · ${tagText}`;
+        caption.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#7c3aed;';
+        headerBlock.appendChild(caption);
+      }
+
+      const footer = document.createElement('footer');
+      footer.className = 'theater-export-footer';
+      footer.textContent = 'ALIBI LOG  ·  观演总结';
+      clone.appendChild(footer);
+
+      const docStyles = collectDocumentStyles();
+      const extraStyles = `
+        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .theater-export-page {
+          --bg-color: #FDFCF9;
+          --text-color: #0f172a;
+          width: ${EXPORT_WIDTH}px;
+          padding: 20px;
+          background: #FDFCF9;
+          color: #0f172a;
+          box-sizing: border-box;
+        }
+        .theater-export-page [data-export-stats="true"] > div {
+          grid-column: span 1 / span 1 !important;
+        }
+        .theater-export-footer {
+          text-align: center;
+          color: #7c3aed;
+          font-size: 12px;
+          letter-spacing: 3px;
+          font-weight: 700;
+          padding: 18px 10px 6px;
+        }
+      `;
+
+      const blob = await rasterizeElementToPng({
+        width: EXPORT_WIDTH,
+        createPage: (doc) => {
+          const page = doc.createElement('div');
+          page.className = 'theater-export-page';
+          const style = doc.createElement('style');
+          style.textContent = docStyles + '\n' + extraStyles;
+          page.append(style, clone);
+          return page;
+        },
       });
 
-      setPosterImage(dataUrl);
-
-    } catch (err: any) {
-      showNotice('海报生成失败: ' + (err?.message || '画布引擎异常'));
+      setExportResult({
+        url: URL.createObjectURL(blob),
+        note: '仅包含当前筛选条件下的统计内容，手机可长按图片保存。',
+      });
+    } catch {
+      showNotice('长图生成失败，请尝试缩短筛选范围或使用其他浏览器');
     } finally {
       setIsExporting(false);
-    }
-  };
-
-  const handleHorizontalExport = async () => {
-    if (isExportingH) return;
-    setIsExportingH(true);
-    
-    try {
-      const uniqueProvinces = new Set<string>();
-      filteredRecords.forEach(r => {
-        const extra = r.extra_data as TheaterMetadata | undefined;
-        if (extra?.city) {
-          let provinceValue = '';
-          if (Array.isArray(extra.city) && extra.city[0]) {
-            provinceValue = extra.city[0];
-          } else if (typeof extra.city === 'string') {
-            const inputCity = extra.city;
-            const foundProv = provinceData.find(p => p.cities.includes(inputCity) || p.name === inputCity);
-            provinceValue = foundProv ? foundProv.name : inputCity;
-          }
-          if (provinceValue) uniqueProvinces.add(provinceValue);
-        }
-      });
-
-      const provinces = Array.from(uniqueProvinces);
-      const renderStats = {
-        total: stats.total,
-        spend: stats.spend,
-        categoryCount: stats.categoryCount,
-        loyalty: stats.loyalty,
-        provinceCount: provinces.length,
-        provinces: provinces
-      };
-
-      let dateRangeStr = '';
-      if (selectedYears.length === 1) {
-        const year = selectedYears[0];
-        const sortedMonths = [...selectedMonths].map(m => parseInt(m, 10)).sort((a, b) => a - b);
-        if (sortedMonths.length === 1) {
-          dateRangeStr = `${year}.${sortedMonths[0]}`;
-        } else if (sortedMonths.length > 1) {
-          dateRangeStr = `${year}.${sortedMonths[0]} - ${year}.${sortedMonths[sortedMonths.length - 1]}`;
-        } else {
-          dateRangeStr = `${year} 年度总结`;
-        }
-      } else if (selectedYears.length > 1) {
-        const sorted = [...selectedYears].sort();
-        dateRangeStr = `${sorted[0]} - ${sorted[sorted.length - 1]}`;
-      } else {
-        dateRangeStr = '全时段总结';
-      }
-
-      const dataUrl = await renderHorizontalTicket({
-        records: filteredRecords,
-        stats: renderStats,
-        dateRangeStr,
-        theaterTags
-      });
-
-      setPosterImage(dataUrl);
-
-    } catch (err: any) {
-      showNotice('横版海报生成失败: ' + (err?.message || '画布引擎异常'));
-    } finally {
-      setIsExportingH(false);
     }
   };
 
@@ -522,7 +489,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             >
               <ArrowLeft size={20} />
             </button>
-            <div>
+            <div data-export-header="true">
               <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
                 <Theater className="text-purple-600" />
                 观演总结
@@ -540,40 +507,20 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
               筛选记录
             </button>
             
-            <div className="relative">
-              <button
-                onClick={() => setShowExportMenu(!showExportMenu)}
-                disabled={isExporting || isExportingH}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-purple-500/20 transition-all active:scale-95 disabled:opacity-50 export-hide"
-              >
-                {(isExporting || isExportingH) ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />}
-                <span className="text-sm font-bold">导出海报</span>
-              </button>
-              {showExportMenu && (
-                <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl border border-gray-100 shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                  <button
-                    onClick={() => { setShowExportMenu(false); handleExport(); }}
-                    className="w-full px-4 py-3 text-left text-sm font-bold text-slate-700 hover:bg-purple-50 hover:text-purple-600 transition-colors flex items-center gap-2"
-                  >
-                    <Share2 size={14} />
-                    竖版海报
-                  </button>
-                  <button
-                    onClick={() => { setShowExportMenu(false); handleHorizontalExport(); }}
-                    className="w-full px-4 py-3 text-left text-sm font-bold text-slate-700 hover:bg-amber-50 hover:text-amber-600 transition-colors flex items-center gap-2 border-t border-gray-50"
-                  >
-                    <Ticket size={14} />
-                    横版海报
-                  </button>
-                </div>
-              )}
-            </div>
+            <button
+              onClick={handleExport}
+              disabled={isExporting}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-purple-500/20 transition-all active:scale-95 disabled:opacity-50 export-hide"
+            >
+              {isExporting ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />}
+              <span className="text-sm font-bold">{isExporting ? '生成中...' : '导出海报'}</span>
+            </button>
           </div>
         </div>
 
         {/* Advanced Filters Panel */}
         {showFilterPanel && (
-          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300">
+          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300 export-hide">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Year Filter */}
               <div className="space-y-4">
@@ -667,7 +614,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
 
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-export-stats="true">
           <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-purple-100 rounded-lg">
@@ -735,7 +682,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
                 各省足迹分布
               </h3>
             </div>
-            <div className="w-full h-full min-h-[420px]">
+            <div className="w-full h-full min-h-[420px]" data-export-chart="map">
               {chinaGeo ? (
                 <ReactECharts 
                   ref={echartsRef}
@@ -801,7 +748,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
                 观看类别构成
               </h3>
             </div>
-            <div className="w-full h-full min-h-[420px] pt-12 flex items-center">
+            <div className="w-full h-full min-h-[420px] pt-12 flex items-center" data-export-chart="pie">
               <ReactECharts 
                 ref={pieChartRef}
                 option={pieOption} 
@@ -864,31 +811,36 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       </div>
 
       {/* Poster Export Preview Modal */}
-      {posterImage && (
-        <div className="fixed inset-0 z-[200] bg-black/90 flex flex-col items-center justify-center p-4 sm:p-10 animate-in fade-in duration-300">
-          <button 
-            onClick={() => setPosterImage(null)}
-            className="absolute top-6 right-6 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all active:scale-90"
-          >
-            <X size={28} />
-          </button>
-          
-          <div className="bg-white p-2 rounded-2xl shadow-2xl max-w-full max-h-[80vh] overflow-y-auto mb-6 scrollbar-hide">
-            <img 
-              src={posterImage} 
-              alt="Theater Summary Poster" 
-              className="w-full h-auto block rounded-xl"
-            />
+      {exportResult && (
+        <dialog
+          ref={exportDialogRef}
+          className="memory-output"
+          style={{ ['--memory-ink' as string]: '#7c3aed' }}
+          onClose={() => setExportResult(undefined)}
+          aria-label="长图预览"
+        >
+          <div>
+            <strong>长图预览</strong>
+            {exportResult.url && (
+              <a href={exportResult.url} download="观演总结.png">
+                保存长图
+              </a>
+            )}
+            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
+              <X size={18} />
+            </button>
           </div>
-          
-          <div className="text-white text-center space-y-3">
-            <p className="text-2xl font-black flex items-center justify-center gap-3">
-              <Download size={24} className="text-purple-400" />
-              票根海报已生成
-            </p>
-            <p className="text-base text-gray-300 font-bold">长按上方图片保存到相册，分享你的演出生活</p>
-          </div>
-        </div>
+          <p>{exportResult.note}</p>
+          {exportResult.url && (
+            <section>
+              <img
+                src={exportResult.url}
+                alt="观演总结长图"
+                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
+              />
+            </section>
+          )}
+        </dialog>
       )}
 
       {/* Global Footer Disclaimer */}

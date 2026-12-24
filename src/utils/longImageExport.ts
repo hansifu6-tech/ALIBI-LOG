@@ -1,0 +1,81 @@
+export const EXPORT_WIDTH = 560
+
+export function collectDocumentStyles(): string {
+  const chunks: string[] = []
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      const rules = sheet.cssRules
+      if (!rules) continue
+      for (const rule of Array.from(rules)) {
+        chunks.push(rule.cssText)
+      }
+    } catch {
+      // Ignore cross-origin stylesheets that cannot be read.
+    }
+  }
+  return chunks.join('\n')
+}
+
+export async function rasterizeElementToPng({
+  width = EXPORT_WIDTH,
+  createPage,
+}: {
+  width?: number
+  createPage: (doc: Document) => HTMLElement
+}): Promise<Blob> {
+  const frame = document.createElement('iframe')
+  frame.style.cssText =
+    'position:fixed;left:-10000px;top:0;width:' +
+    width +
+    'px;height:1px;border:0;pointer-events:none'
+  frame.setAttribute('aria-hidden', 'true')
+  document.body.append(frame)
+
+  try {
+    const doc = frame.contentDocument!
+    doc.open()
+    doc.write('<!doctype html><html><body></body></html>')
+    doc.close()
+    doc.documentElement.style.overflow = 'hidden'
+
+    const page = createPage(doc)
+    doc.body.append(page)
+
+    await Promise.all(Array.from(doc.images, (img) => img.decode().catch(() => {})))
+    await doc.fonts.ready
+
+    const height = Math.ceil(page.getBoundingClientRect().height) + 8
+    page.style.height = height + 'px'
+    const scale = Math.min(2, 15000 / height, Math.sqrt(12000000 / (width * height)))
+    if (scale < 1 || !height) throw Error('Image dimensions out of bounds')
+
+    const xml = new XMLSerializer().serializeToString(page)
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+      width +
+      '" height="' +
+      height +
+      '"><foreignObject width="100%" height="100%">' +
+      xml +
+      '</foreignObject></svg>'
+
+    const image = new Image()
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+    await image.decode()
+
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.ceil(width * scale)
+    canvas.height = Math.ceil(height * scale)
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    if (!ctx.getImageData(1, canvas.height - 3, 1, 1).data[3]) {
+      throw Error('Empty rendered canvas')
+    }
+
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(Error('toBlob failed'))))
+    )
+  } finally {
+    frame.remove()
+  }
+}

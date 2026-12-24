@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
 import {Download,LoaderCircle,X} from 'lucide-react'
+import {EXPORT_WIDTH,rasterizeElementToPng} from '../utils/longImageExport'
 import base from './SharedMemories.css?inline'
 import themes from './MemoryThemes.css?inline'
 import moments from './MemoryMoments.css?inline'
 import './MemoryExport.css'
 
-const width=560
+const width=EXPORT_WIDTH
 const styles=`
 *{box-sizing:border-box;margin:0;padding:0;border:0 solid}
 body,.memory-page{font:16px/1.5 system-ui,sans-serif}
@@ -54,44 +55,20 @@ export async function renderMemory(source:HTMLElement,member:string){
     try{await inlinePhoto(img)}catch{missing++;img.closest('button')?.remove();img.remove()}
   }
   body.querySelectorAll('.theme-photos:empty').forEach(el=>el.remove())
-  // Measure and rasterize with the same viewport, independent of device and scroll.
-  const frame=document.createElement('iframe')
-  frame.style.cssText='position:fixed;left:-10000px;top:0;width:'+width+'px;height:1px;border:0;pointer-events:none'
-  frame.setAttribute('aria-hidden','true')
-  document.body.append(frame)
-  try{
-    const doc=frame.contentDocument!
-    doc.open()
-    doc.write('<!doctype html><html><body></body></html>')
-    doc.close()
-    doc.documentElement.style.overflow='hidden'
-    const page=doc.createElement('main')
-    page.className='memory-page'
-    page.style.setProperty('--space',getComputedStyle(source).getPropertyValue('--memory-accent').trim()||'#cb527b')
-    const style=doc.createElement('style')
-    style.textContent=styles.replaceAll('@media(max-width:640px)','@media all')
-    page.append(style,body)
-    doc.body.append(page)
-    await Promise.all(Array.from(doc.images,img=>img.decode()))
-    await doc.fonts.ready
-    const height=Math.ceil(page.getBoundingClientRect().height)+8
-    page.style.height=height+'px'
-    const scale=Math.min(2,15000/height,Math.sqrt(12000000/(width*height)))
-    if(scale<1||!height)throw Error()
-    const xml=new XMLSerializer().serializeToString(page)
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'"><foreignObject width="100%" height="100%">'+xml+'</foreignObject></svg>'
-    const image=new Image()
-    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
-    await image.decode()
-    const canvas=document.createElement('canvas')
-    canvas.width=Math.ceil(width*scale)
-    canvas.height=Math.ceil(height*scale)
-    const ctx=canvas.getContext('2d')!
-    ctx.drawImage(image,0,0,canvas.width,canvas.height)
-    if(!ctx.getImageData(1,canvas.height-3,1,1).data[3])throw Error()
-    const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject()))
-    return {blob,missing}
-  }finally{frame.remove()}
+  const accent=getComputedStyle(source).getPropertyValue('--memory-accent').trim()||'#cb527b'
+  const blob=await rasterizeElementToPng({
+    width,
+    createPage:(doc)=>{
+      const page=doc.createElement('main')
+      page.className='memory-page'
+      page.style.setProperty('--space',accent)
+      const style=doc.createElement('style')
+      style.textContent=styles.replaceAll('@media(max-width:640px)','@media all')
+      page.append(style,body)
+      return page
+    },
+  })
+  return {blob,missing}
 }
 
 export function MemoryExport({member}:{member:string}){
