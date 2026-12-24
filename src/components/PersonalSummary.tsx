@@ -1,3 +1,4 @@
+import {MemoryExport} from './MemoryExport'
 import {SummaryFilter} from './SummaryFilter'
 import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
@@ -92,7 +93,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const cloudPlaces=summarizeMemories(cloudRows,cloudStart,cloudEnd,today).places.map(p=>p.name)
   const highlights=[...diary].filter(([,items])=>items.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,3)
   return <main className="memory-page personal-memory">
-    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/></header>
+    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&<MemoryExport personal/>}</header>
     <div className="memory-body">
       {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range}
         onPreset={key=>{setRange(key);select('');setYear('');setPlace('')}}

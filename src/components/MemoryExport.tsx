@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
-import {Download,LoaderCircle,X} from 'lucide-react'
+import {Download,LoaderCircle,Share2,X} from 'lucide-react'
 import {EXPORT_WIDTH,rasterizeElementToPng} from '../utils/longImageExport'
 import base from './SharedMemories.css?inline'
 import themes from './MemoryThemes.css?inline'
 import moments from './MemoryMoments.css?inline'
+import personalStyles from './PersonalSummary.css?inline'
 import './MemoryExport.css'
 
 const width=EXPORT_WIDTH
@@ -41,17 +42,38 @@ async function inlinePhoto(img:HTMLImageElement){
   img.src=c.toDataURL('image/jpeg',.9)
 }
 
-export async function renderMemory(source:HTMLElement,member:string){
+export async function renderMemory(source:HTMLElement,member:string,personal=false){
   const body=source.cloneNode(true) as HTMLElement
   body.querySelectorAll('.summary-options,.memory-controls,.memory-dates,.memory-warning,.theme-header-toggle,.memory-heat-heading button,.memory-map-wrap,.memory-map-empty,.moment-days>button>svg').forEach(el=>el.remove())
+  if(personal){
+    const canvas=source.querySelector<HTMLCanvasElement>('.personal-cloud-chart canvas')
+    const chart=body.querySelector('.personal-cloud-chart')
+    if(canvas?.width&&canvas.height&&chart){
+      const image=document.createElement('img')
+      image.src=canvas.toDataURL('image/png')
+      image.alt='关键词词云'
+      image.style.cssText='width:100%;max-width:500px;margin:auto'
+      chart.replaceChildren(image)
+    }
+    const year=source.querySelector<HTMLSelectElement>('.memory-heat-heading select')
+    const clonedYear=body.querySelector('.memory-heat-heading select')
+    if(year&&clonedYear){
+      const label=document.createElement('b')
+      label.textContent=year.selectedOptions[0]?.textContent||year.value
+      clonedYear.replaceWith(label)
+    }
+    body.querySelectorAll('.personal-slice-toggle').forEach(el=>el.remove())
+    body.querySelector('.personal-map-key')?.closest('section')?.remove()
+  }
   const heat=body.querySelector<HTMLElement>('.memory-heat')
   if(heat)heat.style.gridTemplateColumns=heat.style.gridTemplateColumns.replace('10px','0px')
   if(member)body.querySelector('.memory-hero-caption')?.append(' · '+member)
   const footer=document.createElement('footer')
-  footer.textContent='ALIBI LOG  ·  共同回忆'
+  footer.textContent='ALIBI LOG  ·  '+(personal?'个人总结':'共同回忆')
   body.append(footer)
   let missing=0
   for(const img of body.querySelectorAll('img')){
+    if(img.src.startsWith('data:'))continue
     try{await inlinePhoto(img)}catch{missing++;img.closest('button')?.remove();img.remove()}
   }
   body.querySelectorAll('.theme-photos:empty').forEach(el=>el.remove())
@@ -60,10 +82,10 @@ export async function renderMemory(source:HTMLElement,member:string){
     width,
     createPage:(doc)=>{
       const page=doc.createElement('main')
-      page.className='memory-page'
+      page.className=personal?'memory-page personal-memory':'memory-page'
       page.style.setProperty('--space',accent)
       const style=doc.createElement('style')
-      style.textContent=styles.replaceAll('@media(max-width:640px)','@media all')
+      style.textContent=(styles+(personal?personalStyles+'\n.personal-memory .personal-columns,.personal-memory .personal-slices{grid-template-columns:minmax(0,1fr)}.personal-memory .personal-habits{max-height:none;overflow:visible}':'')).replaceAll('@media(max-width:640px)','@media all')
       page.append(style,body)
       return page
     },
@@ -71,7 +93,7 @@ export async function renderMemory(source:HTMLElement,member:string){
   return {blob,missing}
 }
 
-export function MemoryExport({member}:{member:string}){
+export function MemoryExport({member="",personal=false}:{member?:string;personal?:boolean}){
   const [result,setResult]=useState<{url:string;note:string}>()
   const dialog=useRef<HTMLDialogElement>(null)
   const [busy,setBusy]=useState(false)
@@ -80,17 +102,17 @@ export function MemoryExport({member}:{member:string}){
     dialog.current?.showModal()
     return ()=>{if(result.url)URL.revokeObjectURL(result.url)}
   },[result])
-  return <><button aria-label="保存长图" title="保存长图" disabled={busy} onClick={async e=>{
+  return <><button type="button" className={personal?'summary-filter inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white':undefined} aria-label={personal?'导出海报':'保存长图'} title={personal?'导出海报':'保存长图'} disabled={busy} onClick={async e=>{
     const source=e.currentTarget.closest('main')!.querySelector<HTMLElement>('.memory-body')!
     setBusy(true)
     try{
-      const {blob,missing}=await renderMemory(source,member)
-      setResult({url:URL.createObjectURL(blob),note:(missing?missing+' 张照片加载失败，已略过。':'')+'足迹保留地点和城市排行。手机可长按图片保存。'})
+      const {blob,missing}=await renderMemory(source,member,personal)
+      setResult({url:URL.createObjectURL(blob),note:(missing?missing+' 张照片加载失败，已略过。':'')+(personal?'海报略过交互地图。':'足迹保留地点和城市排行。')+'手机可长按图片保存。'})
     }catch{setResult({url:'',note:'生成失败，请尝试收起精选回忆、缩短日期范围或使用其他浏览器。'})}
     finally{setBusy(false)}
-  }}>{busy?<LoaderCircle size={18} className="animate-spin"/>:<Download size={18}/>}</button>
+  }}>{busy?<LoaderCircle size={18} className="animate-spin"/>:personal?<Share2 size={18}/>:<Download size={18}/>} {personal&&(busy?'生成中…':'导出海报')}</button>
   {result&&<dialog ref={dialog} className="memory-output" onClose={()=>setResult(undefined)} aria-label="长图预览">
-    <div><strong>长图预览</strong>{result.url&&<a href={result.url} download="共同回忆.png">保存长图</a>}<button aria-label="关闭" onClick={()=>dialog.current?.close()}><X size={18}/></button></div>
-    <p>{result.note}</p>{result.url&&<section><img src={result.url} alt="共同回忆长图" onClick={e=>e.currentTarget.classList.toggle('zoom')}/></section>}
+    <div><strong>长图预览</strong>{result.url&&<a href={result.url} download={personal?"个人总结.png":"共同回忆.png"}>保存长图</a>}<button aria-label="关闭" onClick={()=>dialog.current?.close()}><X size={18}/></button></div>
+    <p>{result.note}</p>{result.url&&<section><img src={result.url} alt={personal?"个人总结长图":"共同回忆长图"} onClick={e=>e.currentTarget.classList.toggle('zoom')}/></section>}
   </dialog>}</>
 }

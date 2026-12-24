@@ -59,3 +59,5 @@
 .personal-habits progress::-webkit-progress-bar{background:#e4edfc}
 .personal-habits progress::-webkit-progress-value{background:linear-gradient(90deg,#75a5f9,#477ce3);border-radius:99px}
 .personal-habits progress::-moz-progress-bar{background:#5d91ef;border-radius:99px}
+
+@media(max-width:600px){.personal-memory .memory-top{flex-wrap:wrap;gap:7px}.personal-memory .memory-top .summary-filter{padding:7px 9px;font-size:13px}}
