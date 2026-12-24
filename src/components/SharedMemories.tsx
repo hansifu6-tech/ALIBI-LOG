@@ -1,3 +1,4 @@
+import {MemoryDate} from './MemoryDate'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users} from 'lucide-react'
@@ -118,8 +119,7 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
         <select aria-label="选择年份" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} data-active={/^\d{4}$/.test(range)}><option value="" disabled>年份</option>{years.map(y=><option key={y} value={y}>{y}年</option>)}</select>
         <button aria-pressed={range==='custom'} onClick={()=>changeRange('custom')}>自定义</button>
       </div><details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'全部成员'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'全部成员',avatar:'👥'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'✓':''}</span></button>)}</div></details></div>
-      {range==='custom'&&<div className="memory-dates"><label>开始<input type="date" value={from} max={today} onChange={e=>{if(e.target.value){setFrom(e.target.value);setDetail(undefined)}}}/></label><label>结束<input type="date" value={to} max={today} onChange={e=>{if(e.target.value){setTo(e.target.value);setDetail(undefined)}}}/></label></div>}
-      {error&&<p role="alert" className="memory-warning">{error}</p>}
+      {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);setDetail(undefined)}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);setDetail(undefined)}}/></div>}      {error&&<p role="alert" className="memory-warning">{error}</p>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围</p>:<>
       <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':range==='custom'?fmt(start)+' – '+fmt(end):range+'年'}</span><h2>一起走过的日子，<span>留下了 <strong>{rows.length}</strong> 条记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
         <div className="memory-stats"><Stat number={stats.days.size} label="天有共同记录"/><Stat number={stats.cities.length} label="座已识别城市"/><Stat number={stats.places.length} label="个地点"/>{enabled('旅行模式')&&<Stat number={stats.trips} label="次旅行"/>}</div>
