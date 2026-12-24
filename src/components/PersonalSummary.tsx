@@ -1,10 +1,10 @@
 import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen, Bookmark, ChevronDown, Star} from 'lucide-react'
+import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen, Bookmark, ChevronRight, Star} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
 import {MemoryDate} from './MemoryDate'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
-import {Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
+import {MemoryDetail,SummaryFilter,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {average,themeStats} from './MemoryThemes'
 import {PersonalWordCloud} from './PersonalWordCloud'
 import './MemoryMoments.css'
@@ -25,6 +25,8 @@ function daysBetween(start:string,end:string){
 export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enabled:(mode:string)=>boolean}){
   const navigate=useNavigate()
   const today=dayKey(new Date())
+  const [detail,setDetail]=useState<{title:string;records:EventRecord[]}>()
+  const [filtersOpen,setFiltersOpen]=useState(false)
   const [range,setRange]=useState('recent')
   const [from,setFrom]=useState(stepDay(today,-29))
   const [to,setTo]=useState(today)
@@ -88,10 +90,12 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const cloudPlaces=summarizeMemories(cloudRows,cloudStart,cloudEnd,today).places.map(p=>p.name)
   const highlights=[...diary].filter(([,items])=>items.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,3)
   return <main className="memory-page personal-memory">
-    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1></header>
+    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/></header>
     <div className="memory-body">
+      {filtersOpen&&<div className="summary-options" id="summary-options">
       <div className="memory-controls"><div className="memory-ranges">{[['recent','最近 30 天'],['year','今年'],['all','全部'],['custom','自定义']].map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>{setRange(key);select('');setYear('');setPlace('')}}>{label}</button>)}</div></div>
       {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);select('');setPlace('')}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);select('');setPlace('')}}/></div>}
+      </div>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围。</p>:<>
         <section className="memory-hero personal-hero">
           <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里留下了记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>
@@ -133,7 +137,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
                     {rating>0&&<span className="personal-rating"><Star size={13} fill="currentColor"/> {rating.toFixed(1)}</span>}
                   </div>
                   {photo&&<img src={photo} alt="" loading="lazy" className="personal-experience-photo"/>}
-                  {typeof thought==='string'&&thought.trim()&&<div className="theme-bubble personal-quote"><p>{thought}</p></div>}
+                  {typeof thought==='string'&&thought.trim()&&<div className="personal-quote"><p>{thought}</p></div>}
                 </article>
               })}
               {!picks.length&&<p className="memory-muted">这段时间没有此类记录。</p>}
@@ -143,10 +147,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         <div className="personal-columns">
           <section className="memory-card memory-days">
             <h2><Bookmark size={22}/>值得翻看的日子</h2>
-            <div className="moment-days personal-moment-days">{highlights.map(([date,items])=><details key={date}>
-              <summary><span className="moment-date"><b>{date.slice(5).replace('-',' / ')}</b><small>{date.slice(0,4)}</small></span><span className="moment-day-text"><b>{new Set(items.map(r=>r.parent_tag||'普通模式')).size>1?'活动多样的一天':'记录丰富的一天'}</b><small>{items.length} 条记录</small></span><ChevronDown size={17}/></summary>
-              <ul>{items.map(r=><li key={r.id}>{r.title}</li>)}</ul>
-            </details>)}</div>
+            <div className="moment-days personal-moment-days">{highlights.map(([date,items])=><button type="button" key={date} onClick={()=>setDetail({title:date,records:items})}><span className="moment-date"><b>{date.slice(5).replace('-',' / ')}</b><small>{date.slice(0,4)}</small></span><span className="moment-day-text"><b>{new Set(items.map(r=>r.parent_tag||'普通模式')).size>1?'活动多样的一天':'记录丰富的一天'}</b><small>{items.length} 条记录</small></span><ChevronRight size={18}/></button>)}</div>
             {!highlights.length&&<p className="memory-muted personal-empty">所选时间内暂无单日多条记录。</p>}
           </section>
           <Card title={activeYear+' 年关键词'} icon={<Hash size={22}/>}>
@@ -155,5 +156,6 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         </div>
       </>}
     </div>
+    {detail&&<MemoryDetail detail={detail} close={()=>setDetail(undefined)}/>}
   </main>
 }

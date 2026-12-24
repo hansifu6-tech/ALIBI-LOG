@@ -43,7 +43,7 @@ async function inlinePhoto(img:HTMLImageElement){
 
 export async function renderMemory(source:HTMLElement,member:string){
   const body=source.cloneNode(true) as HTMLElement
-  body.querySelectorAll('.memory-controls,.memory-dates,.memory-warning,.theme-header-toggle,.memory-heat-heading button,.memory-map-wrap,.memory-map-empty,.moment-days>button>svg').forEach(el=>el.remove())
+  body.querySelectorAll('.summary-options,.memory-controls,.memory-dates,.memory-warning,.theme-header-toggle,.memory-heat-heading button,.memory-map-wrap,.memory-map-empty,.moment-days>button>svg').forEach(el=>el.remove())
   const heat=body.querySelector<HTMLElement>('.memory-heat')
   if(heat)heat.style.gridTemplateColumns=heat.style.gridTemplateColumns.replace('10px','0px')
   if(member)body.querySelector('.memory-hero-caption')?.append(' · '+member)

@@ -1,3 +1,4 @@
+import {Filter} from 'lucide-react'
 import {MemoryExport} from './MemoryExport'
 import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
@@ -96,6 +97,7 @@ export function Heatmap({year,start,end,days,choose,checks,onDay}:{year:number;s
 }
 export function SharedMemories({space,events,enabled,close,switchSpace,error,refresh,preview}:Props){
   const today=dayKey(new Date()),thisYear=Number(today.slice(0,4))
+  const [filtersOpen,setFiltersOpen]=useState(false)
   const [range,setRange]=useState('all')
   const [from,setFrom]=useState(thisYear+'-01-01')
   const [to,setTo]=useState(today)
@@ -121,14 +123,16 @@ export function SharedMemories({space,events,enabled,close,switchSpace,error,ref
   }
   const selectedDetail=detail&&{...detail,records:detail.records.flatMap(record=>{const fresh=rows.find(r=>r.id===record.id);return fresh?[fresh]:[]})}
   return <main className="memory-page" aria-label="共同回忆">
-    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}<button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
+    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}<button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
     <div className="memory-body">
+      {filtersOpen&&<div className="summary-options" id="summary-options">
       <div className="memory-controls"><div className="memory-ranges">
         <button aria-pressed={range==='all'} onClick={()=>changeRange('all')}>全部</button>
         <select aria-label="选择年份" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} data-active={/^\d{4}$/.test(range)}><option value="" disabled>年份</option>{years.map(y=><option key={y} value={y}>{y}年</option>)}</select>
         <button aria-pressed={range==='custom'} onClick={()=>changeRange('custom')}>自定义</button>
       </div><details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'全部成员'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'全部成员',avatar:'👥'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'✓':''}</span></button>)}</div></details></div>
-      {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);setDetail(undefined)}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);setDetail(undefined)}}/></div>}      {error&&<p role="alert" className="memory-warning">{error}</p>}
+      {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);setDetail(undefined)}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);setDetail(undefined)}}/></div>}
+      </div>}      {error&&<p role="alert" className="memory-warning">{error}</p>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围</p>:<>
       <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':range==='custom'?fmt(start)+' – '+fmt(end):range+'年'}</span><h2>一起走过的日子，<span>留下了 <strong>{rows.length}</strong> 条记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
         <div className="memory-stats"><Stat number={stats.days.size} label="天有共同记录"/><Stat number={stats.cities.length} label="座已识别城市"/><Stat number={stats.places.length} label="个地点"/>{enabled('旅行模式')&&<Stat number={stats.trips} label="次旅行"/>}</div>
@@ -145,9 +149,17 @@ export function SharedMemories({space,events,enabled,close,switchSpace,error,ref
       {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>
-    {selectedDetail&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} className="memory-detail" aria-label={selectedDetail.title} onCancel={e=>{e.preventDefault();setDetail(undefined)}} onClick={e=>{if(e.target===e.currentTarget)setDetail(undefined)}}>
-      <div className="memory-detail-inner"><header><span className="memory-detail-emblem"><CalendarDays size={24}/></span><div className="memory-detail-heading"><h2>{selectedDetail.title}</h2><p>{selectedDetail.records.length} 条共同记录</p></div><button aria-label="关闭" onClick={()=>setDetail(undefined)}><X size={19}/></button></header>
-        {selectedDetail.records.map(r=><div className="memory-record" key={r.id}><span className="memory-record-icon" data-mode={r.parent_tag}>{r.parent_tag==='美食模式'?<Utensils size={19}/>:r.parent_tag==='演出模式'?<Ticket size={19}/>:r.parent_tag==='旅行模式'?<Plane size={19}/>:<CalendarDays size={19}/>}</span><span className="memory-record-copy"><b>{r.title}</b><small>{fmt(eventSpan(r)?.start||r.dateStr)}</small></span></div>)}      </div>
-    </dialog>}
+    {selectedDetail&&<MemoryDetail detail={selectedDetail} close={()=>setDetail(undefined)} shared/>}
   </main>
+}
+
+export function MemoryDetail({detail,close,shared=false}:{detail:Detail;close:()=>void;shared?:boolean}){
+  return <dialog ref={d=>{if(d&&!d.open)d.showModal()}} className="memory-detail" aria-label={detail.title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+      <div className="memory-detail-inner"><header><span className="memory-detail-emblem"><CalendarDays size={24}/></span><div className="memory-detail-heading"><h2>{detail.title}</h2><p>{detail.records.length} 条{shared?'共同':''}记录</p></div><button aria-label="关闭" onClick={()=>close()}><X size={19}/></button></header>
+        {detail.records.map(r=><div className="memory-record" key={r.id}><span className="memory-record-icon" data-mode={r.parent_tag}>{r.parent_tag==='美食模式'?<Utensils size={19}/>:r.parent_tag==='演出模式'?<Ticket size={19}/>:r.parent_tag==='旅行模式'?<Plane size={19}/>:<CalendarDays size={19}/>}</span><span className="memory-record-copy"><b>{r.title}</b><small>{fmt(eventSpan(r)?.start||r.dateStr)}</small></span></div>)}      </div>
+    </dialog>
+}
+
+export function SummaryFilter({open,toggle}:{open:boolean;toggle:()=>void}){
+  return <button type="button" className="summary-filter" aria-expanded={open} aria-controls="summary-options" onClick={toggle}><Filter size={20}/>筛选记录</button>
 }

@@ -26,7 +26,6 @@
 .personal-columns .memory-map{height:clamp(275px,29vw,395px)}
 @media(min-width:900px){.personal-columns:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}.personal-columns .personal-habits{max-height:290px;overflow:auto}}
 .personal-slice{background:linear-gradient(140deg,color-mix(in srgb,var(--slice-color) 12%,white),#fff 78%);padding:17px}
-.personal-slice .personal-metrics .memory-stat{background:color-mix(in srgb,var(--slice-color) 8%,white)}
 .personal-selection{margin:15px 0 8px;color:var(--slice-color)}
 .personal-experience{--theme-accent:var(--slice-color);--theme-soft:color-mix(in srgb,var(--slice-color) 7%,white);background:linear-gradient(145deg,#fff,var(--theme-soft));border-color:color-mix(in srgb,var(--slice-color) 17%,white);box-shadow:0 4px 12px #47556909}
 .personal-experience+.personal-experience{margin-top:9px}
@@ -34,14 +33,15 @@
 .personal-experience .theme-record-title b{display:block;overflow-wrap:anywhere}
 .personal-experience-photo{width:100%;height:clamp(92px,13vw,145px);object-fit:cover;border-radius:12px;margin-top:10px}
 .personal-rating{display:inline-flex;align-items:center;gap:4px;flex:none;color:#a26519;background:#fff4db;border-radius:99px;padding:4px 8px;font-size:12px;font-weight:750}
-.personal-quote{margin-top:8px;border-left:3px solid color-mix(in srgb,var(--slice-color) 38%,white);white-space:pre-wrap;overflow-wrap:anywhere}
-.personal-quote p{margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.personal-moment-days details{border:1px solid #dce8f4;border-radius:15px;background:linear-gradient(115deg,#edf5ff,#fff);overflow:hidden}
-.personal-moment-days summary{display:flex;align-items:center;gap:10px;padding:9px;cursor:pointer;list-style:none}
-.personal-moment-days summary::-webkit-details-marker{display:none}
-.personal-moment-days summary>svg{margin-left:auto;flex:none;color:#81a5c7}
-.personal-moment-days details[open] summary>svg{transform:rotate(180deg)}
-.personal-moment-days ul{padding:0 14px 12px 15px;display:grid;gap:5px;font-size:13px;color:#3c5873}
 .personal-cloud-chart{margin-top:10px;min-width:0;border-radius:16px;background:radial-gradient(ellipse at center,#eef9f6,#f7f2ff 75%,#faf8ff);overflow:hidden}
 .personal-empty{padding:14px 0}
 @media(max-width:640px){.personal-slices{grid-template-columns:1fr}}
+
+.personal-slice .personal-metrics{gap:0;padding:4px;background:rgba(255,255,255,.68);border-radius:16px}
+.personal-slice .personal-metrics .memory-stat{min-width:0;background:transparent;border:0;box-shadow:none;border-radius:0;padding:6px 2px}
+.personal-slice .personal-metrics .memory-stat+.memory-stat{border-left:1px solid color-mix(in srgb,var(--slice-color) 14%,transparent)}
+.personal-slice .personal-experience{border:0;background:rgba(255,255,255,.86);border-radius:16px;box-shadow:0 3px 12px #34445a08;padding:16px}
+.personal-slice .personal-quote{margin-top:9px;color:#566276;font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.personal-quote p{margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.personal-memory .personal-moment-days{grid-template-columns:1fr;gap:10px}
+.personal-memory .personal-moment-days>button{padding:12px 14px}
