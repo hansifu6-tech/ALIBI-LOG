@@ -461,6 +461,7 @@ function TimelineViewInner({
                                 </h3>
                                 <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
                               <FavoriteButton record={record}/>
+                              <RecordShortcut record={record}/>
                               <button 
                                 onClick={() => onEditRecord(record, record.dateStr)}
                                 className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
@@ -468,7 +469,6 @@ function TimelineViewInner({
                               >
                                 <Edit3 size={18} />
                               </button>
-                              <RecordShortcut record={record}/>
                             </div>
                               </div>
 
@@ -882,6 +882,7 @@ function TimelineViewInner({
                                 <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
                               {/* Edit Button */}
                               <FavoriteButton record={record}/>
+                              <RecordShortcut record={record}/>
                               <button 
                                 onClick={() => onEditRecord(record, record.dateStr)}
                                 className="p-2 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
@@ -889,7 +890,6 @@ function TimelineViewInner({
                               >
                                 <Edit3 size={18} />
                               </button>
-                              <RecordShortcut record={record}/>
                             </div>
                               </div>
                               

@@ -545,17 +545,17 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               {visCols.has('评分')&&<td className="px-3 py-3 min-w-32">{person&&<Rating person={person}/>}</td>}
                               {visCols.has('标签')&&<td className="px-3 py-3 min-w-28 max-w-48">{person&&<MemberTags person={person}/>}</td>}
                               {(visCols.has('感想 / 菜品评分')||visCols.has('感想'))&&<td className="px-3 py-3 min-w-48 max-w-80 break-words">{person&&<MemberThought person={person} compact/>}</td>}
-                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle whitespace-nowrap"><RecordShortcut record={r}/><FavoriteButton record={r}/><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></td>}
+                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle whitespace-nowrap"><div className="inline-flex shrink-0 items-center gap-0.5 align-middle [&>button]:inline-flex [&>button]:size-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0"><FavoriteButton record={r}/><RecordShortcut record={r}/><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></div></td>}
                             </tr>)}</React.Fragment>
                           })():(
                             <tr key={r.id}
                               className={`border-b border-gray-50  transition-all ${section.bgRow}`}>
                               {activeCols.map(col => <React.Fragment key={col.key}>{col.render(r)}</React.Fragment>)}
-                              <td className="px-3 py-2.5 w-20 whitespace-nowrap"><RecordShortcut record={r}/><FavoriteButton record={r}/>
+                              <td className="px-3 py-2.5 w-20 whitespace-nowrap"><div className="inline-flex shrink-0 items-center gap-0.5 align-middle [&>button]:inline-flex [&>button]:size-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0"><FavoriteButton record={r}/><RecordShortcut record={r}/>
                                 <button onClick={() => onEditRecord(r, r.dateStr)}
                                   className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all" title="编辑">
                                   <Pencil size={14} />
-                                </button>
+                                </button></div>
                               </td>
                             </tr>
                           ))}
@@ -572,11 +572,11 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                             className={`p-3 border-l-4 ${section.accentBorder} transition-all`}>
                             {/* Title row */}
                             <div className="flex items-center gap-2 mb-2">
-                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span><RecordShortcut record={r}/><FavoriteButton record={r}/>
+                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span><div className="inline-flex shrink-0 items-center gap-0.5 align-middle [&>button]:inline-flex [&>button]:size-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0"><FavoriteButton record={r}/><RecordShortcut record={r}/>
                               <button onClick={() => onEditRecord(r, r.dateStr)}
                                 className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all shrink-0" title="编辑">
                                 <Pencil size={14} />
-                              </button>
+                              </button></div>
                             </div>
                             {/* Fields grid */}
                             {shared?<><SharedFacts record={r} preview={preview}/><MemberNotes record={r} compact edit={()=>onEditRecord(r,r.dateStr)}/></>:<div className="grid grid-cols-2 gap-x-4 gap-y-1 ml-6">
