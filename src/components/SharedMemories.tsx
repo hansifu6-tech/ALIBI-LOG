@@ -13,8 +13,8 @@ import './SharedMemories.css'
 type Detail={title:string;records:EventRecord[]}
 type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;switchSpace:(button:HTMLButtonElement)=>void;error?:string;refresh:()=>void;preview:(url:string)=>void}
 const fmt=(date:string)=>date.replaceAll('-','.')
-function Stat({number,label}:{number:number;label:string}){return <div className="memory-stat"><strong>{number.toLocaleString()}</strong><span>{label}</span></div>}
-function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;children:ReactNode;tone?:string}){
+export function Stat({number,label}:{number:number;label:string}){return <div className="memory-stat"><strong>{number.toLocaleString()}</strong><span>{label}</span></div>}
+export function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;children:ReactNode;tone?:string}){
   return <section className="memory-card" data-tone={tone}><h2>{icon}{title}</h2>{children}</section>
 }
 function Ranked({rows,choose,empty}:{rows:{name:string;records:EventRecord[]}[];choose:(detail:Detail)=>void;empty:string}){
@@ -23,12 +23,14 @@ function Ranked({rows,choose,empty}:{rows:{name:string;records:EventRecord[]}[];
     <span className="memory-rank">{i+1}</span><span className="memory-rank-name"><b>{row.name}</b><span className="memory-bar"><i style={{width:100*row.records.length/rows[0].records.length+'%'}}/></span></span><span>{row.records.length} 次</span>
   </button>)}</div>
 }
-function FootprintMap({places,pick}:{places:Footprint[];pick:(place:Footprint)=>void}){
+export function FootprintMap({places,pick,color}:{places:Footprint[];pick:(place:Footprint)=>void;color?:(place:Footprint)=>string}){
   const host=useRef<HTMLDivElement>(null)
   const click=useRef(pick)
   click.current=pick
   const points=places.filter(p=>p.lat!==undefined&&p.lng!==undefined)
-  const signature=JSON.stringify(points.map(p=>[p.key,p.name,p.lat,p.lng,p.records.map(r=>r.id)]))
+  const signature=JSON.stringify(points.map(p=>[p.key,p.name,p.lat,p.lng,color?.(p),p.records.map(r=>r.id)]))
+  const markerColor=useRef(color)
+  markerColor.current=color
   const current=useRef(points)
   current.current=points
   const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading')
@@ -43,8 +45,12 @@ function FootprintMap({places,pick}:{places:Footprint[];pick:(place:Footprint)=>
       if(!api){if(Date.now()-begin>10000)setStatus('error');return}
       try{
         map=new api.Map(host.current,{zoom:5,resizeEnable:true,mapStyle:'amap://styles/whitesmoke'})
+        const positions=new Map<string,number>()
         const markers=current.current.map(p=>{
-          const marker=new api.Marker({position:[p.lng,p.lat],title:p.name,content:createMarkerContent(p.name),anchor:'bottom-center'})
+          const positionKey=p.lng+":"+p.lat
+          const stack=positions.get(positionKey)||0
+          positions.set(positionKey,stack+1)
+          const marker=new api.Marker({position:[p.lng,p.lat],title:p.name,content:createMarkerContent(p.name,undefined,markerColor.current?.(p)),anchor:'bottom-center',...(stack&&markerColor.current?{offset:new api.Pixel(0,-stack*30)}:{})})
           marker.on('click',()=>{const latest=current.current.find(item=>item.key===p.key);if(latest)click.current(latest)})
           return marker
         })
@@ -66,7 +72,7 @@ function FootprintMap({places,pick}:{places:Footprint[];pick:(place:Footprint)=>
   if(!points.length)return <div className="memory-map-empty"><MapPin size={33}/><b>暂无可定位的足迹</b><span>仍可从地点排行回看记录</span></div>
   return <div className="memory-map-wrap"><div ref={host} className="memory-map"/>{status!=='ready'&&<div className="memory-map-status">{status==='error'?'地图暂时无法加载，仍可查看地点排行':'正在加载地图…'}</div>}<small>已定位 {points.length} 处{places.length>points.length?' · '+(places.length-points.length)+' 处无坐标':''} · 点击标记查看记录</small></div>
 }
-function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:string;days:Map<string,EventRecord[]>;choose:(d:Detail)=>void}){
+export function Heatmap({year,start,end,days,choose,checks,onDay}:{year:number;start:string;end:string;days:Map<string,EventRecord[]>;choose:(d:Detail)=>void;checks?:Map<string,string[]>;onDay?:(day:string)=>void}){
   const first=year+'-01-01',last=year+'-12-31'
   const offset=(weekday(first)+6)%7
   const cells:Array<{date:string;row:number;column:number;count:number}>=[]
@@ -74,7 +80,7 @@ function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:stri
   for(let d=first,i=offset;d<=last;d=stepDay(d,1),i++){
     const column=Math.floor(i/7)+2
     if(d.endsWith('-01'))months.push({label:Number(d.slice(5,7))+'月',column})
-    cells.push({date:d,row:i%7+2,column,count:days.get(d)?.length||0})
+    cells.push({date:d,row:i%7+2,column,count:(days.get(d)?.length||0)+(checks?.get(d)?.length||0)})
   }
   const max=Math.max(1,...cells.map(c=>c.count))
   return <><div className="memory-heat-scroll"><div className="memory-heat" style={{gridTemplateColumns:'30px repeat('+Math.max(...cells.map(c=>c.column-1))+', minmax(10px,1fr))'}}>
@@ -83,8 +89,8 @@ function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:stri
     {cells.map(cell=>{
       const outside=cell.date<start||cell.date>end
       const level=cell.count?Math.max(1,Math.ceil(cell.count/max*4)):0
-      const label=cell.date+' · '+cell.count+' 条记录'
-      return <button key={cell.date} className="memory-cell" data-level={outside?-1:level} style={{gridColumn:cell.column,gridRow:cell.row}} title={label} aria-label={label} disabled={outside||!cell.count} onClick={()=>choose({title:fmt(cell.date),records:days.get(cell.date)||[]})}/>
+      const label=cell.date+' · '+cell.count+(checks?' 项记录与打卡':' 条记录')
+      return <button key={cell.date} className="memory-cell" data-level={outside?-1:level} style={{gridColumn:cell.column,gridRow:cell.row}} title={label} aria-label={label} disabled={outside||!cell.count} onClick={()=>onDay?onDay(cell.date):choose({title:fmt(cell.date),records:days.get(cell.date)||[]})}/>
     })}
   </div></div><div className="memory-legend">少{[0,1,2,3,4].map(level=><i key={level} className="memory-cell" data-level={level}/>)}多</div></>
 }

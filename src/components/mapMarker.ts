@@ -1,4 +1,4 @@
-export const createMarkerContent = (_name: string, rating?: number) => {
+export const createMarkerContent = (_name: string, rating?: number, color?: string) => {
   const label = rating ? '★ ' + rating.toFixed(1) : _name;
   
   const div = document.createElement('div');
@@ -35,6 +35,10 @@ export const createMarkerContent = (_name: string, rating?: number) => {
     "></div>
   `;
   div.firstElementChild!.textContent = label;
+  if (color) {
+    (div.firstElementChild as HTMLElement).style.background = color;
+    (div.lastElementChild as HTMLElement).style.borderTopColor = color;
+  }
   return div;
 };
 

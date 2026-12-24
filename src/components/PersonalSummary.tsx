@@ -1,13 +1,21 @@
-import {useState} from 'react'
+import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles} from 'lucide-react'
+import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Utensils, Ticket, Plane, BookOpen} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
 import {MemoryDate} from './MemoryDate'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
-import './SharedMemories.css'
+import {Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
+import {average,themeStats} from './MemoryThemes'
+import './PersonalSummary.css'
 
 const modes=['普通模式','美食模式','演出模式','旅行模式']
-const card='rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7'
+const colors=['#5577ad','#c57938','#9061ae','#378b72']
+const icons=[BookOpen,Utensils,Ticket,Plane]
+const tone=(mode?:string)=>colors[Math.max(0,modes.indexOf(mode||''))]
+const score=(r:EventRecord)=>{
+  const value=Number(r.extra_data?.rating??r.extra_data?.score??average(r))
+  return Number.isFinite(value)&&value>0?value:0
+}
 function daysBetween(start:string,end:string){
   return Math.floor((Date.parse(end)-Date.parse(start))/86400000)+1
 }
@@ -18,7 +26,8 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const [range,setRange]=useState('recent')
   const [from,setFrom]=useState(stepDay(today,-29))
   const [to,setTo]=useState(today)
-  const [month,setMonth]=useState('')
+  const [year,setYear]=useState('')
+  const [place,setPlace]=useState('')
   const [selected,select]=useState('')
   const events=records.filter((r):r is EventRecord=>r.type==='special'&&enabled(r.parent_tag||'普通模式'))
   const habits=records.filter(r=>r.type==='daily')
@@ -44,79 +53,85 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
     for(let i=0;i<days%7;i++)if(repeat.includes((weekday(first)+i)%7))planned++
     let scheduledChecks=0
     let total=0
+    const done:string[]=[]
     for(const d of new Set(h.completedDates||[])){
       if(!validDay(d)||d<start||d>end)continue
       total++
+      done.push(d)
       checks.set(d,[...(checks.get(d)||[]),h.content])
       if(d>=first&&d<=last&&repeat.includes(weekday(d)))scheduledChecks++
     }
-    return {id:h.id,name:h.content,planned,scheduledChecks,total}
+    let streak=0,longest=0,previous=''
+    for(const d of done.sort()){
+      streak=previous&&stepDay(previous,1)===d?streak+1:1
+      longest=Math.max(longest,streak)
+      previous=d
+    }
+    return {id:h.id,name:h.content,planned,scheduledChecks,total,longest}
   }).filter(h=>h.planned||h.total):[]
   const totalChecks=progress.reduce((sum,h)=>sum+h.total,0)
   const activeDays=new Set([...diary.keys(),...checks.keys()]).size
-  const months:string[]=[]
-  if(valid)for(let y=Number(start.slice(0,4)),m=Number(start.slice(5,7));;){
-    const key=y+'-'+String(m).padStart(2,'0')
-    if(key>end.slice(0,7))break
-    months.push(key)
-    if(++m===13){y++;m=1}
+  const activeYear=year&&year>=start.slice(0,4)&&year<=end.slice(0,4)?Number(year):Number(end.slice(0,4))
+  const stats=summarizeMemories(rows,start,end,today)
+  const mapPoints=stats.places.flatMap(p=>modes.flatMap((mode,i)=>{
+    const records=p.records.filter(r=>(modes.includes(r.parent_tag||'')?r.parent_tag:'普通模式')===mode)
+    return records.length?[{...p,key:p.key+':'+i,records}]:[]
+  }))
+  const activePlace=mapPoints.find(p=>p.key===place)
+  const selectedDay=selected>=start&&selected<=end?selected:''
+  const best=[...progress].sort((a,b)=>b.longest-a.longest||b.total-a.total)[0]
+  const keywords=new Map<string,number>()
+  for(const r of rows){
+    const words=new Set([...(r.tag_names||[]),...stats.places.filter(p=>p.records.some(x=>x.id===r.id)).map(p=>p.name)])
+    for(const word of words)if(word.trim()&&!modes.includes(word))keywords.set(word,(keywords.get(word)||0)+1)
   }
-  const activeMonth=months.includes(month)?month:months[months.length-1]
-  const firstDay=activeMonth&&activeMonth+'-01'
-  const monthDays:string[]=[]
-  if(firstDay)for(let d=firstDay;d.startsWith(activeMonth!);d=stepDay(d,1))monthDays.push(d)
-  const day=selected&&selected.startsWith(activeMonth||'')&&selected>=start&&selected<=end?selected:''
-  const highlights=[...diary].filter(([,items])=>items.length>=2).sort((a,b)=>b[1].length-a[1].length||b[0].localeCompare(a[0])).slice(0,3)
-  const highlightsToShow=highlights.length?highlights:[...diary].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,3)
-  return <main className="min-h-screen bg-gradient-to-br from-indigo-50 via-stone-50 to-rose-50 text-slate-800">
-    <div className="mx-auto grid max-w-4xl gap-5 px-4 py-6 sm:py-10">
-      <header className="flex items-center gap-3"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')} className="rounded-xl bg-white p-3"><ArrowLeft size={20}/></button><h1 className="text-2xl font-black">个人总结</h1></header>
-      <section className={card}>
-        <div className="flex flex-wrap gap-2">{[['recent','最近 30 天'],['year','今年'],['all','全部'],['custom','自定义']].map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>{setRange(key);select('');setMonth('')}} className={'rounded-full px-4 py-2 text-sm font-semibold '+(range===key?'bg-indigo-600 text-white':'bg-indigo-50 text-indigo-800')}>{label}</button>)}</div>
-        {range==='custom'&&<div className="memory-dates mt-4"><MemoryDate label="开始" value={from} max={today} onChange={setFrom}/><MemoryDate label="结束" value={to} max={today} onChange={setTo}/></div>}
-        {valid?<p className="mt-4 text-sm text-slate-500">{start} 至 {end}</p>:<p role="alert" className="mt-4 text-rose-700">请选择有效的日期范围。</p>}
-        {valid&&<div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{[[rows.length,'条事件记录'],[activeDays,'天留下记录'],...(enabled('打卡模式')?[[totalChecks,'次打卡']]:[])].map(([n,label])=><div key={label} className="rounded-2xl bg-indigo-50 px-3 py-4"><strong className="block text-3xl text-indigo-700">{n}</strong><span className="text-sm text-slate-600">{label}</span></div>)}</div>}
-      </section>
-      {valid&&<>
-        <section className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-bold"><CalendarDays size={20} className="text-indigo-600"/>记录热力图</h2>
-          <select aria-label="热力图月份" value={activeMonth||''} onChange={e=>{setMonth(e.target.value);select('')}} className="rounded-xl bg-slate-100 px-3 py-2">{months.map(m=><option key={m}>{m}</option>)}</select></div>
-          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs sm:max-w-md">
-            {['一','二','三','四','五','六','日'].map(d=><span key={d} className="text-slate-500">{d}</span>)}
-            {firstDay&&Array.from({length:(weekday(firstDay)+6)%7},(_,i)=><span key={i}/>)}
-            {monthDays.map(d=>{
-              const count=(diary.get(d)?.length||0)+(checks.get(d)?.length||0)
-              const tone=diary.has(d)&&checks.has(d)?'bg-violet-700 text-white':diary.has(d)?'bg-indigo-100 text-indigo-900':checks.has(d)?'bg-emerald-100 text-emerald-900':'bg-slate-50 text-slate-500'
-              return <button key={d} type="button" disabled={d<start||d>end||!count} aria-pressed={day===d} aria-label={d+'，'+count+' 项记录与打卡'} onClick={()=>select(d)} className={'aspect-square rounded-lg font-semibold disabled:opacity-50 '+tone+(day===d?' ring-2 ring-violet-500 ring-offset-1':'')}>{Number(d.slice(-2))}</button>
-            })}
-          </div>
-          <p className="mt-3 text-sm text-slate-600"><span className="text-indigo-700">● 事件</span>　<span className="text-emerald-700">● 打卡</span>　<span className="text-violet-700">● 两者都有</span></p>
-          {day&&<div className="mt-4 rounded-xl bg-slate-50 p-4"><b>{day}</b><ul className="mt-2 grid gap-1">{diary.get(day)?.map(r=><li key={r.id}>{r.title}</li>)}{checks.get(day)?.map((h,i)=><li className="text-emerald-700" key={i}>✓ {h}</li>)}</ul></div>}
+  const words=[...keywords].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'zh-CN')).slice(0,32)
+  const highlights=[...diary].filter(([,items])=>items.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,3)
+  return <main className="memory-page personal-memory">
+    <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1></header>
+    <div className="memory-body">
+      <div className="memory-controls"><div className="memory-ranges">{[['recent','最近 30 天'],['year','今年'],['all','全部'],['custom','自定义']].map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>{setRange(key);select('');setYear('');setPlace('')}}>{label}</button>)}</div></div>
+      {range==='custom'&&<div className="memory-dates"><MemoryDate label="开始" value={from} max={today} onChange={v=>{setFrom(v);select('');setPlace('')}}/><MemoryDate label="结束" value={to} max={today} onChange={v=>{setTo(v);select('');setPlace('')}}/></div>}
+      {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围。</p>:<>
+        <section className="memory-hero personal-hero">
+          <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里留下了记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>
+          <div className="memory-stats"><Stat number={rows.length} label="条事件记录"/><Stat number={stats.places.length} label="处地点"/><Stat number={stats.cities.length} label="座城市"/>{enabled('打卡模式')&&<Stat number={totalChecks} label="次习惯打卡"/>}</div>
         </section>
-        <section className={card}>
-          <h2 className="flex items-center gap-2 text-lg font-bold"><ChartNoAxesCombined size={20} className="text-orange-600"/>生活切片</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">{modes.filter(enabled).map(mode=>{
+        <Card title="留下记录的日子" icon={<CalendarDays size={22}/>}>
+          <div className="memory-heat-heading"><span className="memory-muted">每格一天，颜色越深，事件与打卡越多</span><select aria-label="热力图年份" value={activeYear} onChange={e=>{setYear(e.target.value);select('')}}>{Array.from({length:Number(end.slice(0,4))-Number(start.slice(0,4))+1},(_,i)=>Number(end.slice(0,4))-i).map(y=><option key={y} value={y}>{y} 年</option>)}</select></div>
+          <Heatmap year={activeYear} start={start} end={end} days={diary} checks={checks} choose={()=>{}} onDay={select}/>
+          {selectedDay&&<div className="personal-detail"><b>{selectedDay}</b><ul>{diary.get(selectedDay)?.map(r=><li key={r.id}>{r.title}</li>)}{checks.get(selectedDay)?.map((h,i)=><li key={i}>✓ {h}</li>)}</ul></div>}
+        </Card>
+        <Card title="生活足迹" icon={<Footprints size={22}/>} tone="green">
+          <div className="personal-map-key">{modes.filter(enabled).map(mode=><span key={mode} style={{color:tone(mode)}}>● {mode.replace('模式','')}</span>)}</div>
+          <FootprintMap places={mapPoints} pick={p=>setPlace(p.key)} color={p=>tone(p.records[0]?.parent_tag)}/>
+          {activePlace&&<div className="personal-detail"><b>{activePlace.name}</b><ul>{activePlace.records.map(r=><li key={r.id}>{r.title} · {eventSpan(r)?.start}</li>)}</ul></div>}
+        </Card>
+        {enabled('打卡模式')&&<Card title="习惯养成" icon={<CheckCircle2 size={22}/>} tone="green">
+          <div className="personal-metrics"><Stat number={totalChecks} label="次打卡"/><Stat number={checks.size} label="天有打卡"/><Stat number={best?.longest||0} label="天最长连续打卡"/></div>
+          {!!best?.longest&&<p className="personal-insight">「{best.name}」最长连续打卡 {best.longest} 天。</p>}
+          {progress.length?<ul className="personal-habits">{[...progress].sort((a,b)=>b.total-a.total).map(h=><li key={h.id}><div><b>{h.name}</b><span>{h.planned?`${h.scheduledChecks}/${h.planned} 个计划日 · ${Math.round(h.scheduledChecks/h.planned*100)}%`:'无计划日'}</span></div>{h.planned>0&&<progress aria-label={h.name+'完成率'} value={h.scheduledChecks} max={h.planned}/>}<small>打卡 {h.total} 次 · 最长连续 {h.longest} 天</small></li>)}</ul>:<p className="memory-muted">所选时间内没有打卡或计划日。</p>}
+        </Card>}
+        <Card title="生活切片" icon={<ChartNoAxesCombined size={22}/>}>
+          <div className="personal-slices">{modes.filter(enabled).map(mode=>{
             const group=rows.filter(r=>mode==='普通模式'?!modes.slice(1).includes(r.parent_tag||''):r.parent_tag===mode)
-            const places=summarizeMemories(group,start,end,today)
-            const top=[...places.places].sort((a,b)=>b.records.length-a.records.length)[0]
-            const name=mode.replace('模式','')
-            return <div key={mode} className="rounded-2xl bg-orange-50 p-4"><b>{name} · {group.length} 条</b>
-              {mode==='旅行模式'&&places.cities.length>0&&<p className="mt-1 text-sm">到访 {places.cities.length} 座城市 · {places.cities.slice(0,3).map(c=>c.name).join('、')}</p>}
-              {mode!=='旅行模式'&&places.places.length>0&&<p className="mt-1 text-sm">{places.places.length} 处地点{top&&top.records.length>1?' · '+top.name+' '+top.records.length+' 次':''}</p>}
-            </div>
+            const Icon=icons[modes.indexOf(mode)]
+            const metrics=mode==='普通模式'?[[group.length,'条事件']]:themeStats(group,mode,start,end).metrics
+            const picks=[...group].sort((a,b)=>score(b)-score(a)||(eventSpan(b)?.start||'').localeCompare(eventSpan(a)?.start||'')).slice(0,2)
+            return <article className="personal-slice" key={mode} style={{'--slice-color':tone(mode)} as CSSProperties}>
+              <h3><Icon size={19}/>{mode.replace('模式','')}</h3>
+              <div className="personal-metrics">{metrics.map(([n,label])=><Stat key={label} number={Number(n)} label={String(label)}/>)}</div>
+              {picks.map(r=>{const photo=r.imageUrls?.find(url=>/^https?:\/\//.test(url));const thought=r.extra_data?.thought??r.extra_data?.comment;return <div className="personal-pick" key={r.id}>{photo&&<img src={photo} alt="" loading="lazy"/>}<div><b>{r.title}</b><small>{eventSpan(r)?.start}{score(r)?' · ★ '+score(r).toFixed(1):''}</small>{typeof thought==='string'&&thought.trim()&&<p>{thought}</p>}</div></div>})}
+              {!picks.length&&<p className="memory-muted">这段时间没有此类记录。</p>}
+            </article>
           })}</div>
-        </section>
-        {enabled('打卡模式')&&<section className={card}>
-          <h2 className="flex items-center gap-2 text-lg font-bold"><CheckCircle2 size={20} className="text-emerald-600"/>习惯养成</h2>
-          {progress.length?<ul className="mt-4 grid gap-3">{progress.sort((a,b)=>b.total-a.total).map(h=><li key={h.id} className="rounded-2xl bg-emerald-50 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-1"><b>{h.name}</b><span className="text-sm text-emerald-900">{h.planned? h.scheduledChecks+'/'+h.planned+' 个计划日 · '+Math.round(h.scheduledChecks/h.planned*100)+'%':'这段时间无计划日'} · 打卡 {h.total} 次</span></div>
-            {h.planned>0&&<progress aria-label={h.name+'完成率'} className="mt-2 h-2 w-full accent-emerald-600" value={h.scheduledChecks} max={h.planned}/>}
-          </li>)}</ul>:<p className="mt-4 text-sm text-slate-500">所选时间内没有打卡或计划日。</p>}
-        </section>}
-        <section className={card}>
-          <h2 className="flex items-center gap-2 text-lg font-bold"><Sparkles size={20} className="text-blue-600"/>值得翻看的日子</h2>
-          {highlightsToShow.length?<div className="mt-4 grid gap-3">{highlightsToShow.map(([date,items])=><details key={date} className="rounded-2xl bg-blue-50 px-4 py-3"><summary className="cursor-pointer font-semibold">{date} · {items.length} 条记录{new Set(items.map(r=>r.parent_tag||'普通模式')).size>1?' · 做了好几种事':''}</summary><ul className="mt-3 space-y-2">{items.map(r=><li key={r.id}><b>{r.title}</b>{r.extra_data?.thought&&typeof r.extra_data.thought==='string'&&<p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{r.extra_data.thought}</p>}</li>)}</ul></details>)}</div>:<p className="mt-4 text-sm text-slate-500">所选时间内没有事件记录。</p>}
-        </section>
+        </Card>
+        {!!highlights.length&&<Card title="值得翻看的日子" icon={<Sparkles size={22}/>}>
+          {highlights.map(([date,items])=><details key={date} className="personal-detail"><summary>{date} · {items.length} 条记录</summary><ul>{items.map(r=><li key={r.id}>{r.title}</li>)}</ul></details>)}
+        </Card>}
+        <Card title="这段日子的关键词" icon={<Hash size={22}/>}>
+          {words.length?<div className="personal-cloud" aria-label="按出现频率排列的关键词">{words.map(([word,n],i)=><span key={word} title={word+' · '+n+' 条记录'} style={{fontSize:`clamp(13px, ${1.7+Math.sqrt(n/words[0][1])*2}vw, ${15+Math.round(19*Math.sqrt(n/words[0][1]))}px)`,color:colors[i%colors.length]}}>{word}</span>)}</div>:<p className="memory-muted">所选时间内还没有可统计的标签或地点。</p>}
+        </Card>
       </>}
     </div>
   </main>
