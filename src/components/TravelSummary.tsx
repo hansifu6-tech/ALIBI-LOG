@@ -1,13 +1,14 @@
 import {showNotice} from './Feedback'
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Palmtree, MapPin, Ticket, Filter, Calendar, TrendingUp, Theater, Utensils, Globe, Map, Download, Image, X } from 'lucide-react';
-import html2canvas from 'html2canvas';
+import { ArrowLeft, Palmtree, MapPin, Ticket, Filter, Calendar, TrendingUp, Theater, Utensils, Globe, Map, Share2, Loader2, X } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts/core';
 import 'echarts-wordcloud';
 import type { EventRecord, RecordTag, TravelMetadata, CalendarRecord, FoodMetadata, TheaterMetadata, NormalLocationData } from '../types';
 import { provinceData } from '../utils/cityData';
+import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import './MemoryExport.css';
 
 const ensureFullName = (name: string): string => {
   if (!name) return "";
@@ -174,10 +175,10 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
 
   // ── Poster state ───────────────────────────────────────────────
-  const [posterImage, setPosterImage] = useState<string | null>(null);
+  const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const [posterLoading, setPosterLoading] = useState(false);
-  const [posterMapChoice, setPosterMapChoice] = useState<'china' | 'world'>('china');
-  const [showPosterDialog, setShowPosterDialog] = useState(false);
+  const summaryAreaRef = useRef<HTMLDivElement>(null);
+  const exportDialogRef = useRef<HTMLDialogElement>(null);
 
   // ECharts refs for getDataURL()
   const chinaMapRef = useRef<any>(null);
@@ -186,409 +187,115 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   const singlePieRef = useRef<any>(null);
   const wordCloudRef = useRef<any>(null);
 
-  // Helper: get chart image from ref
-  const getChartImage = useCallback((ref: React.RefObject<any>): string | null => {
-    try {
-      const instance = ref.current?.getEchartsInstance?.();
-      if (!instance) return null;
-      return instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
-    } catch { return null; }
-  }, []);
-
-  // ── Generate poster ──
-  const handleGeneratePoster = async (
-    mode: 'all' | 'single',
-    statsData: any,
-    tripData?: { title: string; startDate: string; endDate: string; days: number; destinations: string[]; totalSpend: number; attractionNames: string[]; theaterRecs: EventRecord[]; foodRecs: EventRecord[]; expenseSums?: Record<string, number> } | null
-  ) => {
-    setPosterLoading(true);
-    // Freeze background to prevent distortion during rendering
-    document.body.style.overflow = 'hidden';
-    await new Promise(r => setTimeout(r, 600));
-
-    // Helper: create temporary ECharts instance for maps (fixes world map not rendering)
-    const renderMapToImage = (option: any, mapName: string): string | null => {
-      try {
-        const tempDiv = document.createElement('div');
-        tempDiv.style.cssText = 'width:600px;height:400px;position:fixed;left:-9999px;top:0;';
-        document.body.appendChild(tempDiv);
-        const chart = echarts.init(tempDiv);
-        if (mapName === 'world' && worldGeo) echarts.registerMap('world', worldGeo);
-        if (mapName === 'china' && chinaGeo) echarts.registerMap('china', chinaGeo);
-        // Deep-clone option and apply map-specific zoom for poster export
-        // China: 0.95x adjusted, World: 0.93x of current
-        const zoomedOption = JSON.parse(JSON.stringify(option));
-        const extraZoom = mapName === 'world' ? 1.205 : 1.083;
-        if (zoomedOption.layoutSize) {
-          const size = parseFloat(zoomedOption.layoutSize);
-          zoomedOption.layoutSize = `${Math.round(size * extraZoom)}%`;
-        }
-        if (zoomedOption.series?.[0]) {
-          zoomedOption.series[0].zoom = (zoomedOption.series[0].zoom || 1) * extraZoom;
-        }
-        chart.setOption(zoomedOption);
-        const url = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
-        chart.dispose();
-        document.body.removeChild(tempDiv);
-        return url;
-      } catch { return null; }
+  useEffect(() => {
+    if (!exportResult) return;
+    exportDialogRef.current?.showModal();
+    return () => {
+      if (exportResult.url) URL.revokeObjectURL(exportResult.url);
     };
+  }, [exportResult]);
 
-    // Collect chart images
-    const chartImages: Record<string, string | null> = {};
-    if (mode === 'all') {
-      chartImages.map = posterMapChoice === 'china' ? renderMapToImage(chinaMapOption, 'china') : renderMapToImage(worldMapOption, 'world');
-      // Render pie chart with visible labels for poster
-      if (stats.totalSpend > 0) {
-        try {
-          const pieData = EXPENSE_CATS.map(c => ({ name: c.label, value: stats.expenseSums[c.key] || 0 })).filter(d => d.value > 0);
-          const tempDiv = document.createElement('div');
-          tempDiv.style.cssText = 'width:400px;height:300px;position:fixed;left:-9999px;top:0;';
-          document.body.appendChild(tempDiv);
-          const chart = echarts.init(tempDiv);
-          chart.setOption({
-            legend: { bottom: '0%', left: 'center', textStyle: { color: '#334155', fontSize: 11, fontWeight: 700 }, itemGap: 10, itemWidth: 10, itemHeight: 10 },
-            series: [{
-              name: '支出占比', type: 'pie', radius: ['32%', '55%'], center: ['50%', '40%'],
-              avoidLabelOverlap: true,
-              itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-              label: { show: true, formatter: '{b} {d}%', fontSize: 11, fontWeight: 700, color: '#475569' },
-              labelLine: { show: true, length: 8, length2: 12 },
-              data: pieData,
-              color: EXPENSE_CATS.map(c => c.color),
-            }]
-          });
-          chart.resize();
-          chartImages.pie = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
-          chart.dispose();
-          document.body.removeChild(tempDiv);
-        } catch { chartImages.pie = getChartImage(expensePieRef); }
-      }
-    } else {
-      chartImages.pie = getChartImage(singlePieRef);
-      chartImages.wordCloud = getChartImage(wordCloudRef);
-    }
-
-    const today = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
-    const flightCode = 'ALIBI-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    const mapLabel = posterMapChoice === 'china' ? '🇨🇳 中国足迹' : '🌍 全球足迹';
-
-    // ── Boarding-pass style CSS ──
-    const posterWidth = mode === 'all' ? 1200 : 750;
-    const css = `
-      * { margin:0; padding:0; box-sizing:border-box; }
-      .poster { font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif; width:${posterWidth}px; background:#FAFAF8; color:#1a1a1a; border-radius:16px; }
-      /* ── Horizontal boarding pass (all mode) ── */
-      .bp-header-full { background:linear-gradient(135deg,#065f46 0%,#10b981 100%); color:#fff; padding:18px 32px; display:flex; align-items:center; justify-content:space-between; }
-      .bp-hf-title { font-size:24px; font-weight:900; letter-spacing:2px; }
-      .bp-hf-sub { font-size:12px; opacity:0.6; margin-top:3px; letter-spacing:3px; text-transform:uppercase; }
-      .bp-hf-right { text-align:right; }
-      .bp-hf-code { font-size:14px; font-weight:700; letter-spacing:2px; opacity:0.8; }
-      .bp-body { display:flex; min-height:420px; }
-      .bp-main { flex:1; display:flex; flex-direction:column; }
-      .bp-tear-v { width:32px; background:#FAFAF8; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-      .bp-tear-v .v-dots { flex:1; border-left:2px dashed #d1d5db; }
-      .bp-tear-v .v-circle { width:18px; height:18px; border-radius:50%; background:#e5e7eb; flex-shrink:0; }
-      .bp-stub { width:220px; background:#f9faf9; display:flex; flex-direction:column; padding:18px 20px; }
-      .stub-field { display:flex; justify-content:space-between; align-items:baseline; padding:4px 0; }
-      .stub-label { font-size:11px; font-weight:800; color:#6b7280; text-transform:uppercase; letter-spacing:1px; }
-      .stub-val { font-size:15px; font-weight:800; color:#1e293b; }
-      .stub-divider { border-bottom:1px dashed #d1d5db; margin:4px 0; }
-      .bp-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:14px 24px; }
-      .bp-stat { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:5px 8px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-      .bp-stat .label { font-size:11px; font-weight:800; color:#6b7280; text-transform:uppercase; letter-spacing:1px; margin-bottom:0; }
-      .bp-stat .value { font-size:26px; font-weight:900; color:#065f46; line-height:1; margin-top:-2px; }
-      .bp-stat .unit { font-size:11px; font-weight:700; color:#9ca3af; margin-top:2px; }
-      .bp-stat.accent { background:#10b981; border-color:#10b981; }
-      .bp-stat.accent .label { color:#d1fae5; }
-      .bp-stat.accent .value { color:#fff; }
-      .bp-stat.accent .unit { color:#a7f3d0; }
-      .bp-content { flex:1; display:flex; gap:12px; padding:0 24px 14px; align-items:stretch; }
-      .bp-map-box { width:55%; flex-shrink:0; background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; display:flex; flex-direction:column; overflow:hidden; }
-      .bp-map-label { font-size:13px; font-weight:900; color:#1e293b; margin-bottom:6px; flex-shrink:0; }
-      .bp-map-box .map-img-wrap { flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:0; }
-      .bp-map-box img { height:100%; width:auto; max-width:100%; object-fit:contain; border-radius:6px; display:block; }
-      .bp-ranks { flex:1; display:flex; flex-direction:column; gap:8px; min-width:0; }
-      .bp-ranks-bottom { display:flex; flex-direction:row; gap:8px; flex:1; }
-      .ranking-card { background:#fff; border-radius:10px; border:1px solid #e5e7eb; padding:10px 12px; flex:1; display:flex; flex-direction:column; min-width:0; }
-      .ranking-card .rc-title { font-size:12px; font-weight:900; letter-spacing:1px; margin-bottom:6px; white-space:nowrap; }
-      .ranking-card .rc-item { font-size:12px; padding:5px 0; border-bottom:1px solid #f3f4f6; line-height:1.8; }
-      .ranking-card .rc-item:last-child { border:none; }
-      .ranking-card .rc-name { font-weight:700; color:#334155; }
-      .purple-card { background:#faf5ff; border-color:#e9d5ff; }
-      .purple-card .rc-title { color:#7c3aed; }
-      .orange-card { background:#fffbeb; border-color:#fde68a; }
-      .orange-card .rc-title { color:#ea580c; }
-      .green-card { background:#f0fdf4; border-color:#bbf7d0; }
-      .green-card .rc-title { color:#059669; }
-      .stub-barcode { display:flex; justify-content:center; gap:1.5px; margin-top:auto; padding-top:8px; }
-      .stub-barcode div { height:24px; background:#1e293b; border-radius:1px; }
-      .stub-footer { font-size:9px; color:#9ca3af; text-align:center; margin-top:4px; letter-spacing:1px; }
-      .bp-slogan { font-size:10px; color:#9ca3af; text-align:center; font-style:italic; letter-spacing:1px; padding:6px 0; }
-      .pie-card { background:#fff; border-color:#e5e7eb; }
-      .pie-card .rc-title { color:#065f46; }
-      .pie-card img { display:block; }
-      /* ── Vertical poster (single mode) ── */
-      .footer { padding:20px 28px 24px; text-align:center; }
-      .barcode { display:flex; justify-content:center; gap:2px; margin-bottom:8px; }
-      .barcode div { height:28px; background:#1e293b; border-radius:1px; }
-      .footer-text { font-size:9px; color:#9ca3af; letter-spacing:1px; }
-      .trip-header { background:linear-gradient(135deg,#065f46,#059669); color:#fff; padding:24px 36px; }
-      .trip-route { display:flex; align-items:center; gap:16px; margin-top:12px; }
-      .trip-city { font-size:22px; font-weight:900; letter-spacing:1px; }
-      .trip-arrow { font-size:20px; opacity:0.6; }
-      .trip-meta { font-size:11px; opacity:0.7; margin-top:6px; }
-      .tear-line { display:flex; align-items:center; padding:0 20px; }
-      .tear-line .circle { width:20px; height:20px; border-radius:50%; background:#FAFAF8; flex-shrink:0; }
-      .tear-line .dots { flex:1; border-bottom:2px dashed #d1d5db; margin:0 -10px; }
-      .tear-line-green { background:#f0fdf4; }
-      .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding:20px 28px; }
-      .stat-card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-      .stat-card .label { font-size:10px; font-weight:800; color:#6b7280; text-transform:uppercase; letter-spacing:1px; margin-bottom:2px; }
-      .stat-card .value { font-size:28px; font-weight:900; color:#065f46; line-height:1.1; }
-      .stat-card .unit { font-size:11px; font-weight:700; color:#9ca3af; margin-top:2px; }
-      .stat-card.accent { background:#10b981; border-color:#10b981; }
-      .stat-card.accent .label { color:#d1fae5; }
-      .stat-card.accent .value { color:#fff; }
-      .stat-card.accent .unit { color:#a7f3d0; }
-      .section { padding:16px 28px; }
-      .section-title { font-size:15px; font-weight:900; color:#1e293b; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
-      .chart-img { width:100%; border-radius:12px; border:1px solid #e5e7eb; }
-      .attractions-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
-      .att-chip { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:6px 12px; font-size:11px; font-weight:700; color:#065f46; display:flex; align-items:center; line-height:1.2; }
-      .expense-table { width:100%; border-collapse:collapse; font-size:12px; }
-      .expense-table th { text-align:left; padding:6px 10px; font-weight:800; font-size:10px; color:#6b7280; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid #e5e7eb; }
-      .expense-table td { padding:6px 10px; border-bottom:1px solid #f3f4f6; color:#334155; font-weight:600; }
-      .expense-table .amt { text-align:right; font-weight:800; color:#065f46; }
-    `;
-
-    let html = `<style>${css}</style><div class="poster">`;
-
-    if (mode === 'all' && statsData) {
-      // ── ALL TRIPS — HORIZONTAL BOARDING PASS ──
-      // Smart date range label
-      let filterLabel = '';
-      if (selectedYears.length === 1) {
-        const year = selectedYears[0];
-        const sortedMonths = [...selectedMonths].map(m => parseInt(m, 10)).sort((a, b) => a - b);
-        if (sortedMonths.length === 1) {
-          filterLabel = `${year}.${sortedMonths[0]}`;
-        } else if (sortedMonths.length > 1) {
-          filterLabel = `${year}.${sortedMonths[0]} - ${year}.${sortedMonths[sortedMonths.length - 1]}`;
-        } else {
-          filterLabel = `${year} 年度总结`;
-        }
-      } else if (selectedYears.length > 1) {
-        const sorted = [...selectedYears].sort();
-        filterLabel = `${sorted[0]} - ${sorted[sorted.length - 1]}`;
-      } else {
-        // No filter — derive actual date range from records
-        let minDate = '';
-        let maxDate = '';
-        filteredRecords.forEach(r => {
-          const extra = r.extra_data as any;
-          if (extra?.startDate && (!minDate || extra.startDate < minDate)) minDate = extra.startDate;
-          if (extra?.endDate && (!maxDate || extra.endDate > maxDate)) maxDate = extra.endDate;
-        });
-        if (minDate && maxDate) {
-          const [y1, m1] = minDate.split('-');
-          const [y2, m2] = maxDate.split('-');
-          if (y1 === y2) {
-            filterLabel = parseInt(m1) === parseInt(m2) ? `${y1}.${parseInt(m1)}` : `${y1}.${parseInt(m1)} - ${y1}.${parseInt(m2)}`;
-          } else {
-            filterLabel = `${y1} - ${y2}`;
-          }
-        } else {
-          filterLabel = '全时段总结';
-        }
-      }
-
-      // Build ranking section: favorite region on top, theater+food side by side below
-      let rankTopHtml = '';
-      if (statsData.favoriteRegion) {
-        rankTopHtml = `<div class="ranking-card green-card" style="flex:none;"><div class="rc-title">📍 最爱地区</div><div class="rc-item"><span class="rc-name">${statsData.favoriteRegion.name}</span></div></div>`;
-      }
-      
-      const hasTheaterRank = isTheaterMode && statsData.topTheaters.length > 0;
-      const hasFoodRank = isFoodMode && statsData.topFoods.length > 0;
-      
-      const bottomCards: string[] = [];
-      if (hasTheaterRank) {
-        bottomCards.push(`<div class="ranking-card purple-card"><div class="rc-title">🎭 观演排行</div>${statsData.topTheaters.slice(0, 3).map((t: any, i: number) => `<div class="rc-item"><span class="rc-name">${i+1}. ${t.name}</span></div>`).join('')}</div>`);
-      }
-      if (hasFoodRank) {
-        bottomCards.push(`<div class="ranking-card orange-card"><div class="rc-title">🍽️ 美食排行</div>${statsData.topFoods.slice(0, 3).map((t: any, i: number) => `<div class="rc-item"><span class="rc-name">${i+1}. ${t.name}</span></div>`).join('')}</div>`);
-      }
-      
-      // If no theater/food rankings, show expense pie chart instead
-      if (!hasTheaterRank && !hasFoodRank) {
-        const hasPie = chartImages.pie && statsData.totalSpend > 0;
-        if (hasPie) {
-          bottomCards.push(`<div class="ranking-card pie-card"><div class="rc-title">💰 支出类目占比</div><img src="${chartImages.pie}" style="width:100%;border-radius:8px;flex:1;object-fit:contain;" /></div>`);
-        }
-      }
-
-      const hasRanks = rankTopHtml || bottomCards.length > 0;
-      const ranksHtml = hasRanks ? `<div class="bp-ranks">${rankTopHtml}${bottomCards.length > 0 ? `<div class="bp-ranks-bottom">${bottomCards.join('')}</div>` : ''}</div>` : '';
-
-      // Stub (right side) - minimal
-      const bars = Array.from({ length: 30 }, () => Math.random() > 0.4 ? 3 : 1);
-      const stubHtml = `
-        <div class="stub-field"><div class="stub-label">登机牌</div><div class="stub-val" style="font-size:10px;">BOARDING PASS</div></div>
-        <div class="stub-divider"></div>
-        <div class="stub-field"><div class="stub-label">航班</div><div class="stub-val">ALIBI-LOG</div></div>
-        <div class="stub-divider"></div>
-        <div class="stub-field"><div class="stub-label">旅行次数</div><div class="stub-val" style="font-size:16px;color:#065f46;">${statsData.tripCount}</div></div>
-        <div class="stub-field"><div class="stub-label">总天数</div><div class="stub-val" style="font-size:16px;color:#065f46;">${statsData.totalDays}</div></div>
-        <div class="stub-field"><div class="stub-label">目的地</div><div class="stub-val" style="font-size:16px;color:#065f46;">${statsData.destCount}</div></div>
-        <div class="stub-field"><div class="stub-label">总支出</div><div class="stub-val" style="font-size:16px;color:#065f46;">¥${statsData.totalSpend.toLocaleString()}</div></div>
-        <div style="flex:1;"></div>
-        <div class="bp-slogan">你的生活本就值得记录</div>
-        <div class="stub-barcode">${bars.map(w => `<div style="width:${w}px;"></div>`).join('')}</div>
-        <div class="stub-footer">ALIBI-LOG · ${today}</div>`;
-
-      // Map box
-      const mapBox = chartImages.map ? `<div class="bp-map-box"><div class="bp-map-label">${mapLabel}</div><div class="map-img-wrap"><img src="${chartImages.map}" /></div></div>` : '';
-
-      // Left body content
-      const leftContent = `
-        <div class="bp-stats">
-          <div class="bp-stat"><div class="label">旅行次数</div><div class="value">${statsData.tripCount}</div><div class="unit">TRIPS</div></div>
-          <div class="bp-stat"><div class="label">总天数</div><div class="value">${statsData.totalDays}</div><div class="unit">DAYS</div></div>
-          <div class="bp-stat"><div class="label">目的地</div><div class="value">${statsData.destCount}</div><div class="unit">DEST.</div></div>
-          <div class="bp-stat accent"><div class="label">总支出</div><div class="value">¥${statsData.totalSpend.toLocaleString()}</div><div class="unit">CNY</div></div>
-        </div>
-        <div class="bp-content">
-          ${mapBox}
-          ${ranksHtml}
-        </div>`;
-
-      html += `
-        <div class="bp-header-full">
-          <div class="bp-hf-left">
-            <div class="bp-hf-title">🌿 旅行总结</div>
-            <div class="bp-hf-sub">TRAVEL SUMMARY · ${filterLabel}</div>
-          </div>
-          <div class="bp-hf-right">
-            <div class="bp-hf-code">NO. ALIBI-LOG</div>
-          </div>
-        </div>
-        <div class="bp-body">
-          <div class="bp-main">${leftContent}</div>
-          <div class="bp-tear-v"><div class="v-circle"></div><div class="v-dots"></div><div class="v-circle"></div></div>
-          <div class="bp-stub">${stubHtml}</div>
-        </div>`;
-
-    } else if (mode === 'single' && tripData) {
-      // ── SINGLE TRIP POSTER ──
-      const destStr = tripData.destinations.join(' · ') || '未知';
-      const lastDest = tripData.destinations[tripData.destinations.length - 1] || tripData.destinations[0] || '—';
-
-      html += `
-        <div class="trip-header">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-            <div>
-              <div style="font-size:11px;opacity:0.6;letter-spacing:3px;">BOARDING PASS · 旅行记录</div>
-              <h1 style="font-size:24px;font-weight:900;margin-top:6px;">${tripData.title}</h1>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:12px;opacity:0.7;letter-spacing:2px;">NO. ${flightCode}</div>
-              <div style="font-size:10px;opacity:0.5;margin-top:2px;">${today}</div>
-            </div>
-          </div>
-          <div class="trip-route">
-            <span class="trip-city">家</span>
-            <span class="trip-arrow">✈ →</span>
-            <span class="trip-city">${lastDest}</span>
-          </div>
-          <div class="trip-meta">${tripData.startDate} ~ ${tripData.endDate} · ${tripData.days}天 · ${destStr}</div>
-        </div>
-        <div class="tear-line tear-line-green"><div class="circle"></div><div class="dots"></div><div class="circle"></div></div>
-        <div class="stats-row">
-          <div class="stat-card"><div class="label">持续天数</div><div class="value">${tripData.days}</div><div class="unit">DAYS</div></div>
-          <div class="stat-card"><div class="label">目的地</div><div class="value">${tripData.destinations.length}</div><div class="unit">DEST.</div></div>
-          <div class="stat-card"><div class="label">景点</div><div class="value">${tripData.attractionNames.length}</div><div class="unit">SPOTS</div></div>
-          <div class="stat-card accent"><div class="label">总支出</div><div class="value">¥${tripData.totalSpend.toLocaleString()}</div><div class="unit">CNY</div></div>
-        </div>`;
-
-      // Pie + rankings
-      const cards: string[] = [];
-      if (chartImages.pie) cards.push(`<div class="ranking-card"><div class="rc-title">💰 支出占比</div><img src="${chartImages.pie}" style="width:100%;border-radius:8px;" /></div>`);
-      if (isTheaterMode && tripData.theaterRecs.length > 0) {
-        const items = tripData.theaterRecs.sort((a,b) => ((b.extra_data as any)?.score||0) - ((a.extra_data as any)?.score||0));
-        cards.push(`<div class="ranking-card purple-card"><div class="rc-title">🎭 观演排行</div>${items.map((r,i) => `<div class="rc-item"><span class="rc-name">${i+1}. ${r.title}</span><span class="rc-count">${(r.extra_data as any)?.score ? '⭐'+((r.extra_data as any).score) : ''}</span></div>`).join('')}</div>`);
-      }
-      if (isFoodMode && tripData.foodRecs.length > 0) {
-        const items = tripData.foodRecs.sort((a,b) => ((b.extra_data as any)?.rating||0) - ((a.extra_data as any)?.rating||0));
-        cards.push(`<div class="ranking-card orange-card"><div class="rc-title">🍽️ 美食排行</div>${items.map((r,i) => { const fe = r.extra_data as any; return `<div class="rc-item"><span class="rc-name">${i+1}. ${fe?.restaurant||r.title}</span><span class="rc-count">${fe?.rating ? '⭐'+(fe.rating) : ''}</span></div>`; }).join('')}</div>`);
-      }
-      if (cards.length > 0) {
-        const colClass = cards.length === 1 ? 'grid-template-columns:1fr' : cards.length === 2 ? 'grid-template-columns:1fr 1fr' : 'grid-template-columns:1fr 1fr 1fr';
-        html += `<div class="section"><div style="display:grid;${colClass};gap:12px;">${cards.join('')}</div></div>`;
-      }
-      // Expense table
-      if (tripData.expenseSums) {
-        const expenseRows = EXPENSE_CATS.filter(c => (tripData.expenseSums![c.key] || 0) > 0)
-          .map(c => `<tr><td>${c.emoji} ${c.label}</td><td class="amt">¥${(tripData.expenseSums![c.key] || 0).toLocaleString()}</td></tr>`).join('');
-        if (expenseRows) {
-          html += `<div class="section"><div class="section-title">💰 支出明细</div><div class="ranking-card" style="padding:0;overflow:hidden;"><table class="expense-table"><thead><tr><th>类别</th><th style="text-align:right;">金额</th></tr></thead><tbody>${expenseRows}<tr style="background:#f0fdf4;"><td style="font-weight:800;">合计</td><td class="amt" style="font-weight:900;font-size:14px;">¥${tripData.totalSpend.toLocaleString()}</td></tr></tbody></table></div></div>`;
-        }
-      }
-
-      // Attractions
-      if (tripData.attractionNames.length > 0) {
-        html += `<div class="section"><div class="section-title">📍 景点足迹</div><div class="attractions-grid">${tripData.attractionNames.map(n => `<span class="att-chip">${n}</span>`).join('')}</div></div>`;
-      }
-
-      // Word cloud
-      if (chartImages.wordCloud) {
-        html += `<div class="section"><div class="section-title">☁️ 旅行词云</div><img src="${chartImages.wordCloud}" class="chart-img" /></div>`;
-      }
-    }
-
-    // Footer barcode (single trip only — all-trips has barcode in stub)
-    if (mode === 'single') {
-      const bars = Array.from({ length: 40 }, () => Math.random() > 0.4 ? 3 : 1);
-      html += `
-        <div class="tear-line" style="margin-top:8px;"><div class="circle"></div><div class="dots"></div><div class="circle"></div></div>
-        <div class="footer">
-          <div class="barcode">${bars.map(w => `<div style="width:${w}px;"></div>`).join('')}</div>
-          <div class="footer-text">ALIBI-LOG · 旅行记录 · ${today}</div>
-        </div>`;
-    }
-    html += '</div>';
-
-    // Create off-screen iframe for fully isolated rendering (prevents main page distortion)
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = `position:fixed;left:-9999px;top:0;width:${posterWidth}px;height:${posterWidth}px;border:none;visibility:hidden;`;
-    document.body.appendChild(iframe);
-
-    await new Promise(r => setTimeout(r, 100));
-    const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-    if (!iframeDoc) {
-      document.body.removeChild(iframe);
-      document.body.style.overflow = '';
-      setPosterLoading(false);
-      return;
-    }
-    iframeDoc.open();
-    iframeDoc.write(`<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box;}</style></head><body>${html}</body></html>`);
-    iframeDoc.close();
-
-    await new Promise(r => setTimeout(r, 400));
-
+  // ── Generate long-image poster ──
+  const handleGeneratePoster = async () => {
+    if (posterLoading || !summaryAreaRef.current) return;
+    setPosterLoading(true);
     try {
-      const el = iframeDoc.querySelector('.poster') as HTMLElement;
-      if (!el) throw new Error('poster element not found');
-      const canvas = await html2canvas(el, {
-        useCORS: true, scale: 2, backgroundColor: '#FAFAF8', logging: false,
+      const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('.export-hide').forEach(el => el.remove());
+
+      const activeMapRef = mapScope === 'china' ? chinaMapRef : worldMapRef;
+      snapshotECharts(clone, [
+        {
+          selector: '[data-export-chart="travel-map"]',
+          instance: activeMapRef.current?.getEchartsInstance?.(),
+          alt: mapScope === 'china' ? '中国足迹' : '全球足迹',
+        },
+        {
+          selector: '[data-export-chart="expense-pie"]',
+          instance: expensePieRef.current?.getEchartsInstance?.(),
+          alt: '支出类目占比',
+        },
+        {
+          selector: '[data-export-chart="single-pie"]',
+          instance: singlePieRef.current?.getEchartsInstance?.(),
+          alt: '支出占比',
+        },
+        {
+          selector: '[data-export-chart="wordcloud"]',
+          instance: wordCloudRef.current?.getEchartsInstance?.(),
+          alt: '旅行词云',
+        },
+      ]);
+
+      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
+      if (headerBlock) {
+        let captionText = '';
+        if (summaryMode === 'all') {
+          const yearText = selectedYears.length === 0 ? '全部年份' : [...selectedYears].sort().map(y => y + '年').join('、');
+          const monthText = selectedMonths.length === 0 ? '全部月份' : [...selectedMonths].map(Number).sort((a, b) => a - b).map(m => m + '月').join('、');
+          const scopeText = mapScope === 'china' ? '中国地图' : '世界地图';
+          captionText = `全部旅行 · ${yearText} · ${monthText} · ${scopeText}`;
+        } else if (selectedTrip) {
+          const ex = selectedTrip.extra_data as TravelMetadata | undefined;
+          const dateRange = ex?.startDate && ex?.endDate ? ` · ${ex.startDate} ~ ${ex.endDate}` : '';
+          captionText = `单次旅行 · ${selectedTrip.title}${dateRange}`;
+        }
+        if (captionText) {
+          const caption = document.createElement('p');
+          caption.textContent = captionText;
+          caption.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#059669;';
+          headerBlock.appendChild(caption);
+        }
+      }
+
+      const footer = document.createElement('footer');
+      footer.className = 'travel-export-footer';
+      footer.textContent = 'ALIBI LOG  ·  旅行总结';
+      clone.appendChild(footer);
+
+      const docStyles = collectDocumentStyles();
+      const extraStyles = `
+        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .travel-export-page {
+          --bg-color: #FDFCF9;
+          --text-color: #0f172a;
+          width: ${EXPORT_WIDTH}px;
+          padding: 20px;
+          background: #FDFCF9;
+          color: #0f172a;
+          box-sizing: border-box;
+        }
+        .travel-export-footer {
+          text-align: center;
+          color: #059669;
+          font-size: 12px;
+          letter-spacing: 3px;
+          font-weight: 700;
+          padding: 18px 10px 6px;
+        }
+      `;
+
+      const blob = await rasterizeElementToPng({
+        width: EXPORT_WIDTH,
+        createPage: (doc) => {
+          const page = doc.createElement('div');
+          page.className = 'travel-export-page';
+          const style = doc.createElement('style');
+          style.textContent = docStyles + '\n' + extraStyles;
+          page.append(style, clone);
+          return page;
+        },
       });
-      setPosterImage(canvas.toDataURL('image/png'));
-    } catch (err) {
-      showNotice('海报生成失败，请重试');
+
+      setExportResult({
+        url: URL.createObjectURL(blob),
+        note: summaryMode === 'single'
+          ? '仅包含当前选中旅行的统计内容，高德地点标注已略过。手机可长按图片保存。'
+          : '仅包含当前筛选条件与地图视图下的统计内容。手机可长按图片保存。',
+      });
+    } catch {
+      showNotice('长图生成失败，请尝试缩短筛选范围或使用其他浏览器');
     } finally {
-      document.body.removeChild(iframe);
-      document.body.style.overflow = '';
       setPosterLoading(false);
     }
   };
@@ -620,16 +327,16 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
     }
   }, []);
 
-  // Load world map only when user switches to world scope or selects world for poster
+  // Load world map only when user switches to world scope
   useEffect(() => {
-    if ((mapScope === 'world' || posterMapChoice === 'world') && !worldGeo && !worldLoadedRef.current) {
+    if (mapScope === 'world' && !worldGeo && !worldLoadedRef.current) {
       worldLoadedRef.current = true;
       fetch('/maps/world.json').then(r => r.json()).then(data => {
         setWorldGeo(data);
         echarts.registerMap('world', data);
       }).catch(() => {});
     }
-  }, [mapScope, posterMapChoice, worldGeo]);
+  }, [mapScope, worldGeo]);
 
   // Filtered records (all-trips mode)
   const filteredRecords = useMemo(() => {
@@ -870,14 +577,14 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
   return (
     <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 p-4 sm:p-10 pb-20">
-      <div className="max-w-6xl mx-auto space-y-8">
+      <div ref={summaryAreaRef} className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/')} className="p-2.5 bg-white  hover:bg-gray-50  rounded-xl transition-all border border-gray-100  shadow-sm text-slate-700">
+            <button onClick={() => navigate('/')} className="p-2.5 bg-white  hover:bg-gray-50  rounded-xl transition-all border border-gray-100  shadow-sm text-slate-700 export-hide">
               <ArrowLeft size={20} />
             </button>
-            <div>
+            <div data-export-header="true">
               <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
                 <Palmtree className="text-emerald-500" /> 旅行总结
               </h1>
@@ -885,7 +592,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 w-2/3 sm:w-auto">
+          <div className="flex items-center gap-1.5 sm:gap-3 w-2/3 sm:w-auto export-hide">
             {/* Mode Tabs */}
             <div className="flex bg-gray-100  rounded-lg p-0.5 sm:p-1 shrink-0">
               <button onClick={() => setSummaryMode('all')} className={`h-7 sm:h-auto px-2.5 sm:px-4 sm:py-1.5 rounded-md text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${summaryMode === 'all' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
@@ -900,9 +607,9 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                 <Filter size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" /> 筛选
               </button>
             )}
-            {summaryMode === 'all' && filteredRecords.length > 0 && (
-              <button onClick={() => setShowPosterDialog(true)} className="h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md bg-white  text-emerald-600 hover:bg-emerald-50 whitespace-nowrap">
-                <Image size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" /> 生成海报
+            {((summaryMode === 'all' && filteredRecords.length > 0) || (summaryMode === 'single' && !!selectedTrip)) && (
+              <button onClick={handleGeneratePoster} disabled={posterLoading} className="h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md bg-gradient-to-r from-emerald-500 to-teal-500 text-white disabled:opacity-50 whitespace-nowrap">
+                {posterLoading ? <Loader2 size={14} className="sm:w-[18px] sm:h-[18px] shrink-0 animate-spin" /> : <Share2 size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" />} {posterLoading ? '生成中...' : '导出海报'}
               </button>
             )}
           </div>
@@ -913,7 +620,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
           <>
             {/* Filter Panel */}
             {showFilterPanel && (
-              <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300">
+              <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300 export-hide">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
@@ -1000,7 +707,9 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2">
                       <Ticket size={18} className="text-emerald-600" /> 支出类目占比
                     </h3>
-                    <ReactECharts ref={expensePieRef} option={expensePieOption} style={{ height: '220px' }} />
+                    <div data-export-chart="expense-pie">
+                      <ReactECharts ref={expensePieRef} option={expensePieOption} style={{ height: '220px' }} />
+                    </div>
                   </div>
                 );
               }
@@ -1072,7 +781,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                       <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
                         <MapPin size={22} className="text-emerald-600" /> 旅行足迹
                       </h3>
-                      <div className="flex bg-gray-100  rounded-lg p-0.5">
+                      <div className="flex bg-gray-100  rounded-lg p-0.5 export-hide">
                         <button onClick={() => setMapScope('china')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'china' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
                           <Map size={12} /> 中国
                         </button>
@@ -1081,7 +790,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                         </button>
                       </div>
                     </div>
-                    <div className="w-full flex-1 min-h-[360px]">
+                    <div className="w-full flex-1 min-h-[360px]" data-export-chart="travel-map">
                       {mapScope === 'china' && chinaGeo ? (
                         <ReactECharts ref={chinaMapRef} option={chinaMapOption} style={{ height: '100%', width: '100%' }} echarts={echarts} notMerge={true} />
                       ) : mapScope === 'world' && worldGeo ? (
@@ -1102,7 +811,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         {summaryMode === 'single' && (
           <div className="space-y-6">
             {/* Year/Month selector */}
-            <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8">
+            <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8 export-hide">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
@@ -1278,7 +987,9 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                           <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2">
                             <Ticket size={18} className="text-emerald-600" /> 支出占比
                           </h3>
-                          <ReactECharts ref={singlePieRef} option={singlePieOption} style={{ height: '220px' }} />
+                          <div data-export-chart="single-pie">
+                            <ReactECharts ref={singlePieRef} option={singlePieOption} style={{ height: '220px' }} />
+                          </div>
                         </div>
                       );
                     }
@@ -1334,7 +1045,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                       };
 
                       rowItems.push(
-                        <div key="amap" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4">
+                        <div key="amap" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4 export-hide">
                           <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-3">
                             <MapPin size={18} className="text-emerald-600" /> 地点标注 ({markers.length})
                           </h3>
@@ -1423,7 +1134,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                           <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2 flex-shrink-0">
                             ☁️ 旅行词云
                           </h3>
-                          <div className="flex-1 flex items-center justify-center min-h-0">
+                          <div className="flex-1 flex items-center justify-center min-h-0" data-export-chart="wordcloud">
                             <ReactECharts ref={wordCloudRef} option={wcOption} style={{ height: '300px', width: '100%' }} />
                           </div>
                         </div>
@@ -1450,84 +1161,44 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         )}
 
         {/* Footer */}
-        <div className="mt-8 pb-6 text-center">
+        <div className="mt-8 pb-6 text-center export-hide">
           <p className="text-[12px] text-[#bbb]  leading-relaxed">
             本站为非营利性技术实验项目。用户数据存储于受保护的私有数据库。
           </p>
         </div>
       </div>
 
-      {/* ── Map Choice Dialog for All-Trips Poster ── */}
-      {showPosterDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowPosterDialog(false)}>
-          <div className="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full mx-4 space-y-5" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                <Image size={20} className="text-emerald-500" /> 生成旅行海报
-              </h3>
-              <button onClick={() => setShowPosterDialog(false)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="space-y-3">
-              <p className="text-sm text-gray-500 font-medium">选择海报中的地图版本：</p>
-              <div className="grid grid-cols-2 gap-3">
-                <button onClick={() => setPosterMapChoice('china')}
-                  className={`p-4 rounded-xl border-2 transition-all text-center ${posterMapChoice === 'china' ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <div className="text-2xl mb-1">🏮</div>
-                  <div className="text-sm font-black text-slate-700">中国地图</div>
-                </button>
-                <button onClick={() => setPosterMapChoice('world')}
-                  className={`p-4 rounded-xl border-2 transition-all text-center ${posterMapChoice === 'world' ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <div className="text-2xl mb-1" style={{ colorScheme: 'light' }}>🌍</div>
-                  <div className="text-sm font-black text-slate-700">世界地图</div>
-                </button>
-              </div>
-            </div>
-            <button onClick={() => { setShowPosterDialog(false); handleGeneratePoster('all', stats); }}
-              className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
-              <Download size={18} /> 开始生成
+      {/* ── Long-Image Preview Modal ── */}
+      {exportResult && (
+        <dialog
+          ref={exportDialogRef}
+          className="memory-output"
+          style={{ ['--memory-ink' as string]: '#059669' }}
+          onClose={() => setExportResult(undefined)}
+          aria-label="长图预览"
+        >
+          <div>
+            <strong>长图预览</strong>
+            {exportResult.url && (
+              <a href={exportResult.url} download="旅行总结.png">
+                保存长图
+              </a>
+            )}
+            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
+              <X size={18} />
             </button>
           </div>
-        </div>
-      )}
-
-      {/* ── Loading Overlay ── */}
-      {posterLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm font-bold text-gray-600">正在生成登机牌海报...</p>
-          </div>
-        </div>
-      )}
-
-      {/* ── Poster Preview Modal ── */}
-      {posterImage && (
-        <div className="fixed inset-0 z-[200] bg-black/90 flex flex-col items-center justify-center p-4 sm:p-10 animate-in fade-in duration-300">
-          <button 
-            onClick={() => setPosterImage(null)}
-            className="absolute top-6 right-6 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all active:scale-90"
-          >
-            <X size={28} />
-          </button>
-          
-          <div className="bg-white p-2 rounded-2xl shadow-2xl max-w-full max-h-[80vh] overflow-y-auto mb-6 scrollbar-hide">
-            <img 
-              src={posterImage} 
-              alt="旅行海报" 
-              className="w-full h-auto block rounded-xl"
-            />
-          </div>
-          
-          <div className="text-white text-center space-y-3">
-            <p className="text-2xl font-black flex items-center justify-center gap-3">
-              <Download size={24} className="text-emerald-400" />
-              旅行海报已生成
-            </p>
-            <p className="text-base text-gray-300 font-bold">长按上方图片保存到相册，分享你的旅行足迹</p>
-          </div>
-        </div>
+          <p>{exportResult.note}</p>
+          {exportResult.url && (
+            <section>
+              <img
+                src={exportResult.url}
+                alt="旅行总结长图"
+                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
+              />
+            </section>
+          )}
+        </dialog>
       )}
     </div>
   );
