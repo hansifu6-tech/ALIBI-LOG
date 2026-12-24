@@ -351,7 +351,6 @@ function App() {
                   isFoodMode={isFoodMode}
                   isTravelMode={isTravelMode}
                   onEditRecord={(record, dateStr) => handleOpenModal(null, { record, dateStr })}
-                  onDeleteRecord={removeRecord}
                 />
               )}
             </div>

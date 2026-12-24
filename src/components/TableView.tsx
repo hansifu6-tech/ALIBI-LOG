@@ -1,8 +1,8 @@
-import {askUser} from './Feedback'
+import {FavoriteButton} from './Favorites'
 import {RecordShortcut} from './QuickShare'
 import {sharedFacts,SharedFacts,MemberNotes,visibleParticipants,MemberTags,MemberThought,Rating} from './SharedDetails'
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Pencil, Trash2, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2 } from 'lucide-react';
+import { Pencil, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2 } from 'lucide-react';
 import type { CalendarRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
 
 interface TableViewProps {
@@ -12,7 +12,6 @@ interface TableViewProps {
   isFoodMode: boolean;
   isTravelMode: boolean;
   onEditRecord: (record: CalendarRecord, dateStr: string) => void;
-  onDeleteRecord: (id: string, type: 'daily' | 'special', content?: string) => void;
 }
 
 const PAGE_SIZE = 20;
@@ -348,12 +347,10 @@ interface SortState { col: string; dir: 'asc' | 'desc' }
 
 /* ──────── Main Component ──────── */
 export const TableView: React.FC<TableViewProps> = React.memo(({
-  records, isTheaterMode, isFoodMode, isTravelMode, onEditRecord, onDeleteRecord, preview,
+  records, isTheaterMode, isFoodMode, isTravelMode, onEditRecord, preview,
 }) => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pages, setPages] = useState<Record<string, number>>({ normal: 1, food: 1, theater: 1, travel: 1 });
-  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [sortStates, setSortStates] = useState<Record<string, SortState>>({});
   const [visibleCols, setVisibleCols] = useState<Record<string, Set<string>>>(() => {
     const init: Record<string, Set<string>> = {};
@@ -415,49 +412,8 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
   });
 
   const toggleCollapse = (key: string) => setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
-  const toggleSelect = (id: string) => {
-    setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  };
-  const toggleSelectAll = (key: string) => {
-    const ids = grouped[key].map(r => r.id);
-    setSelected(prev => {
-      const n = new Set(prev);
-      const all = ids.every(id => n.has(id));
-      ids.forEach(id => all ? n.delete(id) : n.add(id));
-      return n;
-    });
-  };
-
-  const handleBatchDelete = async () => {
-    if (selected.size === 0) return;
-    if (!await askUser(`确定要删除选中的 ${selected.size} 条记录吗？此操作不可撤销。`,'批量删除',true)) return;
-    setDeletingIds(new Set(selected));
-    for (const id of selected) {
-      const rec = records.find(r => r.id === id);
-      if (rec) await onDeleteRecord(id, rec.type, rec.type === 'special' ? (rec as EventRecord).title : undefined);
-    }
-    setSelected(new Set());
-    setDeletingIds(new Set());
-  };
-
   return (
     <div className="max-w-[96vw] mx-auto pt-20 sm:pt-24 pb-32 px-2 sm:px-4 space-y-6">
-      {/* Batch delete bar */}
-      {selected.size > 0 && (
-        <div className="sticky top-20 z-30 bg-red-50  border border-red-200  rounded-xl p-3 flex items-center justify-between shadow-lg backdrop-blur-sm">
-          <span className="text-sm font-bold text-red-700">已选 {selected.size} 条记录</span>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setSelected(new Set())}
-              className="px-3 py-1.5 text-xs font-bold text-gray-600  hover:text-gray-800 bg-white  rounded-lg border border-gray-200  transition-all">
-              取消选择
-            </button>
-            <button onClick={handleBatchDelete}
-              className="px-3 py-1.5 text-xs font-bold text-white bg-red-500 hover:bg-red-600 rounded-lg shadow-sm transition-all flex items-center gap-1">
-              <Trash2 size={12} /> 批量删除
-            </button>
-          </div>
-        </div>
-      )}
 
       {visibleSections.map(section => {
         const rawItems = grouped[section.key] || [];
@@ -474,7 +430,6 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
         const page = pages[section.key] || 1;
         const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
         const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-        const allSel = items.length > 0 && items.every(r => selected.has(r.id));
         const shared=!!items[0]?.participants
         const infoKeys=['标题',...new Set(rawItems.flatMap(r=>sharedFacts(r).map(([key])=>key))),'图片',...(['food','theater'].includes(section.key)?['平均评分']:[])]
         const sharedColumns:ColumnDef[]=infoKeys.map(key=>({
@@ -551,11 +506,6 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                       <table className="w-full text-left border-collapse min-w-[600px]">
                         <thead>
                           <tr className="bg-gray-50  border-b border-gray-100">
-                            <th className="px-3 py-2 w-8">
-                              <button onClick={() => toggleSelectAll(section.key)} className="text-gray-400 hover:text-gray-600  transition-colors">
-                                {allSel ? <CheckSquare size={16} className="text-blue-500" /> : <Square size={16} />}
-                              </button>
-                            </th>
                             {activeCols.map(col => (
                               <th key={col.key} className="px-3 py-2 text-[10px] font-black text-gray-400  uppercase tracking-wider whitespace-nowrap">
                                 <button
@@ -582,9 +532,8 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                             const people=visibleParticipants(r)
                             const count=Math.max(1,people.length)
                             return <React.Fragment key={r.id}>{(people.length?people:[undefined]).map((person,i)=><tr key={person?.id||i}
-                              className={`text-xs align-top border-b transition-colors ${i===count-1?'border-slate-200':'border-slate-100'} ${selected.has(r.id)?'bg-blue-50/60':section.bgRow} ${deletingIds.has(r.id)?'opacity-30 pointer-events-none':''}`}>
+                              className={`text-xs align-top border-b transition-colors ${i===count-1?'border-slate-200':'border-slate-100'} ${section.bgRow}`}>
                               {i===0&&<>
-                              <td rowSpan={count} className="px-3 py-3 align-middle"><button onClick={()=>toggleSelect(r.id)} className="text-slate-400">{selected.has(r.id)?<CheckSquare size={14}/>:<Square size={14}/>}</button></td>
                               {activeCols.map(col=>{
                                 const val=col.key==='标题'?r.title:col.key==='平均评分'?average(r)?.toFixed(1):sharedFacts(r).find(([k])=>k===col.key)?.[1]
                                 return <td rowSpan={count} key={col.key} className={`px-3 py-3 align-middle border-r border-slate-100 min-w-24 max-w-52 break-words ${col.key==='标题'?'font-bold text-slate-800 text-sm':'text-slate-600'}`}>
@@ -596,18 +545,13 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                               {visCols.has('评分')&&<td className="px-3 py-3 min-w-32">{person&&<Rating person={person}/>}</td>}
                               {visCols.has('标签')&&<td className="px-3 py-3 min-w-28 max-w-48">{person&&<MemberTags person={person}/>}</td>}
                               {(visCols.has('感想 / 菜品评分')||visCols.has('感想'))&&<td className="px-3 py-3 min-w-48 max-w-80 break-words">{person&&<MemberThought person={person} compact/>}</td>}
-                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle whitespace-nowrap"><RecordShortcut record={r}/><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></td>}
+                              {i===0&&<td rowSpan={count} className="px-3 py-3 align-middle whitespace-nowrap"><RecordShortcut record={r}/><FavoriteButton record={r}/><button title="编辑" className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500" onClick={()=>onEditRecord(r,r.dateStr)}><Pencil size={14}/></button></td>}
                             </tr>)}</React.Fragment>
                           })():(
                             <tr key={r.id}
-                              className={`border-b border-gray-50  transition-all ${section.bgRow} ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 ' : ''}`}>
-                              <td className="px-3 py-2.5 w-8">
-                                <button onClick={() => toggleSelect(r.id)} className="text-gray-400 hover:text-blue-500 transition-colors">
-                                  {selected.has(r.id) ? <CheckSquare size={14} className="text-blue-500" /> : <Square size={14} />}
-                                </button>
-                              </td>
+                              className={`border-b border-gray-50  transition-all ${section.bgRow}`}>
                               {activeCols.map(col => <React.Fragment key={col.key}>{col.render(r)}</React.Fragment>)}
-                              <td className="px-3 py-2.5 w-20 whitespace-nowrap"><RecordShortcut record={r}/>
+                              <td className="px-3 py-2.5 w-20 whitespace-nowrap"><RecordShortcut record={r}/><FavoriteButton record={r}/>
                                 <button onClick={() => onEditRecord(r, r.dateStr)}
                                   className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all" title="编辑">
                                   <Pencil size={14} />
@@ -625,13 +569,10 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                         const fields = getFields(r);
                         return (
                           <div key={r.id}
-                            className={`p-3 border-l-4 ${section.accentBorder} transition-all ${deletingIds.has(r.id) ? 'opacity-30 pointer-events-none' : ''} ${selected.has(r.id) ? 'bg-blue-50/60 ' : ''}`}>
+                            className={`p-3 border-l-4 ${section.accentBorder} transition-all`}>
                             {/* Title row */}
-                            <div className="flex items-center gap-2 mb-2">
-                              <button onClick={() => toggleSelect(r.id)} className="text-gray-400 hover:text-blue-500 transition-colors shrink-0">
-                                {selected.has(r.id) ? <CheckSquare size={16} className="text-blue-500" /> : <Square size={16} />}
                               </button>
-                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span><RecordShortcut record={r}/>
+                              <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span><RecordShortcut record={r}/><FavoriteButton record={r}/>
                               <button onClick={() => onEditRecord(r, r.dateStr)}
                                 className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all shrink-0" title="编辑">
                                 <Pencil size={14} />

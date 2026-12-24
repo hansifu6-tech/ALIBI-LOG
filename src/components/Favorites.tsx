@@ -50,22 +50,25 @@ type Props = {
 }
 export const FavoriteContext = createContext<{
   open: (r: EventRecord) => void
+  saved?: (record: EventRecord) => Favorite | undefined
   seed?: Favorite
   consume: () => void
 }>({ open: () => {}, consume: () => {} })
 export function FavoriteButton({ record }: { record: EventRecord }) {
-  const { open } = useContext(FavoriteContext)
+  const { open, saved } = useContext(FavoriteContext)
+  const active = !!saved?.(record)
   return (
     <button
       type="button"
-      title="加入收藏"
-      className="p-2 text-amber-500 hover:bg-amber-50 rounded-full align-middle"
+      title={active ? "编辑已有收藏" : "加入收藏"}
+      aria-label={active ? "编辑已有收藏" : "加入收藏"}
+      className={`inline-flex p-1.5 rounded-lg align-middle hover:bg-amber-50 ${active ? "text-amber-500" : "text-gray-400"}`}
       onClick={(e) => {
         e.stopPropagation()
         open(record)
       }}
     >
-      <Bookmark size={17} />
+      <Bookmark size={17} fill={active ? "currentColor" : "none"} />
     </button>
   )
 }
@@ -74,15 +77,29 @@ export function Favorites({children,...props}:Props & {children:(open:()=>void)=
  const browsing=params.get('view')==='favorites'
  const [source,show]=useState<EventRecord>()
  const [seed,setSeed]=useState<Favorite>()
+ const [feed,setFeed]=useState<Feed>()
+ useEffect(()=>{
+   let active=true
+   async function refresh(){
+     const {data,error}=await supabase.rpc('alibi_shelf',{action:'list',payload:{}})
+     if(active&&!error&&data)setFeed(previous=>previous??data)
+   }
+   void refresh()
+   return ()=>{active=false}
+ },[props.me])
+ const saved=(record:EventRecord)=>{
+   const item={...fromRecord(record),space:null,spaces:[],hidden:false} as Favorite
+   return feed?.rows.find(row=>(props.space?row.spaces.includes(props.space.id):!row.hidden)&&sameFavorite(row,item))
+ }
  function navigate(open:boolean){
    const next=new URLSearchParams(params)
    if(open)next.set('view','favorites');else next.delete('view')
    setParams(next,{replace:!open})
    window.scrollTo(0,0)
  }
- return <FavoriteContext.Provider value={{open:show,seed,consume:()=>setSeed(undefined)}}>
+ return <FavoriteContext.Provider value={{open:show,saved,seed,consume:()=>setSeed(undefined)}}>
  {children(()=>navigate(true))}
- {(browsing||source)&&<Shelf key={props.space?.id||'personal'} {...props} source={source}
+ {(browsing||source)&&<Shelf key={props.space?.id||'personal'} {...props} source={source} existing={source&&saved(source)} feed={feed} set={setFeed}
    close={()=>source?show(undefined):navigate(false)} start={setSeed}/>}
  </FavoriteContext.Provider>
 }
@@ -198,12 +215,17 @@ function Shelf({
   source,
   close,
   start,
+  existing,
+  feed,
+  set,
 }: Props & {
   source?: EventRecord
+  existing?: Favorite
+  feed?: Feed
+  set: (feed: Feed | undefined) => void
   close: () => void
   start: (f: Favorite) => void
 }) {
-  const [feed, set] = useState<Feed>()
   const [error, warn] = useState('')
   const [busy, lock] = useState(false)
   const [q, query] = useState('')
@@ -216,7 +238,7 @@ function Shelf({
     space: s?.id || null,
     spaces:s?[s.id]:[],hidden:false,
   })
-  const [f, put] = useState<Favorite>({
+  const [f, put] = useState<Favorite>(existing ?? {
     ...fromRecord(source),
     ...blank(space),
   })

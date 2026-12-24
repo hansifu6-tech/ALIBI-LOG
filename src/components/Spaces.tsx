@@ -187,7 +187,7 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
        {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
        :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onPreviewImage={journal.preview} hideAllSpecialEvents={false} isTheaterMode={enabled('演出模式')}/>
-       :<TableView preview={journal.preview} records={visibleEvents} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onDeleteRecord={journal.remove}/>}
+       :<TableView preview={journal.preview} records={visibleEvents} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})}/>}
      </main>
      {(message||error)&&!page&&<div role="status" className="fixed z-[58] bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-slate-800 text-white shadow-lg text-sm px-4 py-3">{message||error}</div>}
    </div>}
