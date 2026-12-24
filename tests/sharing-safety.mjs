@@ -23,6 +23,7 @@ await db.exec(sql('sharing_safety'))
 await db.exec(sql('origin_choice'))
 await db.exec(sql('duplicate_choice'))
 await db.exec(sql('favorite_merge'))
+await db.exec(sql('favorite_merge')) // Reapplying the RPC upgrade must preserve existing installations
 assert.equal((await call(b))[0].hidden,false)
 const op=crypto.randomUUID()
 let [e]=await event(a,'save_v3',{...draft,op})
@@ -84,6 +85,20 @@ current=(await event(b)).find(x=>x.id===another.id)
 assert.ok(current.merged.changed)
 await event(b,'undo',current)
 assert.equal((await event(b)).find(x=>x.id===another.id).mine.publish.thought,'private')
+{
+ const item={...fav,name:'Cross',place:{poiId:'cross'}}
+ const one=(await call(b,'save_v4',item)).find(x=>x.name==='Cross')
+ const two=(await call(c,'save_v4',{...item,spaces:[t]})).find(x=>x.name==='Cross')
+ await call(a,'visibility',{id:one.id,revision:one.revision,hidden:false})
+ const req={id:two.id,revision:two.revision,personalId:one.id,personalRevision:one.revision,prefer:'auto',hidden:false,op:crypto.randomUUID()}
+ await call(a,'merge_favorite',req)
+ const result=(await call(a,'merge_favorite',req)).filter(x=>x.name==='Cross')
+ assert.equal(result.length,2)
+ assert.deepEqual(result.filter(x=>!x.hidden).map(x=>x.id),[two.id])
+ assert.equal((await call(b)).find(x=>x.id===one.id).hidden,false)
+ assert.equal((await call(c)).find(x=>x.id===two.id).hidden,false)
+ console.log('cross-space merge and idempotent replay ok')
+}
 await db.exec(`reset role; delete from alibi.space_members where user_id='${b}'`)
 assert.equal((await event(b)).filter(x=>x.participant_count>1).length,0)
 assert.equal((await event(c))[0].participant_count,2)

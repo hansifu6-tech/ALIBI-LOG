@@ -1,6 +1,6 @@
--- DEV only. Run once after sharing_safety.sql. Keep originals private.
+-- DEV only. Run after sharing_safety.sql. Safe to rerun for RPC updates. Keep originals private.
 begin;
-create table alibi.favorite_merge_history(
+create table if not exists alibi.favorite_merge_history(
  person uuid references auth.users on delete cascade,
  merged_at timestamptz not null default now(),
  original jsonb not null, destination jsonb not null
@@ -20,7 +20,7 @@ begin
    perform pg_advisory_xact_lock(91704,2);
    if payload ? 'op' then
      insert into alibi.operations values(me,(payload->>'op')::uuid,'shelf') on conflict do nothing;
-     if not found then action:='list'; end if;
+     if not found then action:='list'; choice:=null; end if;
    end if;
  end if;
  if action='merge_favorite' then
