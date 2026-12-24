@@ -8,13 +8,13 @@
 .personal-detail ul{display:grid;gap:5px;margin-top:6px;font-size:14px}
 .personal-metrics{display:flex;flex-wrap:wrap;gap:8px}
 .personal-metrics .memory-stat{flex:1;min-width:82px;padding:10px 8px;background:#ffffffa0;border-radius:14px;text-align:center}
-.personal-memory .memory-card>.personal-metrics .memory-stat{background:#eef8f3}
-.personal-insight{margin:12px 0;color:#31775f;font-weight:650}
+.personal-memory .memory-card>.personal-metrics .memory-stat{background:#eff6ff}
+.personal-insight{margin:12px 0;color:#2563eb;font-weight:650}
 .personal-habits{display:grid;gap:9px;margin-top:12px}
-.personal-habits li{border:1px solid #deefe7;background:#f6fbf8;border-radius:15px;padding:11px 14px}
+.personal-habits li{border:1px solid #dbeafe;background:#f8fbff;border-radius:15px;padding:11px 14px}
 .personal-habits li div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px}
 .personal-habits li span,.personal-habits small,.personal-pick small{font-size:12px;color:#607286}
-.personal-habits progress{display:block;width:100%;height:7px;accent-color:#438b70;margin:8px 0}
+.personal-habits progress{display:block;width:100%;height:7px;accent-color:#2563eb;margin:8px 0}
 .personal-slices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .personal-slice{padding:15px;border:1px solid color-mix(in srgb,var(--slice-color) 17%,white);border-radius:19px;background:color-mix(in srgb,var(--slice-color) 8%,white);overflow-wrap:anywhere}
 .personal-slice h3{display:flex;align-items:center;gap:7px;color:var(--slice-color);font-size:17px;font-weight:800;margin-bottom:12px}
@@ -33,7 +33,7 @@
 .personal-experience .theme-record-title b{display:block;overflow-wrap:anywhere}
 .personal-experience-photo{width:100%;height:clamp(92px,13vw,145px);object-fit:cover;border-radius:12px;margin-top:10px}
 .personal-rating{display:inline-flex;align-items:center;gap:4px;flex:none;color:#a26519;background:#fff4db;border-radius:99px;padding:4px 8px;font-size:12px;font-weight:750}
-.personal-cloud-chart{margin-top:10px;min-width:0;border-radius:16px;background:radial-gradient(ellipse at center,#eef9f6,#f7f2ff 75%,#faf8ff);overflow:hidden}
+.personal-cloud-chart{margin-top:10px;min-width:0;border-radius:16px;background:#fff;overflow:hidden}
 .personal-empty{padding:14px 0}
 @media(max-width:640px){.personal-slices{grid-template-columns:1fr}}
 
@@ -45,3 +45,7 @@
 .personal-quote p{margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .personal-memory .personal-moment-days{grid-template-columns:1fr;gap:10px}
 .personal-memory .personal-moment-days>button{padding:12px 14px}
+
+.personal-memory .memory-card[data-tone=habit]{--card-tone:#2563eb}
+.personal-slice-toggle{display:grid;place-items:center;margin-left:auto;width:30px;height:30px;border:0;border-radius:9px;background:#ffffffb0;color:inherit}
+.personal-slice-toggle[aria-expanded=true] svg{transform:rotate(90deg)}

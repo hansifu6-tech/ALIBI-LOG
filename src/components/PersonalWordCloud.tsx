@@ -7,7 +7,7 @@ const stopWords = new Set(['的','了','是','在','有','和','我','也','不'
 const palette=['#477ba5','#537658','#955895','#ad693b','#5c65a8','#387e7c']
 const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh-CN',{granularity:'word'}):undefined
 
-export function PersonalWordCloud({rows,places,year}:{rows:EventRecord[];places:string[];year:number}){
+export function PersonalWordCloud({rows,places}:{rows:EventRecord[];places:string[]}){
  const option=useMemo(()=>{
    const frequency=new Map<string,number>()
    function add(value:unknown){
@@ -37,5 +37,5 @@ export function PersonalWordCloud({rows,places,year}:{rows:EventRecord[];places:
      .map(([name,value],index)=>({name,value,textStyle:{color:palette[index%palette.length]}}))
    return {tooltip:{show:true},series:[{type:'wordCloud',shape:'circle',sizeRange:[13,43],rotationRange:[-30,30],rotationStep:15,gridSize:8,drawOutOfBound:false,textStyle:{fontWeight:700,fontFamily:'system-ui, sans-serif'},data}]}
  },[rows,places])
- return <><p className="memory-muted">{year} 年 · 来自记录标题、标签、地点和感想</p>{option.series[0].data.length?<div className="personal-cloud-chart"><ReactECharts option={option} style={{height:290,width:'100%'}} /></div>:<p className="memory-muted personal-empty">暂无可统计的关键词。</p>}</>
+ return <><p className="memory-muted">来自记录标题、标签、地点和感想</p>{option.series[0].data.length?<div className="personal-cloud-chart"><ReactECharts option={option} style={{height:290,width:'100%'}} /></div>:<p className="memory-muted personal-empty">暂无可统计的关键词。</p>}</>
 }

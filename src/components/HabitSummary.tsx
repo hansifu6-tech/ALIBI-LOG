@@ -1,3 +1,4 @@
+import {SummaryFilter} from './SummaryFilter'
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -419,15 +420,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
           </div>
 
           <div className="flex items-center gap-3 export-hide">
-            <button
-              onClick={() => setShowFilterPanel(!showFilterPanel)}
-              className={`flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all shadow-sm hover:shadow-md ${
-                showFilterPanel ? 'bg-blue-600 text-white' : 'bg-white text-blue-600'
-              }`}
-            >
-              <Filter size={20} />
-              筛选记录
-            </button>
+            <SummaryFilter open={showFilterPanel} toggle={()=>setShowFilterPanel(!showFilterPanel)}/>
             <button
               onClick={handleExport}
               disabled={isExporting || !summary}

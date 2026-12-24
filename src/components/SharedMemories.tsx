@@ -1,4 +1,4 @@
-import {Filter} from 'lucide-react'
+import {SummaryFilter} from './SummaryFilter'
 import {MemoryExport} from './MemoryExport'
 import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
@@ -158,8 +158,4 @@ export function MemoryDetail({detail,close,shared=false}:{detail:Detail;close:()
       <div className="memory-detail-inner"><header><span className="memory-detail-emblem"><CalendarDays size={24}/></span><div className="memory-detail-heading"><h2>{detail.title}</h2><p>{detail.records.length} 条{shared?'共同':''}记录</p></div><button aria-label="关闭" onClick={()=>close()}><X size={19}/></button></header>
         {detail.records.map(r=><div className="memory-record" key={r.id}><span className="memory-record-icon" data-mode={r.parent_tag}>{r.parent_tag==='美食模式'?<Utensils size={19}/>:r.parent_tag==='演出模式'?<Ticket size={19}/>:r.parent_tag==='旅行模式'?<Plane size={19}/>:<CalendarDays size={19}/>}</span><span className="memory-record-copy"><b>{r.title}</b><small>{fmt(eventSpan(r)?.start||r.dateStr)}</small></span></div>)}      </div>
     </dialog>
-}
-
-export function SummaryFilter({open,toggle}:{open:boolean;toggle:()=>void}){
-  return <button type="button" className="summary-filter" aria-expanded={open} aria-controls="summary-options" onClick={toggle}><Filter size={20}/>筛选记录</button>
 }
