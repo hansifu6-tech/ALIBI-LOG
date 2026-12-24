@@ -5,7 +5,7 @@ import {useContext as useFavoriteContext} from 'react'
 import {useAudience} from './SharingPanel'
 import {type Sharing} from './sharedJournal'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { X, Check, Trash2, RotateCcw, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown } from 'lucide-react';
+import { X, Check, Trash2, Camera, Star, MapPin, LocateFixed, GripVertical, Pencil, ChevronDown } from 'lucide-react';
 import { presetColors } from '../utils/colors';
 import { provinceData } from '../utils/cityData';
 import type { CalendarColor } from '../utils/colors';
@@ -1839,7 +1839,7 @@ export function RecordModal({
                               className="p-2 text-gray-400 hover:text-blue-500 rounded-lg transition-all"
                               title="编辑"
                             >
-                              <RotateCcw size={16} className="rotate-180" />
+                              <Pencil size={16} />
                             </button>
                             <button
                               onClick={() => onDeleteRecord(habit.id, 'daily', habit.content)}
