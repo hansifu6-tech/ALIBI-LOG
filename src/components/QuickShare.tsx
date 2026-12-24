@@ -71,7 +71,7 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
    try{
      const {entry,audience,visible,personal}=scope
      if(entry){
-       if(!await sharing.check(entry.facts,entry,audience,!personal))return
+       if(await sharing.match(entry,entry,audience,!personal)){close();return}
        const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{known:Object.fromEntries(sharing.entries.map(e=>[e.id,e.revision])),
          op:crypto.randomUUID(),id:entry.id,revision:entry.revision,facts:entry.facts,audience,hidden:!personal,
          mine:{...entry.mine,visible,viewers:audience}

@@ -1,5 +1,4 @@
 import {showNotice,askUser} from './Feedback'
-import {allowDuplicate,similar} from './duplicates'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
 import {useContext as useFavoriteContext} from 'react'
@@ -1291,9 +1290,15 @@ export function RecordModal({
         }
 
         if(!scope.active){
-          const facts={title:specialTitle.trim(),dateStr,parent_tag:parentTagName,extra_data}
-          const found=records.find((r):r is EventRecord=>r.type==='special'&&r.id!==editingRecord?.record.id&&similar(facts,r))
-          if(!await allowDuplicate(found))return
+          if(await sharing.matchPersonal({
+            id:editingRecord?.record.id||'',editVersion:editingRecord?.record.type==='special'?editingRecord.record.editVersion:undefined,
+            type:'special',createdAt:Date.now(),title:specialTitle.trim(),dateStr,parent_tag:parentTagName,
+            tagIds:finalTagIds,tag_names:[],color:specialColor,imageUrls:existingImageUrls,reflection:reflection.trim(),extra_data
+          },newImageFiles)){
+            await onConverted?.()
+            onClose()
+            return
+          }
         }
       const uploadedUrls = !scope.active && newImageFiles.length > 0
         ? await uploadImages(newImageFiles)

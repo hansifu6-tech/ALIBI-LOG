@@ -1,6 +1,6 @@
 import {showNotice,askUser} from './Feedback'
 import {chooseOrigin} from './OriginChoice'
-import {similar,allowDuplicate} from './duplicates'
+import {similar} from './duplicates'
 import {useState,useCallback,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {supabase} from '../supabase'
 import type {CalendarRecord,EventRecord,RecordTag} from '../types'
@@ -83,16 +83,74 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    if(hidden||!entry?.hidden||entry.merged||!entry.origin_id)return
    return feed.entries.find(e=>e.id!==entry.id&&e.origin_id===entry.origin_id&&!e.hidden&&!aliases.has('shared:'+e.id)&&!isJoint(e)&&!e.merged)
  }
- function check(facts:Entry['facts']|EventRecord,entry:Entry|undefined,audience:Groups,hidden:boolean,source?:string){
-   if(entry?.merged&&Object.keys(audience).length===0&&hidden)return true
-   const peer=feed.entries.find(e=>e.id!==entry?.id&&Object.keys(audience).some(s=>e.audience[s])&&similar(facts,e.facts))
-   const own=hidden?undefined:[...originals,...personal].find(r=>r.id!==source&&r.id!=='shared:'+entry?.id&&similar(facts,r))
-   return allowDuplicate(peer?.facts||own)
+ function describe(r:EventRecord):Entry{
+   const {thought,comment,score,rating,dishes,linkedRecordIds,...extra}=r.extra_data||{}
+   return {id:r.id,revision:r.editVersion??0,created_at:'',audience:{},others:[],
+     facts:{title:r.title,dateStr:r.dateStr,parent_tag:r.parent_tag||'普通模式',color:r.color,paths:[],
+       extra_data:{...extra,dishes:dishes?.map((d:{name:string})=>({name:d.name}))}},
+     mine:{ids:r.tagIds,links:linkedRecordIds,publish:{
+       thought:r.reflection||comment||thought,
+       tags:{local:labels(tags,r.tagIds,false),global:labels(tags,r.tagIds,true)},
+       score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}
+     }}}
+ }
+ type Draft=Pick<Entry,'facts'|'mine'>
+ async function match(draft:Draft,entry:Entry|undefined,audience:Groups,hidden:boolean,raw?:EventRecord,files:File[]=[]){
+   const current=entry??(raw?.id?describe(raw):undefined)
+   const ids=Object.keys(audience)
+   const peer=feed.entries.find(e=>e.id!==current?.id&&!aliases.has('shared:'+e.id)&&ids.some(s=>e.audience[s])&&similar(draft.facts,e.facts))
+   const own=hidden?undefined:personal.find(r=>r.id!=='shared:'+current?.id&&similar(draft.facts,r))
+   const saved=peer??feed.entries.find(e=>'shared:'+e.id===own?.id)
+   const localCopy=!saved&&!hidden?originals.find(r=>!r.id.startsWith('shared:')&&r.id!==current?.id&&similar(draft.facts,r)):undefined
+   const candidate=saved??(localCopy?describe(localCopy):undefined)
+   if(!candidate)return false
+   const useCurrent=!!entry&&(!saved||(!isJoint(saved)&&isJoint(entry))||(!peer&&isJoint(entry)))
+   const target=useCurrent?entry:candidate
+   const source=useCurrent?candidate:current
+   const targetRaw:EventRecord|undefined=useCurrent?undefined:localCopy
+   const shared=!!ids.length||isJoint(target)
+   const currentLabel=entry&&isJoint(entry)?'当前':raw?.id?'个人':'本次'
+   const left=useCurrent?candidate:{...candidate,...draft}
+   const right=useCurrent?draft:candidate
+   const choice=await chooseOrigin(left,right.facts,right.mine,{
+     same:!!current?.origin_id&&current.origin_id===candidate.origin_id,
+     left:useCurrent?(isJoint(candidate)?'已有':'个人'):currentLabel,
+     right:isJoint(target)?'共享':useCurrent?'当前':'已有',shared})
+   if(!choice)throw new DOMException('取消','AbortError')
+   if(choice.choice==='both')return false
+   const chosen=choice.choice==='personal'?left:right
+   const paths=[...target.facts.paths]
+   async function upload(file:Blob){
+     const path=feed.me+'/'+crypto.randomUUID()
+     const {error}=await bucket.upload(path,file)
+     if(error)throw Error('照片上传失败，未合并')
+     paths.push(path)
+   }
+   for(const url of targetRaw?.imageUrls||[]){
+     const res=await fetch(url)
+     if(!res.ok)throw Error('原照片读取失败，未合并')
+     await upload(await res.blob())
+   }
+   for(const file of files)await upload(file)
+   const groups:Groups={...target.audience}
+   for(const [sid,people] of Object.entries(audience))groups[sid]=[...new Set([...(groups[sid]||[]),...people])]
+   const {error}=await supabase.rpc('alibi_events',{action:'resolve_v1',payload:{
+     op:crypto.randomUUID(),id:targetRaw?undefined:target.id,revision:target.revision,
+     source_id:targetRaw?.id,sourceVersion:targetRaw?.editVersion,priorMine:targetRaw?target.mine:undefined,
+     match:source?{id:source.id,revision:source.revision,kind:(useCurrent?localCopy:!entry)?'local':'shared'}:{},
+     facts:{...chosen.facts,paths},mine:choice.mine,audience:groups,hidden:hidden&&(useCurrent||!!target.hidden)
+   }})
+   if(error)throw Error(error.message)
+   await refresh()
+   return true
+ }
+ async function matchPersonal(record:EventRecord,files:File[]){
+   return match(describe(record),undefined,{},false,record,files)
  }
  function forSpace(space:string){
    return allPersonal.flatMap((record,i)=>{
      const e=feed.entries[i]
-     if(!isJoint(e)||!e.audience[space])return []
+     if(!isJoint(e)||!e.audience[space]||feed.entries.some(t=>t.audience[space]&&t.merged?.source===e.id))return []
      const members=feed.spaces.find(s=>s.id===space)?.members||[]
      const others=e.others.filter(o=>o.space===space)
      const local=new Set<string>(),global=new Set<string>()
@@ -114,7 +172,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
  async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[],sourceId?:string,hidden=false){
    if(!feed.me||feed.error)throw Error(feed.error||'请等待空间加载完成')
    const source=origin(entry,hidden)
-   if(!source&&!await check(record,entry,audience,hidden,sourceId))throw new DOMException('取消','AbortError')
+   if(!source&&await match(describe(record),entry,audience,hidden,sourceId?record:undefined,files))return
    const paths=[...record.imageUrls]
    for(const file of files){
      const path=feed.me+'/'+crypto.randomUUID()
@@ -145,7 +203,10 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    const source=origin(entry,hidden)
    const resolution=source?await chooseOrigin(source,entry.facts,entry.mine):undefined
    if(resolution===null)return
-   if(!source&&!hidden&&!entry.merged&&!await check(entry.facts,entry,{},false))return
+   if(!source&&!hidden&&!entry.merged){
+     try{if(await match(entry,entry,{},false))return}
+     catch(e){if(e instanceof DOMException&&e.name==='AbortError')return;throw e}
+   }
    const previous=!!entry.hidden
    pendingVisibility.current.set(entry.id,hidden)
    const patch=(value:boolean)=>{
@@ -176,7 +237,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    await refresh()
    return true
  }
- return {...feed,aliases,check,originals,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
+ return {...feed,aliases,match,matchPersonal,originals,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
 }
 export type Sharing=ReturnType<typeof useSharedJournal>&{space?:Space}
 export type SharedJournal=ReturnType<typeof useSharedJournal>&{
