@@ -2,7 +2,7 @@ import {MemoryExport} from './MemoryExport'
 import {SummaryFilter} from './SummaryFilter'
 import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {ArrowLeft, CalendarDays, ChartNoAxesCombined, CheckCircle2, Sparkles, Footprints, Hash, Heart, Bookmark, ChevronRight} from 'lucide-react'
+import {ArrowLeft, CalendarDays, CheckCircle2, Sparkles, Footprints, Hash, Heart, Bookmark, ChevronRight} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
 import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
@@ -125,8 +125,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
           </li>)}</ul>:<p className="memory-muted">所选时间内没有打卡或计划日。</p>}
         </Card>}
         </div>
-        <h2 className="personal-slices-banner"><ChartNoAxesCombined size={22}/>生活切片</h2>
-        <div className="personal-slices"><MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={setPhoto} personal/></div>
+        <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={setPhoto} personal/>
         <div className="personal-columns">
           <section className="memory-card memory-days">
             <h2><Bookmark size={22}/>值得翻看的日子</h2>

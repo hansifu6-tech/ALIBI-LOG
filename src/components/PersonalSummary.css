@@ -65,11 +65,20 @@
 .personal-slices .memory-theme.normal{--theme-accent:#5577ad;--theme-soft:#f0f5fc}
 .personal-theme-thought{font-size:14px;line-height:1.75;color:#566276;white-space:pre-wrap;overflow-wrap:anywhere}
 
-.personal-slices-banner{display:flex;align-items:center;gap:9px;margin:0;padding:13px 18px;border-radius:16px;background:linear-gradient(105deg,#ede9fa,#f6f3ff 60%,#fbf0e8);color:#574785;font-size:18px;font-weight:780}
 .personal-slices{align-items:start}
 .personal-slices>.memory-theme{min-width:0}
 .personal-slices .theme-selections{grid-template-columns:minmax(0,1fr)}
-@media(min-width:641px){
-  .personal-slices>.normal,.personal-slices>.theatre{grid-column:1}
-  .personal-slices>.food,.personal-slices>.travel{grid-column:2}
-}
+
+
+.personal-slices-banner{display:flex;align-items:center;gap:14px;margin:6px 0 0}
+.personal-slices-banner h2{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;color:#293144;white-space:nowrap}
+.personal-slices-banner h2 span,.personal-theme-icon{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;background:#eeeaf8;color:#63539a}
+.personal-slices-banner::after{content:"";height:1px;background:#e4e7ef;flex:1;order:1}
+.personal-slices-banner button{order:2;color:#655589;font-size:13px;padding:6px 9px;border-radius:9px;background:#f0edf7;white-space:nowrap}
+.personal-slice-column{display:grid;min-width:0;gap:14px;align-content:start}
+.personal-slices .personal-theme-icon{background:var(--theme-soft);color:var(--theme-accent)}
+.personal-slices .theme-record-title>span{width:100%;display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:3px 10px}
+.personal-slices .theme-record-title small{white-space:nowrap}
+.personal-theme-thought-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.personal-thought-toggle{margin-top:5px;font-size:12px;color:var(--theme-accent)}
+@media(max-width:640px){.personal-slice-column{display:contents}.personal-slices .normal{order:0}.personal-slices .food{order:1}.personal-slices .theatre{order:2}.personal-slices .travel{order:3}}
