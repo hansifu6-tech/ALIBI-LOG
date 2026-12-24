@@ -3,6 +3,7 @@ import {QuickActions} from './QuickShare'
 import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
 import {Favorites} from './Favorites'
+import {SharedMemories} from './SharedMemories'
 import type {SharedJournal} from './sharedJournal'
 import {useState,useEffect,useLayoutEffect,useCallback,useRef} from 'react'
 import {spaceFilter,modes} from './spaceFilter'
@@ -72,6 +73,7 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
    return ()=>clearTimeout(timer)
  },[message])
  const [selected,setSelected]=useState('')
+ const [memories,setMemories]=useState(false)
  const [page,setPage]=useState<Page|null>(null)
  const [draft,setDraft]=useState(blank)
  const [avatar,setAvatar]=useState(avatars[0])
@@ -118,11 +120,12 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
  useEffect(()=>{
    if(selected&&data&&!data.spaces.some(s=>s.id===selected)){
      setSelected('')
+     setMemories(false)
      setPage(null)
      setMessage('你已不在原空间中。')
    }
  },[data,selected])
- const select=(id:string)=>{setMessage('');setSelected(id);go(null);window.scrollTo(0,0)}
+ const select=(id:string)=>{setMessage('');setSelected(id);if(!id)setMemories(false);go(null);window.scrollTo(0,0)}
  async function save(){
    if(page==='profile'){
      if(await run('profile',{nickname:nickname.trim(),avatar}))go(null)
@@ -149,7 +152,8 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
  const picked=filters[selected]??[]
  const enabled=(name:string)=>!hidden.includes(name)
  const shown=(name:string)=>enabled(name)&&picked.includes(name)
- const {visibleEvents,tags,counts,filtered,enabled:parents,sub}=spaceFilter(journal.forSpace(selected),hidden,picked)
+ const spaceEvents=journal.forSpace(selected)
+ const {visibleEvents,tags,counts,filtered,enabled:parents,sub}=spaceFilter(spaceEvents,hidden,picked)
  const updateSelection=(ids:string[])=>(action:SetStateAction<string[]>)=>{
    setFilters(prev=>{
      const old=prev[selected]??[]
@@ -173,10 +177,12 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
  return <Favorites switchSpace={button=>open('switch',button)} me={userId} journal={journal} space={space}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
    <QuickActions journal={journal} space={space} converted={converted}>
    {journal.modal(space,enabled)}
-   {!space?children(open,openFavorites):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
+   {!space?children(open,openFavorites):memories?<SharedMemories key={space.id} space={space} events={spaceEvents} enabled={enabled}
+      close={()=>{setMemories(false);window.scrollTo(0,0)}} switchSpace={button=>open('switch',button)}
+      open={record=>journal.open(null,{record,dateStr:record.dateStr})} error={journal.error} refresh={()=>void journal.refresh()}/>:<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
        switchSpace={button=>open('switch',button)} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
-       panel={item=>item==='account'?go('settings'):item==='collection'?openFavorites():setMessage('共同回忆正在开发中')}/>
+       panel={item=>item==='account'?go('settings'):item==='collection'?openFavorites():(setMemories(true),window.scrollTo(0,0))}/>
      <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
        {view==='calendar'?<Calendar key={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
