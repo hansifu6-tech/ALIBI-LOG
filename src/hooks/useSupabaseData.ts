@@ -90,6 +90,7 @@ function enrichEventRecord(row: any, localTags: RecordTag[]): EventRecord {
 
   return {
     id: String(row.id),
+    editVersion: row.edit_version,
     type: 'special',
     createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
     title: row.content ?? '',
@@ -545,7 +546,7 @@ export const useSupabaseData = (userId: string | null | undefined) => {
   }, [userId, allAvailableTags]);
 
   // ─── updateRecord ─────────────────────────────
-  // For special records: upsert by id
+  // For special records: never resurrect a converted/deleted row
   // For daily records: diff completedDates → insert new check-ins, delete removed ones
   const updateRecord = useCallback(async (record: CalendarRecord) => {
     if (!userId) return;
@@ -563,11 +564,11 @@ export const useSupabaseData = (userId: string | null | undefined) => {
         extra_data: record.extra_data || null,
       };
 
-      setRecords(prev => prev.map(r => r.id === record.id ? record : r));
-
-      const { data: updated, error } = await supabase.from('records').upsert([row]).select().single();
+      let write=supabase.from('records').update(row).eq('id',record.id).eq('user_id',userId).eq('type','special')
+      if(record.editVersion!=null)write=write.eq('edit_version',record.editVersion)
+      const { data: updated, error } = await write.select().single();
       if (error) {
-        reportError('updateRecord', error);
+        throw Error('保存失败，记录可能已修改或转为共享，请刷新核对');
       } else if (updated) {
         const dbTags = userId ? loadTags(userId) : DEFAULT_TAGS;
         const enriched = enrichEventRecord(updated, dbTags);

@@ -131,6 +131,7 @@ export interface ParticipantView {
   dishes?:Record<string,number>
 }
 export interface EventRecord extends BaseRecord {
+  editVersion?: number;
   participants?:ParticipantView[]
   isJoint?:boolean
   type: 'special';

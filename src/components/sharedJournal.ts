@@ -1,3 +1,4 @@
+import {similar,allowDuplicate} from './duplicates'
 import {useState,useCallback,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {supabase} from '../supabase'
 import type {CalendarRecord,EventRecord,RecordTag} from '../types'
@@ -5,14 +6,14 @@ import type {Space,Snapshot} from './Spaces'
 
 export type Groups=Record<string,string[]>
 type Note={ids?:string[];links?:string[];visible?:Groups;viewers?:Groups;publish?:{tags?:{local:string[];global:string[]};score?:{overall?:number;dishes?:Record<string,number>};thought?:string}}
-export type Entry={id:string;revision:number;created_at:string;participant_count?:number;hidden?:boolean;facts:Pick<EventRecord,'title'|'dateStr'|'parent_tag'|'color'|'extra_data'>&{paths:string[]};audience:Groups;mine:Note;others:{user:string;space:string;field:string;value:any}[]}
+export type Entry={origin_id?:string;merged?:{source:string;kind:string;changed:boolean};id:string;revision:number;created_at:string;participant_count?:number;hidden?:boolean;facts:Pick<EventRecord,'title'|'dateStr'|'parent_tag'|'color'|'extra_data'>&{paths:string[]};audience:Groups;mine:Note;others:{user:string;space:string;field:string;value:any}[]}
 export const isJoint=(e:Entry)=> (e.participant_count??new Set(Object.values(e.audience).flat()).size)>1
 type Feed={me:string;spaces:Space[];entries:Entry[];urls:Record<string,string>;error?:string}
 const bucket=supabase.storage.from('alibi-shared')
 const empty:Feed={me:'',spaces:[],entries:[],urls:{}}
 const labels=(tags:RecordTag[],ids:string[],global:boolean)=>tags.filter(t=>ids.includes(t.id)&&t.tag_type!=='function'&&(t.tag_type==='general')===global).map(t=>t.name)
 
-export function useSharedJournal(userId:string|null,tags:RecordTag[]){
+export function useSharedJournal(userId:string|null,tags:RecordTag[],local:CalendarRecord[]){
  const [snapshot,cache]=useState<Snapshot>()
  const [state,setState]=useState(empty)
  const pendingVisibility=useRef(new Map<string,boolean>())
@@ -57,6 +58,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    const timer=setInterval(focus,8000)
    return ()=>{sequence.current++;clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus)}
  },[refresh])
+ const aliases=useMemo(()=>new Map(feed.entries.flatMap(e=>e.merged?[[ (e.merged.kind==='local'?'':'shared:')+e.merged.source,'shared:'+e.id] as const]:[])),[feed.entries])
  const allPersonal=useMemo(()=>feed.entries.map(e=>{
    const {paths,...facts}=e.facts
    const mine=e.mine
@@ -68,12 +70,19 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
      extra.rating=score?.overall
      extra.dishes=extra.dishes?.map((d:{name:string})=>({...d,rating:score?.dishes?.[d.name]}))
    }else{extra.thought=thought;extra.score=score?.overall}
-   extra.linkedRecordIds=mine.links?.map(id=>feed.entries.some(e=>e.id===id)?'shared:'+id:id)
+   extra.linkedRecordIds=mine.links?.map(id=>aliases.get(id)??aliases.get('shared:'+id)??(feed.entries.some(e=>e.id===id)?'shared:'+id:id))
    const applied=tags.filter(t=>t.tag_type==='function'?t.name===facts.parent_tag:mine.ids?.includes(t.id))
    return {...facts,id:'shared:'+e.id,isJoint:isJoint(e),type:'special' as const,createdAt:Date.parse(e.created_at),extra_data:extra,
      reflection:thought,imageUrls:paths.map(path=>feed.urls[path]||'#unavailable-'+path),tagIds:applied.map(t=>t.id),tag_names:applied.map(t=>t.name)}
- }),[feed,tags])
- const personal=useMemo(()=>allPersonal.filter((_,i)=>!feed.entries[i].hidden||!isJoint(feed.entries[i])),[allPersonal,feed.entries])
+ }),[feed,tags,aliases])
+ const personal=useMemo(()=>allPersonal.filter((r,i)=>!aliases.has(r.id)&&!feed.entries[i].hidden),[allPersonal,feed.entries,aliases])
+ const originals=[...local.filter((r):r is EventRecord=>r.type==='special'&&!aliases.has(r.id)&&!feed.entries.some(e=>e.id===r.id)),...personal.filter(r=>!r.isJoint)]
+ function check(facts:Entry['facts']|EventRecord,entry:Entry|undefined,audience:Groups,hidden:boolean,source?:string){
+   if(entry?.merged&&Object.keys(audience).length===0&&hidden)return true
+   const peer=feed.entries.find(e=>e.id!==entry?.id&&Object.keys(audience).some(s=>e.audience[s])&&similar(facts,e.facts))
+   const own=hidden?undefined:[...originals,...personal].find(r=>r.id!==source&&r.id!=='shared:'+entry?.id&&similar(facts,r))
+   return allowDuplicate(peer?.facts||own)
+ }
  function forSpace(space:string){
    return allPersonal.flatMap((record,i)=>{
      const e=feed.entries[i]
@@ -98,6 +107,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
  }
  async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[],sourceId?:string,hidden=false){
    if(!feed.me||feed.error)throw Error(feed.error||'请等待空间加载完成')
+   if(!check(record,entry,audience,hidden,sourceId))throw Error('已取消保存，当前填写内容保留')
    const paths=[...record.imageUrls]
    for(const file of files){
      const path=feed.me+'/'+crypto.randomUUID()
@@ -115,7 +125,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    const mine={ids:record.tagIds,links:linkedRecordIds,visible,viewers:audience,
     publish:{thought:record.reflection,tags:{local:labels(tags,record.tagIds,false),global:labels(tags,record.tagIds,true)},
      score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}}}
-   const {error}=await supabase.rpc('alibi_events',{action:'save_v3',payload:{hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
+   const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{sourceVersion:record.editVersion,known:Object.fromEntries(feed.entries.map(e=>[e.id,e.revision])),op:crypto.randomUUID(),hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
    if(error)throw Error(error.message)
    await refresh()
  }
@@ -123,15 +133,17 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
    if(!entry)throw Error('请刷新后重试')
    if(pendingVisibility.current.has(entry.id))return
+   if(!hidden&&!entry.merged&&entry.origin_id&&feed.entries.some(e=>e.id!==entry.id&&e.origin_id===entry.origin_id&&!e.hidden))throw Error('我的日历已有同源记录，请点铅笔，在底部合并个人记录')
+   if(!hidden&&!entry.merged&&!check(entry.facts,entry,{},false))return
    const previous=!!entry.hidden
    pendingVisibility.current.set(entry.id,hidden)
-   function patch(value:boolean){
+   const patch=(value:boolean)=>{
      setState(current=>current.me!==userId?current:{...current,
        entries:current.entries.map(e=>e.id===entry.id?{...e,hidden:value}:e)})
    }
    patch(hidden)
    try{
-     const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{id:entry.id,hidden}})
+     const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{op:crypto.randomUUID(),id:entry.id,revision:entry.revision,hidden}})
      if(error)throw Error(error.message)
      // Invalidate older reads and refresh in the background.
      sequence.current++
@@ -147,12 +159,12 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
    if(!entry)return false
    if(!confirm(isJoint(entry)?'退出后，你将不再看到这条共同记录及自己的评价，其他参与者不受影响。确定退出？':'确定删除自己的这条个人记录？'))return false
-   const {error}=await supabase.rpc('alibi_events',{action:'leave',payload:{id:entry.id,revision:entry.revision}})
+   const {error}=await supabase.rpc('alibi_events',{action:'leave',payload:{op:crypto.randomUUID(),id:entry.id,revision:entry.revision}})
    if(error){alert(error.message);return false}
    await refresh()
    return true
  }
- return {...feed,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
+ return {...feed,aliases,check,originals,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
 }
 export type Sharing=ReturnType<typeof useSharedJournal>&{space?:Space}
 export type SharedJournal=ReturnType<typeof useSharedJournal>&{

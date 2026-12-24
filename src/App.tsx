@@ -80,12 +80,12 @@ function App() {
   } = useSupabaseData(userId);
 
   // ── UI state ────────────────────────────────────────────────────────
-  const shared = useSharedJournal(userId,tags)
+  const shared = useSharedJournal(userId,tags,privateRecords)
   const records = useMemo(()=>{
     const converted=new Set(shared.entries.map(e=>e.id))
-    return [...privateRecords.filter(r=>!converted.has(r.id)).map(r=>{
+    return [...privateRecords.filter(r=>!converted.has(r.id)&&!shared.aliases.has(r.id)).map(r=>{
       if(r.type!=='special'||!Array.isArray(r.extra_data?.linkedRecordIds))return r
-      return {...r,extra_data:{...r.extra_data,linkedRecordIds:r.extra_data.linkedRecordIds.map((id:string)=>converted.has(id)?'shared:'+id:id)}}
+      return {...r,extra_data:{...r.extra_data,linkedRecordIds:r.extra_data.linkedRecordIds.map((id:string)=>shared.aliases.get(id)??(converted.has(id)?'shared:'+id:id))}}
     }),...shared.personal]
   },[privateRecords,shared.personal,shared.entries])
   const [isModalOpen, setIsModalOpen]         = useState(false);

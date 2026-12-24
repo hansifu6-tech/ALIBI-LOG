@@ -1,3 +1,5 @@
+import {MergeRecord} from './MergeRecord'
+import {allowDuplicate,similar} from './duplicates'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
 import {useContext as useFavoriteContext} from 'react'
@@ -1139,6 +1141,7 @@ export function RecordModal({
   }, [dailyContent, selectedColor, repeatDays, habitStartDate, habitEndDate, reflection, onAddRecord, onClose]);
 
   const scope=useAudience(sharing,editingRecord?.record.id)
+  const savingSpecial=useRef(false)
   const handleSaveSpecial = useCallback(async () => {
     if (!specialTitle.trim()) return;
     if (!isValidDate(selYear, selMonth, selDay)) {
@@ -1158,6 +1161,8 @@ export function RecordModal({
         return;
       }
     }
+    if(savingSpecial.current)return
+    savingSpecial.current=true
     setDateError('');
     setIsUploading(true);
 
@@ -1181,11 +1186,6 @@ export function RecordModal({
       }
 
       if(scope.saveError) throw Error(scope.saveError)
-      const uploadedUrls = !scope.active && newImageFiles.length > 0
-        ? await uploadImages(newImageFiles)
-        : [];
-
-      const allImageUrls = [...existingImageUrls, ...uploadedUrls];
       const dateStr = `${selYear}-${String(selMonth).padStart(2, '0')}-${String(selDay).padStart(2, '0')}`;
         
         let extra_data: any = {
@@ -1290,6 +1290,17 @@ export function RecordModal({
           };
         }
 
+        if(!scope.active){
+          const facts={title:specialTitle.trim(),dateStr,parent_tag:parentTagName,extra_data}
+          const found=records.find((r):r is EventRecord=>r.type==='special'&&r.id!==editingRecord?.record.id&&similar(facts,r))
+          if(!allowDuplicate(found))return
+        }
+      const uploadedUrls = !scope.active && newImageFiles.length > 0
+        ? await uploadImages(newImageFiles)
+        : [];
+
+      const allImageUrls = [...existingImageUrls, ...uploadedUrls];
+
         if(scope.active){
           const convertingPersonalRecord=!!editingRecord&&!scope.entry
           let imageUrls:string[]=[]
@@ -1308,7 +1319,7 @@ export function RecordModal({
             sharedFiles=[...migrated,...newImageFiles]
           }
           await sharing.save({
-            id:editingRecord?.record.id||'',createdAt:Date.now(),type:'special',
+            editVersion:editingRecord?.record.type==='special'?editingRecord.record.editVersion:undefined,id:editingRecord?.record.id||'',createdAt:Date.now(),type:'special',
             title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
             color:specialColor,imageUrls,reflection:reflection.trim(),extra_data
           },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined,!scope.personal)
@@ -1343,6 +1354,7 @@ export function RecordModal({
     } catch(error){
       alert(error instanceof Error?error.message:"保存失败，请重试")
     } finally {
+      savingSpecial.current=false
       setIsUploading(false);
     }
   }, [sharing, scope, specialTitle, selYear, selMonth, selDay, activeTab, tags, selectedTagIds, newImageFiles, existingImageUrls, reflection, editingRecord, specialColor, theaterProvince, theaterCity, theaterClub, theaterVenue, theaterType, theaterPrice, theaterScore, theaterActors, theaterUnit, theaterSeat, theaterPoiId, theaterLat, theaterLng, theaterAddress, foodAddress, foodRating, foodPrice, foodLat, foodLng, foodCity, foodProvince, foodDishes, normalProvince, normalCity, normalLocationName, normalLocationAddress, normalPoiId, normalLat, normalLng, travelDestinations, travelExpenses, travelExpenseExpanded, travelSimpleTotal, travelEndDate, travelAttractions, travelLinkedRecordIds, travelRailways, travelFlights, travelHotels, travelDestType, onUpdateRecord, onAddRecord, onClose]);
@@ -3680,6 +3692,7 @@ export function RecordModal({
 
                 {editingRecord && editingRecord.record.type === 'special' && (
                   <div className="mt-3">
+                    {scope.entry&&<MergeRecord sharing={sharing} entry={scope.entry} tags={tags} close={onClose}/>}
                     {
                     <button
                       onClick={async () => {

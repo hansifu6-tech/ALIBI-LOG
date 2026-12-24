@@ -18,6 +18,7 @@ export type Favorite = {
   spaces: string[]
   hidden?: boolean
   id?: string
+  origin_id?: string
   revision?: number
 }
 export type Category = { name: string; color: string; icon: string }
@@ -67,8 +68,8 @@ export function sameFavorite(a:Favorite,b:Favorite){
   if((program(a)||program(b))&&!sameTitle)return false
   if(x.poiId&&y.poiId)return x.poiId===y.poiId
   const city=(p:Place)=>norm(p.city).replace(/市$/,'')
-  if(city(x)&&city(y)&&city(x)!==city(y))return false
-  if(x.address&&y.address&&norm(x.address)!==norm(y.address))return false
+  if(city(x)!==city(y))return false
+  if(norm(x.address)!==norm(y.address))return false
   if(x.name&&y.name)return !!norm(x.name)&&norm(x.name)===norm(y.name)
   return sameTitle && a.category===b.category
 }

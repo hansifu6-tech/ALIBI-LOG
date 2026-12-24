@@ -243,20 +243,15 @@ function Shelf({
         norm(v).includes(norm(q)),
       ),
   )
-  const original=rows.find(r=>r.id===f.id)
-  const dup=rows.find(r=>r.id!==f.id && sameFavorite(f,r) &&
-    (!original||!sameFavorite(original,r)))
+  const dup=rows.find(r=>r.id!==f.id && (sameFavorite(f,r)||!!f.origin_id&&f.origin_id===r.origin_id)
+    && ((!f.hidden&&!r.hidden)||f.spaces.some(id=>r.spaces.includes(id))))
   const saving=useRef(false)
   async function saveFavorite(){
     if(dup||saving.current)return
     saving.current=true
     lock(true)
     try{
-      const {data,error}=await supabase.rpc('alibi_shelf',{action:'list',payload:{}})
-      if(error){warn(error.message);return}
-      const conflict=data.rows.some((r:Favorite)=>r.id!==f.id&&sameFavorite(f,r)&&(!original||!sameFavorite(original,r)))
-      if(conflict){set(data);warn('已有相同收藏，请打开已有条目。');return}
-      await run('save',f)
+      await run('save_v4',f)
     }catch{warn('无法检查已有收藏，请重试')}
     finally{saving.current=false;lock(false)}
   }
@@ -281,11 +276,11 @@ function Shelf({
       {!!journal.spaces.length&&<Shortcut kind="favorite" shared={!!space}
         active={space?!r.hidden:!!r.spaces.length} disabled={busy} click={()=>{
           if(space){
-            if(r.hidden&&rows.some(x=>x.id!==r.id&&!x.hidden&&sameFavorite(x,r))){
+            if(r.hidden&&rows.some(x=>x.id!==r.id&&!x.hidden&&(sameFavorite(x,r)||!!r.origin_id&&r.origin_id===x.origin_id))){
               warn('我的收藏中已有同一地点')
               return
             }
-            void run('save',{...r,hidden:!r.hidden})
+            void run('visibility',{id:r.id,revision:r.revision,hidden:!r.hidden})
           }else{warn('');put(r);go('share')}
         }}/>}
     </div>
@@ -316,12 +311,16 @@ function Shelf({
   async function run(action: string, payload: object = {}) {
     lock(true)
     warn('')
+    const previousFeed=feed
+    const toggle=payload as Favorite
+    if(action==='visibility'&&previousFeed)set({...previousFeed,rows:previousFeed.rows.map(r=>r.id===toggle.id?{...r,hidden:toggle.hidden}:r)})
     try {
       const { data, error } = await supabase.rpc('alibi_shelf', {
         action,
-        payload,
+        payload:action==='list'?payload:{...payload,op:crypto.randomUUID()},
       })
       if (error) {
+        if(action==='visibility')set(previousFeed)
         warn(
           error.code === 'PGRST202'
             ? '收藏尚未初始化，请在测试库执行 space_saving.sql'
@@ -330,6 +329,7 @@ function Shelf({
         return
       }
       set(data)
+      if(action==='visibility')return
       if (action === 'categories') {
         update({
           revision:data.rows.find((x:Favorite)=>x.id===f.id)?.revision,
@@ -347,6 +347,7 @@ function Shelf({
         }
       }
     } catch {
+      if(action==='visibility')set(previousFeed)
       warn('连接失败，请重试')
     } finally {
       lock(false)
@@ -500,11 +501,12 @@ function Shelf({
                   update({spaces:ids,space:ids[0]||null})
                 }}>{s.icon} {s.name}</button>)}
                </div>
-               <small>所选共享空间全员可查看和编辑。取消所有原共享空间后将保留独立副本。</small>
+               <small>空间成员均可查看和编辑，可自行加入个人收藏。</small>
               </details>
+              {page==='share'&&dup&&<button type="button" className="text-sm text-indigo-700" onClick={()=>pick(dup)}>已有「{dup.name}」，打开已有收藏</button>}
               {page==='share'?<div className="flex items-center justify-end gap-4 text-sm font-bold">
                 <button onClick={back}>取消</button>
-                <button className="primary" disabled={!!f.hidden&&!f.spaces.length} onClick={saveFavorite}>保存</button>
+                <button className="primary" disabled={!!dup||!!f.hidden&&!f.spaces.length} onClick={saveFavorite}>保存</button>
               </div>:<>
               <label className="block space-y-3 border-b border-gray-100 pb-4">
                 <span className={editorLabel}>📝 收藏名称</span>
