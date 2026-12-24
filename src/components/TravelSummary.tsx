@@ -1,3 +1,4 @@
+import {showNotice} from './Feedback'
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Palmtree, MapPin, Ticket, Filter, Calendar, TrendingUp, Theater, Utensils, Globe, Map, Download, Image, X } from 'lucide-react';
@@ -584,7 +585,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
       });
       setPosterImage(canvas.toDataURL('image/png'));
     } catch (err) {
-      alert('海报生成失败，请重试');
+      showNotice('海报生成失败，请重试');
     } finally {
       document.body.removeChild(iframe);
       document.body.style.overflow = '';

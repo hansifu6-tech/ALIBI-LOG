@@ -1,3 +1,4 @@
+import {showNotice} from './Feedback'
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Calendar as CalendarIcon, CheckSquare, Square, Share2, ChevronLeft, ChevronRight, Loader2, Layout, Sun } from 'lucide-react';
 import type { CalendarRecord, RecordTag, DailyRecord } from '../types';
@@ -87,7 +88,7 @@ export function ShareModal({ isOpen, onClose, records, tags, onStartGenerate }: 
       } else {
         const diff = date.getTime() - startValue.getTime();
         if (diff > 365 * 24 * 60 * 60 * 1000) {
-          alert('日期跨度不能超过一年');
+          showNotice('日期跨度不能超过一年');
           return;
         }
         setEndValue(date);

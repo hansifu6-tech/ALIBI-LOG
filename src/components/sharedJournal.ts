@@ -1,3 +1,4 @@
+import {showNotice,askUser} from './Feedback'
 import {chooseOrigin} from './OriginChoice'
 import {similar,allowDuplicate} from './duplicates'
 import {useState,useCallback,useEffect,useMemo,useRef,type ReactNode} from 'react'
@@ -113,7 +114,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
  async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[],sourceId?:string,hidden=false){
    if(!feed.me||feed.error)throw Error(feed.error||'请等待空间加载完成')
    const source=origin(entry,hidden)
-   if(!source&&!check(record,entry,audience,hidden,sourceId))throw Error('已取消保存，当前填写内容保留')
+   if(!source&&!await check(record,entry,audience,hidden,sourceId))throw new DOMException('取消','AbortError')
    const paths=[...record.imageUrls]
    for(const file of files){
      const path=feed.me+'/'+crypto.randomUUID()
@@ -144,7 +145,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    const source=origin(entry,hidden)
    const resolution=source?await chooseOrigin(source,entry.facts,entry.mine):undefined
    if(resolution===null)return
-   if(!source&&!hidden&&!entry.merged&&!check(entry.facts,entry,{},false))return
+   if(!source&&!hidden&&!entry.merged&&!await check(entry.facts,entry,{},false))return
    const previous=!!entry.hidden
    pendingVisibility.current.set(entry.id,hidden)
    const patch=(value:boolean)=>{
@@ -169,9 +170,9 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
  async function remove(id:string){
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
    if(!entry)return false
-   if(!confirm(isJoint(entry)?'退出后，你将不再看到这条共同记录及自己的评价，其他参与者不受影响。确定退出？':'确定删除自己的这条个人记录？'))return false
+   if(!await askUser(isJoint(entry)?'退出后，你将不再看到这条共同记录及自己的评价，其他参与者不受影响。确定退出？':'确定删除自己的这条个人记录？',isJoint(entry)?'退出记录':'删除记录',true))return false
    const {error}=await supabase.rpc('alibi_events',{action:'leave',payload:{op:crypto.randomUUID(),id:entry.id,revision:entry.revision}})
-   if(error){alert(error.message);return false}
+   if(error){showNotice(error.message);return false}
    await refresh()
    return true
  }

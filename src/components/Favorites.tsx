@@ -1,3 +1,4 @@
+import {askUser} from './Feedback'
 import {Shortcut} from './QuickShare'
 import './QuickShare.css'
 import {presetColors,getSafeColor} from '../utils/colors'
@@ -312,8 +313,8 @@ function Shelf({
       {inline&&notice===r.id&&notice&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">✓ 我的收藏中已有同一地点</span>}
     </button>
   }
-  function remove(){
-   if(confirm('从你的所有空间删除这条收藏？其他成员的收藏会保留。'))void run('delete',f)
+  async function remove(){
+   if(await askUser('从你的所有空间删除这条收藏？其他成员的收藏会保留。','删除收藏',true))void run('delete',f)
   }
   async function run(action: string, payload: object = {}) {
     lock(true)

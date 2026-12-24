@@ -1,3 +1,4 @@
+import {showNotice} from './Feedback'
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Utensils, MapPin, Star, Calendar, TrendingUp, CheckSquare, Square, Filter, Trophy, DollarSign, Store, Map as MapIcon, Download, X, Share2 } from 'lucide-react';
@@ -281,7 +282,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
       document.body.removeChild(cloneContainer);
       setPosterImage(canvas.toDataURL('image/png'));
     } catch (err) {
-      alert('海报生成失败，请重试');
+      showNotice('海报生成失败，请重试');
     } finally {
       setIsPosterLoading(false);
     }

@@ -1,3 +1,4 @@
+import {showNotice,askUser} from './Feedback'
 import {allowDuplicate,similar} from './duplicates'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
@@ -1292,7 +1293,7 @@ export function RecordModal({
         if(!scope.active){
           const facts={title:specialTitle.trim(),dateStr,parent_tag:parentTagName,extra_data}
           const found=records.find((r):r is EventRecord=>r.type==='special'&&r.id!==editingRecord?.record.id&&similar(facts,r))
-          if(!allowDuplicate(found))return
+          if(!await allowDuplicate(found))return
         }
       const uploadedUrls = !scope.active && newImageFiles.length > 0
         ? await uploadImages(newImageFiles)
@@ -1352,7 +1353,7 @@ export function RecordModal({
       onClose();
     } catch(error){
       if(error instanceof DOMException&&error.name==='AbortError')return
-      alert(error instanceof Error?error.message:"保存失败，请重试")
+      showNotice(error instanceof Error?error.message:"保存失败，请重试")
     } finally {
       savingSpecial.current=false
       setIsUploading(false);
@@ -3316,7 +3317,7 @@ export function RecordModal({
                                       const newRecords = newIds.map(id => linkable.find(r => r.id === id)).filter(Boolean) as EventRecord[];
                                       for (let i = 1; i < newRecords.length; i++) {
                                         if (newRecords[i].dateStr < newRecords[i - 1].dateStr) {
-                                          alert('不允许将后一天的记录排到前一天的记录之前');
+                                          showNotice('不允许将后一天的记录排到前一天的记录之前');
                                           return;
                                         }
                                       }
@@ -3697,7 +3698,7 @@ export function RecordModal({
                     <button
                       onClick={async () => {
                         if(scope.entry){if(await sharing.remove(editingRecord.record.id))onClose();return}
-                        if(!confirm('确定删除这条个人记录？'))return;
+                        if(!await askUser('确定删除这条个人记录？','删除记录',true))return;
                         onDeleteRecord(editingRecord.record.id, 'special');
                         setSpecialTitle('');
                         onClose();

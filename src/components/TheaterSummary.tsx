@@ -1,3 +1,4 @@
+import {showNotice} from './Feedback'
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, TrendingUp, CheckSquare, Square, Filter, Share2, Download, X, Loader2, Users } from 'lucide-react';
@@ -406,7 +407,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       setPosterImage(dataUrl);
 
     } catch (err: any) {
-      alert('海报生成失败: ' + (err?.message || '画布引擎异常'));
+      showNotice('海报生成失败: ' + (err?.message || '画布引擎异常'));
     } finally {
       setIsExporting(false);
     }
@@ -471,7 +472,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       setPosterImage(dataUrl);
 
     } catch (err: any) {
-      alert('横版海报生成失败: ' + (err?.message || '画布引擎异常'));
+      showNotice('横版海报生成失败: ' + (err?.message || '画布引擎异常'));
     } finally {
       setIsExportingH(false);
     }

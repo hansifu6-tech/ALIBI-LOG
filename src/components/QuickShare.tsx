@@ -1,3 +1,4 @@
+import {showNotice,askUser} from './Feedback'
 import {createContext,useContext,useState,type ReactNode} from 'react'
 import {HousePlus,UserRoundPlus,UserRoundCheck} from 'lucide-react'
 import type {CalendarRecord,EventRecord} from '../types'
@@ -40,18 +41,18 @@ export function RecordShortcut({record}:{record:CalendarRecord}){
    if(!entry)return
    setBusy(true)
    try{await journal.setHidden(record.id,!entry.hidden)}
-   catch(e){alert(e instanceof Error?e.message:'请刷新后重试')}
+   catch(e){showNotice(e instanceof Error?e.message:'请刷新后重试')}
    finally{setBusy(false)}
  }
  async function undo(){
    if(!entry?.merged||busy)return
-   if(!confirm(entry.merged.changed?'记录已有新修改。恢复个人原件并保留当前记录？':'恢复个人原件和合并前的个人信息？不会回退共同事实。'))return
+   if(!await askUser(entry.merged.changed?'记录已有新修改。恢复个人原件并保留当前记录？':'恢复个人原件和合并前的个人信息？不会回退共同事实。','撤销合并'))return
    setBusy(true)
    try{
      const {error}=await supabase.rpc('alibi_events',{action:'undo',payload:{id:entry.id,revision:entry.revision,op:crypto.randomUUID()}})
      if(error)throw Error(error.message)
      await journal.refresh()
-   }catch(e){alert(e instanceof Error?e.message:'请刷新后重试')}
+   }catch(e){showNotice(e instanceof Error?e.message:'请刷新后重试')}
    finally{setBusy(false)}
  }
  return <><Shortcut kind="record" shared={!!space} disabled={busy||!!space&&!entry}
@@ -70,7 +71,7 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
    try{
      const {entry,audience,visible,personal}=scope
      if(entry){
-       if(!sharing.check(entry.facts,entry,audience,!personal))return
+       if(!await sharing.check(entry.facts,entry,audience,!personal))return
        const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{known:Object.fromEntries(sharing.entries.map(e=>[e.id,e.revision])),
          op:crypto.randomUUID(),id:entry.id,revision:entry.revision,facts:entry.facts,audience,hidden:!personal,
          mine:{...entry.mine,visible,viewers:audience}
@@ -90,7 +91,8 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
        await converted()
      }
      close()
-   }catch(e){warn(e instanceof Error?e.message:'保存失败，请重试');setBusy(false)}
+   }catch(e){if(!(e instanceof DOMException&&e.name==='AbortError'))warn(e instanceof Error?e.message:'保存失败，请重试')}
+   finally{setBusy(false)}
  }
  return <dialog className="quick-sheet" aria-label="快捷分享" ref={el=>{if(el&&!el.open)el.showModal()}}
    onCancel={e=>{e.preventDefault();if(!busy)close()}}>

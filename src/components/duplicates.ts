@@ -1,3 +1,4 @@
+import {askUser} from './Feedback'
 import type {EventRecord} from '../types'
 import {norm} from './favoriteModel'
 
@@ -19,5 +20,5 @@ export function similar(a:Facts,b:Facts){
  return shorter.length>=2&&(longer.includes(shorter)||[...shorter].some((_,i)=>i+3<=shorter.length&&longer.includes(shorter.slice(i,i+3))))
 }
 export function allowDuplicate(candidate?:Facts){
- return !candidate||confirm('可能已有相同记录「'+candidate.title+'」 '+candidate.dateStr+'。仍要单独保存吗？')
+ return !candidate||askUser('可能已有相同记录「'+candidate.title+'」 '+candidate.dateStr+'。仍要单独保存吗？','单独保存')
 }

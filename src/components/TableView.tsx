@@ -1,3 +1,4 @@
+import {askUser} from './Feedback'
 import {RecordShortcut} from './QuickShare'
 import {sharedFacts,SharedFacts,MemberNotes,visibleParticipants,MemberTags,MemberThought,Rating} from './SharedDetails'
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
@@ -429,7 +430,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
 
   const handleBatchDelete = async () => {
     if (selected.size === 0) return;
-    if (!confirm(`确定要删除选中的 ${selected.size} 条记录吗？此操作不可撤销。`)) return;
+    if (!await askUser(`确定要删除选中的 ${selected.size} 条记录吗？此操作不可撤销。`,'批量删除',true)) return;
     setDeletingIds(new Set(selected));
     for (const id of selected) {
       const rec = records.find(r => r.id === id);

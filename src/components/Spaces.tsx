@@ -1,3 +1,4 @@
+import {askUser} from './Feedback'
 import {QuickActions} from './QuickShare'
 import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
@@ -135,7 +136,7 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
    }
  }
  async function manage(action:string,question?:string,target?:string){
-   if(question&&!window.confirm(question))return
+   if(question&&!await askUser(question,({transfer:'转交管理权',remove:'移除成员',revoke:'撤销邀请码',leave:'退出空间'} as Record<string,string>)[action]||'确认操作',true))return
    const next=await run(action,{id:selected,target})
    if(!next)return
    if(action==='leave')select('')

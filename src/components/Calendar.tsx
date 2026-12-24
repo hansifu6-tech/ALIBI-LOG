@@ -1,3 +1,4 @@
+import {showNotice} from './Feedback'
 import { useState, memo, useCallback, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, X, Download, Users, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
 import { useCalendarData } from '../hooks/useCalendarData';
@@ -574,7 +575,7 @@ function CalendarInner({
         if (cloneContainer && cloneContainer.parentNode) {
           document.body.removeChild(cloneContainer);
         }
-        alert('生成失败，请检查控制台错误日志。');
+        showNotice('生成失败，请稍后重试。');
         setIsPosterLoading(false);
       }
     };

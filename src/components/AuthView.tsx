@@ -17,6 +17,13 @@ export function AuthView() {
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    const form=e.currentTarget as HTMLFormElement
+    const invalid=form.querySelector<HTMLInputElement>('input:invalid')
+    if(invalid){
+      invalid.focus()
+      setError(invalid.type==='email'?'请输入有效的邮箱地址':invalid.type==='password'?'请输入至少 6 位密码':'请输入案卷访问码')
+      return
+    }
     if (!email.trim()) { setError('请输入邮箱地址'); return; }
     setError('');
     setLoading(true);
@@ -36,6 +43,13 @@ export function AuthView() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const form=e.currentTarget as HTMLFormElement
+    const invalid=form.querySelector<HTMLInputElement>('input:invalid')
+    if(invalid){
+      invalid.focus()
+      setError(invalid.type==='email'?'请输入有效的邮箱地址':invalid.type==='password'?'请输入至少 6 位密码':'请输入案卷访问码')
+      return
+    }
     if (!agreedToTerms) return;
     setError('');
     setLoading(true);
@@ -106,7 +120,7 @@ export function AuthView() {
             <p className="text-sm mt-1" style={{ color: '#9ca3af' }}>输入注册邮箱，我们将发送重置链接</p>
           </div>
 
-          <form onSubmit={handleForgotPassword} className="p-8 space-y-6">
+          <form noValidate onSubmit={handleForgotPassword} className="p-8 space-y-6">
             <div>
               <label className="text-xs font-bold uppercase tracking-widest block mb-2 px-1" style={{ color: '#9ca3af' }}>邮箱地址</label>
               <input
@@ -121,7 +135,7 @@ export function AuthView() {
             </div>
 
             {error && (
-              <p className={`text-xs text-center px-2 ${error.includes('已发送') ? 'text-green-500' : 'text-red-500 animate-pulse'}`}>
+              <p role="alert" className={`text-xs text-center px-2 ${error.includes('已发送') ? 'text-green-500' : 'text-red-500 animate-pulse'}`}>
                 {error}
               </p>
             )}
@@ -164,7 +178,7 @@ export function AuthView() {
           <p className="text-gray-400 text-sm mt-1">你的生活本就值得记录</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+        <form noValidate onSubmit={handleSubmit} className="p-8 space-y-6">
           <div className="space-y-4">
             <div>
               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-2 px-1">邮箱地址</label>
@@ -230,7 +244,7 @@ export function AuthView() {
           </div>
 
           {error && (
-            <p className={`text-xs text-center px-2 ${error.startsWith('注册成功') ? 'text-green-500' : 'text-red-500 animate-pulse'}`}>
+            <p role="alert" className={`text-xs text-center px-2 ${error.startsWith('注册成功') ? 'text-green-500' : 'text-red-500 animate-pulse'}`}>
               {error}
             </p>
           )}

@@ -1,3 +1,4 @@
+import {showNotice} from '../components/Feedback'
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
 import type { CalendarRecord, DailyRecord, EventRecord, RecordTag } from '../types';
@@ -7,7 +8,7 @@ import type { CalendarRecord, DailyRecord, EventRecord, RecordTag } from '../typ
 // ─────────────────────────────────────────────
 function reportError(context: string, error: unknown) {
   const msg = (error as { message?: string })?.message ?? String(error);
-  alert(`❌ 操作失败 (${context})\n\n${msg}`);
+  showNotice(`操作失败（${context}）\n\n${msg}`);
 }
 
 // ─────────────────────────────────────────────
@@ -205,7 +206,7 @@ export async function uploadImages(files: File[]): Promise<string[]> {
       upsert: false,
     });
     if (error) {
-      alert(`❌ 图片上传失败: ${error.message}`);
+      showNotice(`图片上传失败，${error.message}`);
       continue;
     }
     const { data } = supabase.storage.from('images').getPublicUrl(safePath);
