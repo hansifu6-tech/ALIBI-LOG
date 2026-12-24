@@ -1,3 +1,4 @@
+import {createMarkerContent} from './mapMarker'
 import React, { useEffect, useRef, useMemo } from 'react';
 import type { EventRecord, FoodMetadata } from '../types';
 
@@ -15,45 +16,6 @@ if (typeof window !== 'undefined') {
 const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '';
 
 // Custom marker HTML with orange pin styling
-const createMarkerContent = (_name: string, rating?: number) => {
-  const label = rating ? `⭐ ${rating.toFixed(1)}` : '🍽️';
-  
-  const div = document.createElement('div');
-  div.style.cssText = `
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    cursor: pointer;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-  `;
-  div.innerHTML = `
-    <div style="
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: white;
-      padding: 5px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 900;
-      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-      white-space: nowrap;
-      border: 2px solid white;
-      box-shadow: 0 2px 8px rgba(245,158,11,0.3);
-      letter-spacing: -0.3px;
-    ">
-      ${label}
-    </div>
-    <div style="
-      width: 0;
-      height: 0;
-      border-left: 6px solid transparent;
-      border-right: 6px solid transparent;
-      border-top: 8px solid #ea580c;
-      margin-top: -1px;
-    "></div>
-  `;
-  return div;
-};
-
 export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -61,13 +23,13 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
   // Extract food records with location data
   const foodPoints = useMemo(() => {
     const points = records
-      .filter(r => r.parent_tag === '美食模式')
+      .filter(r => r.parent_tag === '��ʳģʽ')
       .map(r => {
         const extra = r.extra_data as FoodMetadata | undefined;
         if (!extra) return null;
         // Debug: log each food record's raw coordinate data
         return {
-          name: extra.restaurant || r.title || '未知店铺',
+          name: extra.restaurant || r.title || 'δ֪����',
           address: extra.address || '',
           rating: extra.rating,
           price: extra.price,
@@ -89,7 +51,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
   const buildInfoContent = (point: typeof foodPoints[0]) => {
     const stars = point.rating
       ? Array.from({ length: 5 }, (_, i) =>
-          `<span style="color:${i < Math.round(point.rating!) ? '#f59e0b' : '#e5e7eb'}; font-size:16px; line-height:1;">★</span>`
+          `<span style="color:${i < Math.round(point.rating!) ? '#f59e0b' : '#e5e7eb'}; font-size:16px; line-height:1;">��</span>`
         ).join('')
       : '';
 
@@ -107,7 +69,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
         </div>
         ${point.address ? `
           <div style="font-size:12px; color:#94a3b8; margin-bottom:8px; display:flex; align-items:flex-start; gap:5px;">
-            <span style="flex-shrink:0;">📍</span>
+            <span style="flex-shrink:0;">??</span>
             <span>${point.address}</span>
           </div>
         ` : ''}
@@ -119,7 +81,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
         ` : ''}
         ${point.price ? `
           <div style="font-size:14px; color:#ea580c; font-weight:700;">
-            💰 价格 ￥${point.price}
+            ?? �۸� ��${point.price}
           </div>
         ` : ''}
       </div>

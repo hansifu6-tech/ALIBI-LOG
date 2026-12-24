@@ -1,3 +1,4 @@
+import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState} from 'react'
 import type {Favorite} from './favoriteModel'
 
@@ -14,9 +15,9 @@ export function FavoriteMap({rows,pick}:{rows:Favorite[],pick:(f:Favorite)=>void
      if(!alive||!node.current)return
      try{
        const api=(window as any).AMap
-       map=new api.Map(node.current,{zoom:13})
+       map=new api.Map(node.current,{zoom:13,mapStyle:'amap://styles/whitesmoke',resizeEnable:true})
        const markers=points.map(item=>{
-         const marker=new api.Marker({position:[item.place.lng,item.place.lat],title:item.name})
+         const marker=new api.Marker({position:[item.place.lng,item.place.lat],title:item.name,content:createMarkerContent(item.name),anchor:'bottom-center'})
          marker.on('click',()=>pick(item))
          return marker
        })
@@ -39,6 +40,6 @@ export function FavoriteMap({rows,pick}:{rows:Favorite[],pick:(f:Favorite)=>void
    }
    return ()=>{alive=false;clearTimeout(timeout);map?.destroy()}
  },[signature])
- return <><small>{error?'地图加载失败，请切换到列表':points.length+' 项已定位 · 点击标记查看详情'}{rows.length>points.length?' · '+(rows.length-points.length)+' 项暂无坐标':''}</small>
+ return <><small>{error?'��ͼ����ʧ�ܣ����л����б�':points.length+' ���Ѷ�λ �� �����ǲ鿴����'}{rows.length>points.length?' �� '+(rows.length-points.length)+' ����������':''}</small>
  {!!points.length&&<div ref={node} className="rounded-2xl overflow-hidden h-[58dvh]"/>}</>
 }
