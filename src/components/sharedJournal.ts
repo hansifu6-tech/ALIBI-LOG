@@ -1,7 +1,7 @@
 import {useState,useCallback,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {supabase} from '../supabase'
 import type {CalendarRecord,EventRecord,RecordTag} from '../types'
-import type {Space} from './Spaces'
+import type {Space,Snapshot} from './Spaces'
 
 export type Groups=Record<string,string[]>
 type Note={ids?:string[];links?:string[];visible?:Groups;viewers?:Groups;publish?:{tags?:{local:string[];global:string[]};score?:{overall?:number;dishes?:Record<string,number>};thought?:string}}
@@ -13,17 +13,20 @@ const empty:Feed={me:'',spaces:[],entries:[],urls:{}}
 const labels=(tags:RecordTag[],ids:string[],global:boolean)=>tags.filter(t=>ids.includes(t.id)&&t.tag_type!=='function'&&(t.tag_type==='general')===global).map(t=>t.name)
 
 export function useSharedJournal(userId:string|null,tags:RecordTag[]){
+ const [snapshot,cache]=useState<Snapshot>()
  const [state,setState]=useState(empty)
  const sequence=useRef(0)
  const lastFeed=useRef<Feed>(empty)
  const signedAt=useRef(0)
  const feed=state.me===userId?state:empty
- const refresh=useCallback(async()=>{
+ const refresh=useCallback(async(known?:Snapshot)=>{
    if(!userId)return
    const ticket=++sequence.current
    try{
-     const {data,error}=await supabase.rpc('alibi_spaces',{action:'list'})
-     if(error||data?.me!==userId)throw Error()
+     const data:Snapshot|undefined=known??(await supabase.rpc('alibi_spaces',{action:'list'})).data
+     if(ticket!==sequence.current)return
+     if(data?.me!==userId)throw Error()
+     cache(prev=>JSON.stringify(prev)===JSON.stringify(data)?prev:data)
      const spaces:Space[]=data.spaces
      const result=await supabase.rpc('alibi_events',{action:'list'})
      const entries:Entry[]=result.data||[]
@@ -131,7 +134,7 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[]){
    await refresh()
    return true
  }
- return {...feed,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
+ return {...feed,snapshot:snapshot?.me===userId?snapshot:undefined,personal,allPersonal,refresh,forSpace,save,remove,setHidden}
 }
 export type Sharing=ReturnType<typeof useSharedJournal>&{space?:Space}
 export type SharedJournal=ReturnType<typeof useSharedJournal>&{

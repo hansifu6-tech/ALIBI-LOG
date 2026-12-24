@@ -1,0 +1,17 @@
+.alibi-floating{
+  position:fixed;inset:auto;z-index:300;margin:0;padding:0;border:1px solid #e3e7f2;
+  background:white;color:#334155;border-radius:18px;box-shadow:0 12px 36px #19244923,0 3px 8px #19244909;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.alibi-floating.floating-spaces{padding:10px;background:linear-gradient(150deg,#f3f5ff,white 50%,#fff7f3)}
+.alibi-floating.floating-places{padding:6px;border-radius:14px}
+.alibi-floating .emoji-panel{margin:0;border:0}
+.alibi-floating .emoji-grid{max-height:224px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.alibi-floating .emoji-line{position:sticky;bottom:0;background:#fff9f5}
+.alibi-floating .space-row{min-height:46px;padding:7px 10px;border-radius:13px}
+.alibi-floating .space-row[aria-pressed=true]{border-color:var(--space)}
+.alibi-floating .space-emoji{width:32px;height:32px;font-size:19px}
+@media(prefers-reduced-motion:no-preference){
+  .alibi-floating:popover-open{animation:panel-appear .15s ease-out}
+  @keyframes panel-appear{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
+}

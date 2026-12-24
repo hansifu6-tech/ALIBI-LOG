@@ -276,7 +276,7 @@ function App() {
           }}>{(openSpaces,openFavorites)=>(
           <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 relative overflow-x-clip">
             <JournalNav viewMode={viewMode} setViewMode={setViewMode}
-              switchSpace={()=>openSpaces('switch')} tools={()=>setIsFilterOpen(true)}
+              switchSpace={button=>openSpaces('switch',button)} tools={()=>setIsFilterOpen(true)}
               filtered={selection.filtered}
               add={()=>handleOpenModal(new Date())} panel={item=>item==='collection'?openFavorites():setPanel(item)}/>
             {panel && <dialog ref={el => {if(el && !el.open) el.showModal()}} aria-label={panel==='reports'?'回忆':'设置'}

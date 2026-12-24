@@ -1,3 +1,4 @@
+import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {useSearchParams} from 'react-router-dom'
@@ -8,6 +9,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -35,7 +37,7 @@ import {
 import './Favorites.css'
 
 type Props = {
-  switchSpace:()=>void
+  switchSpace:(button:HTMLButtonElement)=>void
   me: string
   space?: Space
   journal: SharedJournal
@@ -85,6 +87,8 @@ function Location({
   value: Place
   change: (p: Place) => void
 }) {
+  const input=useRef<HTMLInputElement>(null)
+  const [expanded,expand]=useState(false)
   const [options, set] = useState<Place[]>([])
   const [message, say] = useState('')
   useEffect(() => {
@@ -147,21 +151,25 @@ function Location({
           <option value="">选择城市</option>{provinceData.find(p=>p.name===value.province?.replace(/省$|市$/,''))?.cities.map(c=><option key={c}>{c}</option>)}
         </select>
       </div>
-      <input className={editorInput}
+      <input className={editorInput} ref={input} onFocus={()=>expand(true)} onClick={()=>expand(true)}
         placeholder="选好省市后搜索，或直接手填地点"
         value={value.name || ''}
         onChange={(e) => {
           set([])
           say('')
+          expand(true)
           change({ name: e.target.value,city:value.city,province:value.province })
         }}
       />
-      <small>{value.address || message}</small>
+      <small className="block truncate h-5 leading-5 text-slate-500" title={value.address}>{value.address}</small>
+      {expanded&&(options.length>0||message)&&<FloatingPanel kind="places" anchor={input.current} label="地点建议" dismiss={()=>expand(false)}>
+      {message&&<p className="p-2 text-sm text-slate-500">{message}</p>}
       {options.map((p) => (
         <button
           className="flex w-full items-center gap-2 p-2 text-sm text-left hover:bg-indigo-50 rounded-xl"
           key={p.poiId}
           onClick={() => {
+            expand(false)
             change(p)
             set([])
           }}
@@ -172,6 +180,7 @@ function Location({
           </small>
         </button>
       ))}
+      </FloatingPanel>}
     </>
   )
 }
@@ -362,7 +371,7 @@ function Shelf({
   const listing=!source&&<main aria-label="收藏" className="alibi-shelf shelf-page"><section>
     <header><button aria-label="返回记录" onClick={close}><ArrowLeft size={19}/></button>
     <strong className="grow">{space?'共同收藏':'我的收藏'} · {visible.length}</strong>
-    <button className="max-w-[40%]" onClick={switchSpace}><span className="truncate">{space?space.icon+' '+space.name:'🏠 我的空间'} ⌄</span></button>
+    <button className="max-w-[40%]" aria-label="切换收藏空间" onClick={e=>switchSpace(e.currentTarget)}><span className="truncate">{space?space.icon+' '+space.name:'🏠 我的空间'} ⌄</span></button>
     <button aria-label="刷新" disabled={busy} onClick={()=>run('list')}><RefreshCw size={16}/></button></header>
     {page==='list'&&error&&<p role="alert" className="p-4 text-rose-600">{error}</p>}
     {!feed&&busy&&<p className="p-6">正在打开收藏…</p>}
@@ -678,4 +687,3 @@ function Shelf({
     </dialog>
   )}</>
 }
-

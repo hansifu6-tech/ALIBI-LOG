@@ -1,3 +1,4 @@
+import {FloatingPanel} from './FloatingPanel'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import './EmojiPicker.css'
@@ -52,7 +53,7 @@ export function EmojiPicker({label,value,choose,presets=[],limit=12,children}:Pr
       </button>
       {children}
     </div>
-    {open&&<div id={id} className="emoji-panel" role="group" aria-label={label}>
+    {open&&<FloatingPanel kind="emoji" anchor={trigger.current} label={label} dismiss={()=>{setOpen(false);setCustom('')}}><div id={id} className="emoji-panel" role="group" aria-label={label}>
       <div className="emoji-grid">
         {icons.map(item=><button key={item} type="button" aria-pressed={value===item}
           onClick={()=>finish(item)}>{item}</button>)}
@@ -69,6 +70,6 @@ export function EmojiPicker({label,value,choose,presets=[],limit=12,children}:Pr
         <button type="button" className="emoji-apply" disabled={!valid} onClick={()=>finish(icon)}>使用</button>
       </div>
       {icon&&!valid&&<small role="status">请只输入一个 Emoji，或从上方选择</small>}
-    </div>}
+    </div></FloatingPanel>}
   </div>
 }

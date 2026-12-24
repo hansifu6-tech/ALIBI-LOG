@@ -1,7 +1,8 @@
+import {FloatingPanel} from './FloatingPanel'
 import {EmojiPicker} from './EmojiPicker'
 import {Favorites} from './Favorites'
 import type {SharedJournal} from './sharedJournal'
-import {useState,useEffect,useCallback,useRef} from 'react'
+import {useState,useEffect,useLayoutEffect,useCallback,useRef} from 'react'
 import {spaceFilter,modes} from './spaceFilter'
 import {FunctionHub} from './FunctionHub'
 import {GlobalFilter} from './GlobalFilter'
@@ -18,7 +19,7 @@ import './Spaces.css'
 type Person={id:string;nickname:string;avatar:string}
 type Details={name:string;icon:string;color:string;anniversary:string|null}
 export type Space=Details & {id:string;owner:string;members:Person[];invite:{code:string;expires_at:string}|null}
-type Snapshot={me:string;profile:Person|null;spaces:Space[];id:string|null}
+export type Snapshot={me:string;profile:Person|null;spaces:Space[];id:string|null}
 type Page='switch'|'create'|'edit'|'profile'|'join'|'members'|'settings'|'filter'|'modes'
 const titles={settings:'设置',filter:'筛选记录',modes:'记录类型',switch:'切换空间',create:'创建共享空间',edit:'空间设置',profile:'个人资料',join:'加入空间',members:'空间成员'}
 function readHidden(key:string):string[]{
@@ -59,8 +60,9 @@ function Anniversary({value,onChange}:{value:string|null;onChange:(v:string)=>vo
    </div>
  </div>
 }
-export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile')=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
- const [data,setData]=useState<Snapshot>()
+export function Spaces({userId,children,journal,view,setView}:{journal:SharedJournal;userId:string;children:(open:(page:'switch'|'profile',button?:HTMLButtonElement)=>void, favorites:()=>void)=>ReactNode;view:'calendar'|'timeline'|'table';setView:(view:'calendar'|'timeline'|'table')=>void}){
+ const data=journal.snapshot
+ const [anchor,setAnchor]=useState<HTMLButtonElement|null>(null)
  const [message,setMessage]=useState('')
  useEffect(()=>{
    if(!message)return
@@ -91,36 +93,33 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
      }
      const next=result as Snapshot
      if(next.me!==userId)throw Error()
-     setData(next)
-     journal.refresh()
+     void journal.refresh(next)
      return next
    }catch{setError('连接失败，请重试。')}
    finally{running.current=false;setBusy(false)}
  },[userId,journal.refresh])
  const go=(next:Page|null)=>{setNote('');setError('');setPage(next)}
- const open=async(next:'switch'|'profile'|'members')=>{
+ const open=(next:'switch'|'profile'|'members',button?:HTMLButtonElement)=>{
+   if(button){
+     setAnchor(button)
+     if(page==='switch'){go(null);return}
+   }
    go(next)
-   const updated=await run('list')
-   if(!updated)return
-   if(next==='profile'){
-     setAvatar(updated.profile?.avatar||avatars[0])
-     setNickname(updated.profile?.nickname||'')
-   }
-   if(selected&&!updated.spaces.some(s=>s.id===selected)){
-     setSelected('');go('switch');setNote('你已不在原空间中。')
-   }
+   if(!data&&journal.error)void journal.refresh()
  }
+ const profileReady=page==='profile'&&!!data
+ useLayoutEffect(()=>{
+   if(!profileReady)return
+   setAvatar(data?.profile?.avatar||avatars[0])
+   setNickname(data?.profile?.nickname||'')
+ },[profileReady])
  useEffect(()=>{
-   if(!selected||page)return
-   const refresh=async()=>{
-     const updated=await run('list')
-     if(updated&&!updated.spaces.some(s=>s.id===selected)){
-       setSelected('');setPage('switch');setNote('你已不在原空间中。')
-     }
+   if(selected&&data&&!data.spaces.some(s=>s.id===selected)){
+     setSelected('')
+     setPage(null)
+     setMessage('你已不在原空间中。')
    }
-   window.addEventListener('focus',refresh)
-   return ()=>window.removeEventListener('focus',refresh)
- },[selected,page,run])
+ },[data,selected])
  const select=(id:string)=>{setMessage('');setSelected(id);go(null);window.scrollTo(0,0)}
  async function save(){
    if(page==='profile'){
@@ -139,7 +138,7 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
    const next=await run(action,{id:selected,target})
    if(!next)return
    if(action==='leave')select('')
-   else if(!next.spaces.some(s=>s.id===selected)){setSelected('');go('switch')}
+   else if(!next.spaces.some(s=>s.id===selected))select('')
  }
  const prefKey='alibi.space.modes.'+userId+'.'+selected
  const [prefs,setPrefs]=useState<Record<string,string[]>>({})
@@ -169,11 +168,11 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
  }
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
- return <Favorites switchSpace={()=>open('switch')} me={userId} journal={journal} space={space}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
+ return <Favorites switchSpace={button=>open('switch',button)} me={userId} journal={journal} space={space}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
    {journal.modal(space,enabled)}
    {!space?children(open,openFavorites):<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
-       switchSpace={()=>open('switch')} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
+       switchSpace={button=>open('switch',button)} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
        panel={item=>item==='account'?go('settings'):item==='collection'?openFavorites():setMessage('共同回忆正在开发中')}/>
      <main className="pt-14 md:pt-18 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
@@ -191,20 +190,36 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
       isTheaterMode={enabled('演出模式')} setIsTheaterMode={toggleMode('演出模式')}
       isFoodMode={enabled('美食模式')} setIsFoodMode={toggleMode('美食模式')}
       isTravelMode={enabled('旅行模式')} setIsTravelMode={toggleMode('旅行模式')}/>}
-   {page&&page!=='filter'&&page!=='modes'&&<dialog key={page} ref={d=>{if(d&&!d.open)d.showModal()}} className="space-dialog" data-page={page} aria-label={titles[page]}
+   {page==='switch'&&anchor&&<FloatingPanel kind="spaces" label="切换空间" anchor={anchor} dismiss={()=>go(null)}>
+     <div className="grid gap-2 text-sm font-semibold">
+       <div className="flex items-center gap-2 px-2 py-1 text-slate-600"><Layers size={16}/>切换空间
+         <button className="ml-auto p-1" aria-label="刷新空间" onClick={()=>journal.refresh()}><RefreshCw size={15}/></button>
+       </div>
+       {!data&&<small className="px-2">{journal.error||'正在读取空间…'}</small>}
+
+         <button aria-pressed={!space} className="space-row" onClick={()=>select('')}><span className="space-emoji" aria-hidden="true">🏠</span><span className="truncate">我的空间</span>{!space&&<Check size={18} className="ml-auto"/>}</button>
+         {data?.spaces.map(s=><button key={s.id} aria-pressed={s.id===selected} className="space-row" onClick={()=>select(s.id)} style={{'--space':s.color} as CSSProperties}>
+           <span className="space-emoji">{s.icon}</span><span className="truncate">{s.name}</span><small className="ml-auto whitespace-nowrap">{s.members.length} 人</small>{s.id===selected&&<Check size={16}/>}
+         </button>)}
+         {data&&<><hr className="border-slate-100"/><button className="space-row" onClick={()=>{setDraft(blank);go('create')}}><Plus size={18}/>创建共享空间</button>
+          <button className="space-row" onClick={()=>{setCode('');go('join')}}><Link2 size={18}/>加入已有空间</button></>}
+       
+     </div>
+   </FloatingPanel>}
+   {page&&page!=='switch'&&page!=='filter'&&page!=='modes'&&<dialog key={page} ref={d=>{if(d&&!d.open)d.showModal()}} className="space-dialog" data-page={page} aria-label={titles[page]}
      onCancel={e=>{e.preventDefault();if(!busy)go(null)}} onClick={e=>{if(e.target===e.currentTarget&&!busy)go(null)}}>
      <div className="p-5 sm:p-6">
        <header className="flex items-center gap-2 mb-4">
         {(['create','join','edit','modes','members'].includes(page)||(page==='profile'&&space))&&<button aria-label="返回" disabled={busy} onClick={()=>go(page==='create'||page==='join'?'switch':'settings')}><ArrowLeft size={19}/></button>}
-        <span className="space-symbol">{page==='profile'?<UserRound/>:page==='switch'?<Layers/>:page==='create'?<Sparkles/>:<Settings/>}</span>
+        <span className="space-symbol">{page==='profile'?<UserRound/>:page==='create'?<Sparkles/>:<Settings/>}</span>
         <strong className="text-xl font-black">{titles[page]}</strong>
-        {['switch','members'].includes(page)&&<button disabled={busy} aria-label="刷新" onClick={()=>open(page==='switch'?'switch':'members')}><RefreshCw size={15} className={busy?'animate-spin':''}/></button>}
+        {page==='members'&&<button disabled={busy} aria-label="刷新" onClick={()=>journal.refresh()}><RefreshCw size={15} className={busy?'animate-spin':''}/></button>}
         <button className="ml-auto" disabled={busy} aria-label="关闭" onClick={()=>go(null)}><X size={19}/></button>
        </header>
        {error&&<p role="alert" className="mb-3 text-sm text-rose-600">{error}</p>}
        {note&&<p role="status" className="mb-3 text-sm text-indigo-600">{note}</p>}
-       {busy&&!data&&<p>正在读取空间…</p>}
-       {!data&&error&&<button className="space-row" onClick={()=>open(page==='profile'?'profile':'switch')}>重试</button>}
+       {!data&&!journal.error&&<p>正在读取空间…</p>}
+       {!data&&journal.error&&<button className="space-row" onClick={()=>journal.refresh()}>重试</button>}
        <fieldset disabled={busy} className="grid gap-3 min-w-0">
        {page==='settings'&&space&&<>
          <div className="flex items-center gap-2 text-sm min-w-0"><span>{space.icon}</span><strong className="truncate">{space.name}</strong><small className="ml-auto shrink-0">{space.members.length} 人</small></div>
@@ -215,15 +230,7 @@ export function Spaces({userId,children,journal,view,setView}:{journal:SharedJou
            <button data-tone="purple" onClick={()=>open('profile')}><UserRound/>个人资料</button>
          </div>
        </>}
-       {page==='switch'&&<>
-         <button aria-pressed={!space} className="space-row" onClick={()=>select('')}><span className="space-emoji" aria-hidden="true">🏠</span><span className="truncate">我的空间</span>{!space&&<Check size={18} className="ml-auto"/>}</button>
-         {data?.spaces.map(s=><button key={s.id} aria-pressed={s.id===selected} className="space-row" onClick={()=>select(s.id)} style={{'--space':s.color} as CSSProperties}>
-           <span className="space-emoji">{s.icon}</span><span className="truncate">{s.name}</span><small className="ml-auto whitespace-nowrap">{s.members.length} 人</small>{s.id===selected&&<Check size={16}/>}
-         </button>)}
-         {data&&<><hr className="border-slate-100"/><button className="space-row" onClick={()=>{setDraft(blank);go('create')}}><Plus size={18}/>创建共享空间</button>
-          <button className="space-row" onClick={()=>{setCode('');go('join')}}><Link2 size={18}/>加入已有空间</button></>}
-       </>}
-       {page==='profile'&&data&&!busy&&<>
+       {page==='profile'&&data&&<>
         <EmojiPicker label="选择头像" presets={avatars} value={avatar} choose={setAvatar}><strong className="truncate">{nickname.trim()||'我的昵称'}</strong></EmojiPicker>
         <label>昵称<input maxLength={24} value={nickname} placeholder="其他成员看到的名字" onChange={e=>setNickname(e.target.value)}/></label>
 
