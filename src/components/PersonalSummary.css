@@ -62,6 +62,14 @@
 
 @media(max-width:600px){.personal-memory .memory-top{flex-wrap:wrap;gap:7px}.personal-memory .memory-top .summary-filter{padding:7px 9px;font-size:13px}}
 
-.personal-slices{grid-template-columns:minmax(0,1fr)}
 .personal-slices .memory-theme.normal{--theme-accent:#5577ad;--theme-soft:#f0f5fc}
 .personal-theme-thought{font-size:14px;line-height:1.75;color:#566276;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.personal-slices-banner{display:flex;align-items:center;gap:9px;margin:0;padding:13px 18px;border-radius:16px;background:linear-gradient(105deg,#ede9fa,#f6f3ff 60%,#fbf0e8);color:#574785;font-size:18px;font-weight:780}
+.personal-slices{align-items:start}
+.personal-slices>.memory-theme{min-width:0}
+.personal-slices .theme-selections{grid-template-columns:minmax(0,1fr)}
+@media(min-width:641px){
+  .personal-slices>.normal,.personal-slices>.theatre{grid-column:1}
+  .personal-slices>.food,.personal-slices>.travel{grid-column:2}
+}

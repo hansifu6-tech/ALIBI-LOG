@@ -85,7 +85,7 @@ export async function renderMemory(source:HTMLElement,member:string,personal=fal
       page.className=personal?'memory-page personal-memory':'memory-page'
       page.style.setProperty('--space',accent)
       const style=doc.createElement('style')
-      style.textContent=(styles+(personal?personalStyles+'\n.personal-memory .personal-columns,.personal-memory .personal-slices{grid-template-columns:minmax(0,1fr)}.personal-memory .personal-habits{max-height:none;overflow:visible}':'')).replaceAll('@media(max-width:640px)','@media all')
+      style.textContent=(styles+(personal?personalStyles+'\n.personal-memory .personal-columns,.personal-memory .personal-slices{grid-template-columns:minmax(0,1fr)}.personal-memory .personal-slices>.memory-theme{grid-column:auto}.personal-memory .personal-habits{max-height:none;overflow:visible}':'')).replaceAll('@media(max-width:640px)','@media all')
       page.append(style,body)
       return page
     },

@@ -125,10 +125,8 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
           </li>)}</ul>:<p className="memory-muted">所选时间内没有打卡或计划日。</p>}
         </Card>}
         </div>
-        <Card title="生活切片" icon={<ChartNoAxesCombined size={22}/>}>
-          <div className="personal-slices"><MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={setPhoto} personal/></div>
-          {!rows.length&&<p className="memory-muted">所选时间内没有事件记录。</p>}
-        </Card>
+        <h2 className="personal-slices-banner"><ChartNoAxesCombined size={22}/>生活切片</h2>
+        <div className="personal-slices"><MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={setPhoto} personal/></div>
         <div className="personal-columns">
           <section className="memory-card memory-days">
             <h2><Bookmark size={22}/>值得翻看的日子</h2>
