@@ -46,7 +46,7 @@ interface RecordModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedDate: Date | null;
-  onAddRecord: (record: CalendarRecord) => void;
+  onAddRecord: (record: CalendarRecord) => Promise<void>;
   onUpdateRecord: (record: CalendarRecord) => void;
   onDeleteRecord: (id: string, type: 'daily' | 'special', content?: string) => void;
   editingRecord: { record: CalendarRecord, dateStr: string } | null;
@@ -1104,8 +1104,10 @@ export function RecordModal({
     return isValidDate(parts[0], parts[1], parts[2]);
   };
 
-  const handleSaveDaily = useCallback(() => {
-    if (!dailyContent.trim()) return;
+  const savingDaily = useRef(false);
+  const [isSavingDaily, setIsSavingDaily] = useState(false);
+  const handleSaveDaily = useCallback(async () => {
+    if (!dailyContent.trim() || savingDaily.current) return;
     // Validate habit dates if provided
     if (habitStartDate && habitStartDate !== '--' && !isValidDateStr(habitStartDate)) {
       setDateError('习惯开始日期无效，请检查'); return;
@@ -1119,24 +1121,33 @@ export function RecordModal({
       setDateError('习惯结束日期不能早于开始日期'); return;
     }
     setDateError('');
-    onAddRecord({
-      id: `daily_${Date.now()}`,
-      type: 'daily',
-      createdAt: Date.now(),
-      content: dailyContent.trim(),
-      color: selectedColor,
-      completedDates: [],
-      checkinTimestamps: [],
-      repeatDays: repeatDays,
-      startDate: habitStartDate || undefined,
-      endDate: habitEndDate || undefined,
-      reflection: reflection.trim() || undefined,
-      extra_data: { thought: reflection.trim() || undefined },
-    });
-    setDailyContent('');
-    setHabitStartDate('');
-    setHabitEndDate('');
-    onClose();
+    savingDaily.current = true;
+    setIsSavingDaily(true);
+    try {
+      await onAddRecord({
+        id: `daily_${Date.now()}`,
+        type: 'daily',
+        createdAt: Date.now(),
+        content: dailyContent.trim(),
+        color: selectedColor,
+        completedDates: [],
+        checkinTimestamps: [],
+        repeatDays: repeatDays,
+        startDate: habitStartDate === '--' ? undefined : habitStartDate || undefined,
+        endDate: habitEndDate === '--' ? undefined : habitEndDate || undefined,
+        reflection: reflection.trim() || undefined,
+        extra_data: { thought: reflection.trim() || undefined },
+      });
+      setDailyContent('');
+      setHabitStartDate('');
+      setHabitEndDate('');
+      onClose();
+    } catch (error) {
+      setDateError(error instanceof Error ? error.message : '保存失败，请重试');
+    } finally {
+      savingDaily.current = false;
+      setIsSavingDaily(false);
+    }
   }, [dailyContent, selectedColor, repeatDays, habitStartDate, habitEndDate, reflection, onAddRecord, onClose]);
 
   const scope=useAudience(sharing,editingRecord?.record.id)
@@ -1591,10 +1602,10 @@ export function RecordModal({
                     />
                     <button
                       onClick={handleSaveDaily}
-                      disabled={!dailyContent.trim() || repeatDays.length === 0}
+                      disabled={isSavingDaily || !dailyContent.trim() || repeatDays.length === 0}
                       className="px-6 bg-blue-600 disabled:bg-gray-400 text-white rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-95 text-sm"
                     >
-                      创建
+                      {isSavingDaily ? '保存中…' : '创建'}
                     </button>
                   </div>
                 </div>

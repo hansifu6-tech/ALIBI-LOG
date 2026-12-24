@@ -473,7 +473,7 @@ export const useSupabaseData = (userId: string | null | undefined) => {
   // For daily: inserts a habit definition row (mood=null)
   // For special: inserts one row
   const addRecord = useCallback(async (record: CalendarRecord) => {
-    if (!userId) return;
+    if (!userId) throw new Error('请重新登录后保存');
 
     let row: Record<string, unknown>;
     if (record.type === 'daily') {
@@ -484,7 +484,7 @@ export const useSupabaseData = (userId: string | null | undefined) => {
         color: encodeColor(record.color),
         image_url: null,
         mood: null,
-        tags: record.repeatDays || [0, 1, 2, 3, 4, 5, 6],
+        tags: (record.repeatDays || [0, 1, 2, 3, 4, 5, 6]).map(String),
         start_date: record.startDate || null,
         end_date: record.endDate || null,
         extra_data: record.extra_data || null,
@@ -537,11 +537,13 @@ export const useSupabaseData = (userId: string | null | undefined) => {
     if (error) {
       setRecords(prev => prev.filter(r => r.id !== tempId));
       reportError('addRecord', error);
-      return;
+      throw new Error('保存失败，请重试');
     }
     if (inserted) {
       const dbTags = userId ? loadTags(userId) : DEFAULT_TAGS;
-      const enriched = enrichEventRecord(inserted, dbTags);
+      const enriched = record.type === 'daily'
+        ? aggregateDailyRows([inserted])[0]
+        : enrichEventRecord(inserted, dbTags);
       setRecords(prev => prev.map(r => r.id === tempId ? enriched : r));
     }
   }, [userId, allAvailableTags]);
