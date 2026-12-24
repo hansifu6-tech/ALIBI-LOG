@@ -1,3 +1,4 @@
+import { PersonalSummary } from './components/PersonalSummary';
 import {makeSelection} from './components/spaceFilter'
 import {FUNCTION_MAP} from './types'
 import {useSharedJournal} from './components/sharedJournal'
@@ -237,6 +238,7 @@ function App() {
         <Route path="/theater-summary" element={<TheaterSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
         <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
+        <Route path="/personal-summary" element={<PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:true} />} />
         <Route path="/habit-summary" element={<HabitSummary records={records.filter(r => r.type === 'daily') as DailyRecord[]} />} />
         <Route path="/" element={
           <Spaces converted={fetchRecords} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
@@ -295,6 +297,7 @@ function App() {
                 <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
                   {panel==='reports' ? <>
+                    <button data-tone="purple" onClick={()=>{setPanel(null);navigate('/personal-summary')}}><Sparkles className="text-violet-500"/>个人总结</button>
                     {isHabitMode && <button data-tone="blue" onClick={()=>navigate('/habit-summary')}><CalendarCheck className="text-blue-500"/>打卡总结</button>}
                     {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
