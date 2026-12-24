@@ -40,6 +40,6 @@ export function FavoriteMap({rows,pick}:{rows:Favorite[],pick:(f:Favorite)=>void
    }
    return ()=>{alive=false;clearTimeout(timeout);map?.destroy()}
  },[signature])
- return <><small>{error?'��ͼ����ʧ�ܣ����л����б�':points.length+' ���Ѷ�λ �� �����ǲ鿴����'}{rows.length>points.length?' �� '+(rows.length-points.length)+' ����������':''}</small>
+ return <><small>{error?'地图加载失败，请切换到列表':points.length+' 项已定位 · 点击标记查看详情'}{rows.length>points.length?' · '+(rows.length-points.length)+' 项暂无坐标':''}</small>
  {!!points.length&&<div ref={node} className="rounded-2xl overflow-hidden h-[58dvh]"/>}</>
 }

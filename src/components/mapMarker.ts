@@ -1,5 +1,5 @@
 export const createMarkerContent = (_name: string, rating?: number) => {
-  const label = rating ? '�� ' + rating.toFixed(1) : _name;
+  const label = rating ? '★ ' + rating.toFixed(1) : _name;
   
   const div = document.createElement('div');
   div.style.cssText = `
@@ -37,3 +37,4 @@ export const createMarkerContent = (_name: string, rating?: number) => {
   div.firstElementChild!.textContent = label;
   return div;
 };
+

@@ -16,7 +16,7 @@ function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;ch
 function Ranked({rows,choose,empty}:{rows:{name:string;records:EventRecord[]}[];choose:(detail:Detail)=>void;empty:string}){
   if(!rows.length)return <p className="memory-muted">{empty}</p>
   return <div className="memory-ranks">{rows.map((row,i)=><button key={row.name+'-'+i} onClick={()=>choose({title:row.name,records:row.records})}>
-    <span className="memory-rank">{i+1}</span><span className="memory-rank-name"><b>{row.name}</b><span className="memory-bar"><i style={{width:100*row.records.length/rows[0].records.length+'%'}}/></span></span><span>{row.records.length} ��</span>
+    <span className="memory-rank">{i+1}</span><span className="memory-rank-name"><b>{row.name}</b><span className="memory-bar"><i style={{width:100*row.records.length/rows[0].records.length+'%'}}/></span></span><span>{row.records.length} 次</span>
   </button>)}</div>
 }
 function FootprintMap({places,pick}:{places:Footprint[];pick:(place:Footprint)=>void}){
@@ -59,8 +59,8 @@ function FootprintMap({places,pick}:{places:Footprint[];pick:(place:Footprint)=>
     const timer=window.setInterval(()=>{draw();if(map||Date.now()-begin>10000)window.clearInterval(timer)},160)
     return ()=>{active=false;window.clearInterval(timer);map?.destroy()}
   },[signature])
-  if(!points.length)return <div className="memory-map-empty"><MapPin size={33}/><b>���޿ɶ�λ���㼣</b><span>�Կɴӵص����лؿ���¼</span></div>
-  return <div className="memory-map-wrap"><div ref={host} className="memory-map"/>{status!=='ready'&&<div className="memory-map-status">{status==='error'?'��ͼ��ʱ�޷����أ��Կɲ鿴�ص�����':'���ڼ��ص�ͼ��'}</div>}<small>�Ѷ�λ {points.length} ��{places.length>points.length?' �� '+(places.length-points.length)+' ��������':''} �� �����ǲ鿴��¼</small></div>
+  if(!points.length)return <div className="memory-map-empty"><MapPin size={33}/><b>暂无可定位的足迹</b><span>仍可从地点排行回看记录</span></div>
+  return <div className="memory-map-wrap"><div ref={host} className="memory-map"/>{status!=='ready'&&<div className="memory-map-status">{status==='error'?'地图暂时无法加载，仍可查看地点排行':'正在加载地图…'}</div>}<small>已定位 {points.length} 处{places.length>points.length?' · '+(places.length-points.length)+' 处无坐标':''} · 点击标记查看记录</small></div>
 }
 function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:string;days:Map<string,EventRecord[]>;choose:(d:Detail)=>void}){
   const first=year+'-01-01',last=year+'-12-31'
@@ -69,20 +69,20 @@ function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:stri
   const months:Array<{label:string;column:number}>=[]
   for(let d=first,i=offset;d<=last;d=stepDay(d,1),i++){
     const column=Math.floor(i/7)+2
-    if(d.endsWith('-01'))months.push({label:Number(d.slice(5,7))+'��',column})
+    if(d.endsWith('-01'))months.push({label:Number(d.slice(5,7))+'月',column})
     cells.push({date:d,row:i%7+2,column,count:days.get(d)?.length||0})
   }
   const max=Math.max(1,...cells.map(c=>c.count))
   return <><div className="memory-heat-scroll"><div className="memory-heat" style={{gridTemplateColumns:'30px repeat('+Math.max(...cells.map(c=>c.column-1))+', minmax(10px,1fr))'}}>
     {months.map(m=><span className="memory-month" key={m.label} style={{gridColumn:m.column,gridRow:1}}>{m.label}</span>)}
-    {['��һ','�ܶ�','����','����','����','����','����'].map((day,i)=><span key={day} className="memory-weekday" style={{gridRow:i+2,gridColumn:1}}>{day}</span>)}
+    {['周一','周二','周三','周四','周五','周六','周日'].map((day,i)=><span key={day} className="memory-weekday" style={{gridRow:i+2,gridColumn:1}}>{day}</span>)}
     {cells.map(cell=>{
       const outside=cell.date<start||cell.date>end
       const level=cell.count?Math.max(1,Math.ceil(cell.count/max*4)):0
-      const label=cell.date+' �� '+cell.count+' ����¼'
+      const label=cell.date+' · '+cell.count+' 条记录'
       return <button key={cell.date} className="memory-cell" data-level={outside?-1:level} style={{gridColumn:cell.column,gridRow:cell.row}} title={label} aria-label={label} disabled={outside||!cell.count} onClick={()=>choose({title:fmt(cell.date),records:days.get(cell.date)||[]})}/>
     })}
-  </div></div><div className="memory-legend">��{[0,1,2,3,4].map(level=><i key={level} className="memory-cell" data-level={level}/>)}��</div></>
+  </div></div><div className="memory-legend">少{[0,1,2,3,4].map(level=><i key={level} className="memory-cell" data-level={level}/>)}多</div></>
 }
 export function SharedMemories({space,events,enabled,close,switchSpace,open,error,refresh}:Props){
   const today=dayKey(new Date()),thisYear=Number(today.slice(0,4))
@@ -92,7 +92,7 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
   const [member,setMember]=useState('')
   const [heatYear,setHeatYear]=useState(thisYear)
   const [detail,setDetail]=useState<Detail>()
-  const eligible=events.filter(e=>enabled(e.parent_tag||'��ͨģʽ'))
+  const eligible=events.filter(e=>enabled(e.parent_tag||'普通模式'))
   const firstDates=eligible.map(eventSpan).filter((s):s is NonNullable<typeof s>=>!!s&&s.start<=today).map(s=>s.start).sort()
   const earliest=firstDates[0]||thisYear+'-01-01'
   const firstYear=Number(earliest.slice(0,4))
@@ -110,33 +110,33 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
     else setHeatYear(thisYear)
   }
   const selectedDetail=detail&&{...detail,records:detail.records.flatMap(record=>{const fresh=rows.find(r=>r.id===record.id);return fresh?[fresh]:[]})}
-  return <main className="memory-page" aria-label="��ͬ����">
-    <header className="memory-top"><button onClick={close} aria-label="����"><ArrowLeft size={21}/></button><h1>��ͬ����</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button><button onClick={refresh} aria-label="ˢ�¼�¼"><RefreshCw size={18}/></button></header>
+  return <main className="memory-page" aria-label="共同回忆">
+    <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><button className="memory-space" onClick={e=>switchSpace(e.currentTarget)}><span>{space.icon}</span><b>{space.name}</b><ChevronDown size={16}/></button><button onClick={refresh} aria-label="刷新记录"><RefreshCw size={18}/></button></header>
     <div className="memory-body">
       <div className="memory-controls"><div className="memory-ranges">
-        <button aria-pressed={range==='all'} onClick={()=>changeRange('all')}>ȫ��</button>
-        <select aria-label="ѡ�����" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} data-active={/^\d{4}$/.test(range)}><option value="" disabled>���</option>{years.map(y=><option key={y} value={y}>{y}��</option>)}</select>
-        <button aria-pressed={range==='custom'} onClick={()=>changeRange('custom')}>�Զ���</button>
-      </div><details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'ȫ����Ա'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'ȫ����Ա',avatar:'??'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'?':''}</span></button>)}</div></details></div>
-      {range==='custom'&&<div className="memory-dates"><label>��ʼ<input type="date" value={from} max={today} onChange={e=>{if(e.target.value){setFrom(e.target.value);setDetail(undefined)}}}/></label><label>����<input type="date" value={to} max={today} onChange={e=>{if(e.target.value){setTo(e.target.value);setDetail(undefined)}}}/></label></div>}
+        <button aria-pressed={range==='all'} onClick={()=>changeRange('all')}>全部</button>
+        <select aria-label="选择年份" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} data-active={/^\d{4}$/.test(range)}><option value="" disabled>年份</option>{years.map(y=><option key={y} value={y}>{y}年</option>)}</select>
+        <button aria-pressed={range==='custom'} onClick={()=>changeRange('custom')}>自定义</button>
+      </div><details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'全部成员'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'全部成员',avatar:'👥'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'✓':''}</span></button>)}</div></details></div>
+      {range==='custom'&&<div className="memory-dates"><label>开始<input type="date" value={from} max={today} onChange={e=>{if(e.target.value){setFrom(e.target.value);setDetail(undefined)}}}/></label><label>结束<input type="date" value={to} max={today} onChange={e=>{if(e.target.value){setTo(e.target.value);setDetail(undefined)}}}/></label></div>}
       {error&&<p role="alert" className="memory-warning">{error}</p>}
-      {!valid?<p role="alert" className="memory-warning">��ѡ����Ч�����ڷ�Χ</p>:<>
-      <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} �� {range==='all'?'���л���':range==='custom'?fmt(start)+' �C '+fmt(end):range+'��'}</span><h2>һ���߹������ӣ�<span>������ <strong>{rows.length}</strong> ����¼</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
-        <div className="memory-stats"><Stat number={stats.days.size} label="���й�ͬ��¼"/><Stat number={stats.cities.length} label="����ʶ�����"/><Stat number={stats.places.length} label="���ص�"/>{enabled('����ģʽ')&&<Stat number={stats.trips} label="������"/>}</div>
+      {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围</p>:<>
+      <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':range==='custom'?fmt(start)+' – '+fmt(end):range+'年'}</span><h2>一起走过的日子，<span>留下了 <strong>{rows.length}</strong> 条记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
+        <div className="memory-stats"><Stat number={stats.days.size} label="天有共同记录"/><Stat number={stats.cities.length} label="座已识别城市"/><Stat number={stats.places.length} label="个地点"/>{enabled('旅行模式')&&<Stat number={stats.trips} label="次旅行"/>}</div>
       </section>
-      <Card title="��۵�����" icon={<CalendarDays size={22}/>}>
-        <div className="memory-heat-heading"><span className="memory-muted">��ɫԽ���¼Խ�ḻ</span><div><button aria-label="��һ��" disabled={year<=minY} onClick={()=>{setHeatYear(year-1);setDetail(undefined)}}><ChevronLeft size={18}/></button><b>{year}��</b><button aria-label="��һ��" disabled={year>=maxY} onClick={()=>{setHeatYear(year+1);setDetail(undefined)}}><ChevronRight size={18}/></button></div></div>
+      <Card title="相聚的日子" icon={<CalendarDays size={22}/>}>
+        <div className="memory-heat-heading"><span className="memory-muted">颜色越深，记录越丰富</span><div><button aria-label="上一年" disabled={year<=minY} onClick={()=>{setHeatYear(year-1);setDetail(undefined)}}><ChevronLeft size={18}/></button><b>{year}年</b><button aria-label="下一年" disabled={year>=maxY} onClick={()=>{setHeatYear(year+1);setDetail(undefined)}}><ChevronRight size={18}/></button></div></div>
         <Heatmap year={year} start={start} end={end} days={stats.days} choose={setDetail}/>
       </Card>
-      <Card title="��ͬ�㼣" icon={<Footprints size={22}/>} tone="green">
-        <div className="memory-geo"><FootprintMap places={stats.places} pick={p=>setDetail({title:p.name,records:p.records})}/><div><h3><MapPin size={18}/>��ȥ�ĵط�</h3><Ranked rows={stats.places.slice(0,5)} choose={setDetail} empty="��û�еص��¼"/><h3 className="memory-cities-title">���ó���</h3><Ranked rows={stats.cities} choose={setDetail} empty="��û�п�ʶ��ĳ���"/></div></div>
+      <Card title="共同足迹" icon={<Footprints size={22}/>} tone="green">
+        <div className="memory-geo"><FootprintMap places={stats.places} pick={p=>setDetail({title:p.name,records:p.records})}/><div><h3><MapPin size={18}/>常去的地方</h3><Ranked rows={stats.places.slice(0,5)} choose={setDetail} empty="还没有地点记录"/><h3 className="memory-cities-title">到访城市</h3><Ranked rows={stats.cities} choose={setDetail} empty="还没有可识别的城市"/></div></div>
       </Card>
-      {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>���ﻹû�й�ͬ����</b><span>�ڵ�ǰ���ںͳ�Ա��Χ�����޷��������ļ�¼��</span></div>}
+      {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>
     {selectedDetail&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} className="memory-detail" aria-label={selectedDetail.title} onCancel={e=>{e.preventDefault();setDetail(undefined)}} onClick={e=>{if(e.target===e.currentTarget)setDetail(undefined)}}>
-      <div className="memory-detail-inner"><header><h2>{selectedDetail.title}</h2><button onClick={()=>setDetail(undefined)}>�ر�</button></header><p className="memory-muted">{selectedDetail.records.length} ����ͬ��¼</p>
-        {selectedDetail.records.map(r=><button className="memory-record" key={r.id} onClick={()=>{setDetail(undefined);open(r)}}><span><b>{r.title}</b><small>{eventSpan(r)?.start} �� {r.parent_tag||'��ͨģʽ'}</small></span><ChevronRight size={18}/></button>)}
+      <div className="memory-detail-inner"><header><h2>{selectedDetail.title}</h2><button onClick={()=>setDetail(undefined)}>关闭</button></header><p className="memory-muted">{selectedDetail.records.length} 条共同记录</p>
+        {selectedDetail.records.map(r=><button className="memory-record" key={r.id} onClick={()=>{setDetail(undefined);open(r)}}><span><b>{r.title}</b><small>{eventSpan(r)?.start} · {r.parent_tag||'普通模式'}</small></span><ChevronRight size={18}/></button>)}
       </div>
     </dialog>}
   </main>

@@ -23,13 +23,13 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
   // Extract food records with location data
   const foodPoints = useMemo(() => {
     const points = records
-      .filter(r => r.parent_tag === '��ʳģʽ')
+      .filter(r => r.parent_tag === '美食模式')
       .map(r => {
         const extra = r.extra_data as FoodMetadata | undefined;
         if (!extra) return null;
         // Debug: log each food record's raw coordinate data
         return {
-          name: extra.restaurant || r.title || 'δ֪����',
+          name: extra.restaurant || r.title || '未知店铺',
           address: extra.address || '',
           rating: extra.rating,
           price: extra.price,
@@ -51,7 +51,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
   const buildInfoContent = (point: typeof foodPoints[0]) => {
     const stars = point.rating
       ? Array.from({ length: 5 }, (_, i) =>
-          `<span style="color:${i < Math.round(point.rating!) ? '#f59e0b' : '#e5e7eb'}; font-size:16px; line-height:1;">��</span>`
+          `<span style="color:${i < Math.round(point.rating!) ? '#f59e0b' : '#e5e7eb'}; font-size:16px; line-height:1;">★</span>`
         ).join('')
       : '';
 
@@ -69,7 +69,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
         </div>
         ${point.address ? `
           <div style="font-size:12px; color:#94a3b8; margin-bottom:8px; display:flex; align-items:flex-start; gap:5px;">
-            <span style="flex-shrink:0;">??</span>
+            <span style="flex-shrink:0;">📍</span>
             <span>${point.address}</span>
           </div>
         ` : ''}
@@ -81,7 +81,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({ records }) => {
         ` : ''}
         ${point.price ? `
           <div style="font-size:14px; color:#ea580c; font-weight:700;">
-            ?? �۸� ��${point.price}
+            💰 价格 ￥${point.price}
           </div>
         ` : ''}
       </div>
