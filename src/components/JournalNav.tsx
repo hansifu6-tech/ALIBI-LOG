@@ -1,3 +1,4 @@
+import './JournalNav.css'
 import { House, LayoutGrid, List, Table2, Plus, Filter, ChevronDown, Settings, CalendarCheck, Bookmark, ChartNoAxesCombined } from 'lucide-react'
 
 type View = 'calendar'|'timeline'|'table'
@@ -14,7 +15,7 @@ type Props = {
 export function JournalNav({viewMode,setViewMode,switchSpace,tools,filtered=false,add,panel,space}:Props){
   const toolLabel='筛选'
   return <>
-    <header className="fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
+    <header className="journal-header fixed inset-x-0 top-0 z-[55] flex h-14 md:h-18 items-center justify-between px-3 md:px-7 bg-[var(--bg-color)] border-b border-slate-400/10">
       <div className="flex items-center gap-3 min-w-0 md:max-w-[25vw] lg:max-w-[29vw]">
         <span className="hidden lg:block text-xs tracking-[.18em] font-black text-indigo-500">ALIBI LOG</span>
         <button className="flex items-center gap-1.5 font-bold text-base min-w-0" onClick={e=>switchSpace(e.currentTarget)}>
@@ -34,13 +35,13 @@ export function JournalNav({viewMode,setViewMode,switchSpace,tools,filtered=fals
         aria-pressed={filtered}><Filter size={18}/></button>
     </header>
     <nav aria-label="常用操作" className="journal-nav fixed z-[56] bottom-0 inset-x-0 flex items-center justify-around border-t border-slate-400/15 bg-[var(--bg-color)] pt-1 pb-[max(6px,env(safe-area-inset-bottom))] md:inset-auto md:top-0 md:right-5 md:h-18 md:p-0 md:gap-0 xl:gap-3 md:border-none">
-      <button className="md:hidden flex flex-col items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 text-indigo-500" onClick={() => {setViewMode('calendar'); window.scrollTo({top:0,behavior:'smooth'})}}>
-        <CalendarCheck size={20}/>日历
+      <button className="md:hidden flex flex-col items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 text-indigo-500" onClick={() => {window.scrollTo({top:0,behavior:'smooth'})}}>
+        <CalendarCheck size={20}/>主页
       </button>
       <button title={toolLabel} aria-label={toolLabel} className="hidden md:flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 aria-pressed:text-indigo-500" onClick={() => tools()}
         aria-pressed={filtered}><Filter size={19}/>{toolLabel}</button>
       <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={()=>panel('collection')}><Bookmark size={20}/>收藏</button>
-      <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => add()}><Plus size={23}/></button>
+      <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => add()}><Plus size={23}/><span className="hidden md:inline">添加记录</span></button>
       <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => panel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
       <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => panel('account')}><Settings size={20}/>设置</button>
     </nav>
