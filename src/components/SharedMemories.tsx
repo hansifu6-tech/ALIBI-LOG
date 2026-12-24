@@ -1,3 +1,4 @@
+import {MemoryThemes} from './MemoryThemes'
 import {MemoryDate} from './MemoryDate'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
@@ -8,7 +9,7 @@ import {dayKey,eventSpan,filterMemories,stepDay,summarizeMemories,weekday,type F
 import './SharedMemories.css'
 
 type Detail={title:string;records:EventRecord[]}
-type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;switchSpace:(button:HTMLButtonElement)=>void;open:(record:EventRecord)=>void;error?:string;refresh:()=>void}
+type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;switchSpace:(button:HTMLButtonElement)=>void;open:(record:EventRecord)=>void;error?:string;refresh:()=>void;preview:(url:string)=>void}
 const fmt=(date:string)=>date.replaceAll('-','.')
 function Stat({number,label}:{number:number;label:string}){return <div className="memory-stat"><strong>{number.toLocaleString()}</strong><span>{label}</span></div>}
 function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;children:ReactNode;tone?:string}){
@@ -85,7 +86,7 @@ function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:stri
     })}
   </div></div><div className="memory-legend">少{[0,1,2,3,4].map(level=><i key={level} className="memory-cell" data-level={level}/>)}多</div></>
 }
-export function SharedMemories({space,events,enabled,close,switchSpace,open,error,refresh}:Props){
+export function SharedMemories({space,events,enabled,close,switchSpace,open,error,refresh,preview}:Props){
   const today=dayKey(new Date()),thisYear=Number(today.slice(0,4))
   const [range,setRange]=useState('all')
   const [from,setFrom]=useState(thisYear+'-01-01')
@@ -131,6 +132,7 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
       <Card title="共同足迹" icon={<Footprints size={22}/>} tone="green">
         <div className="memory-geo"><FootprintMap places={stats.places} pick={p=>setDetail({title:p.name,records:p.records})}/><div><h3><MapPin size={18}/>常去的地方</h3><Ranked rows={stats.places.slice(0,5)} choose={setDetail} empty="还没有地点记录"/><h3 className="memory-cities-title">到访城市</h3><Ranked rows={stats.cities} choose={setDetail} empty="还没有可识别的城市"/></div></div>
       </Card>
+      <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} open={open} preview={preview}/>
       {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>

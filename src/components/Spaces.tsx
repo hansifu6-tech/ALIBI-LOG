@@ -179,7 +179,7 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
    {journal.modal(space,enabled)}
    {!space?children(open,openFavorites):memories?<SharedMemories key={space.id} space={space} events={spaceEvents} enabled={enabled}
       close={()=>{setMemories(false);window.scrollTo(0,0)}} switchSpace={button=>open('switch',button)}
-      open={record=>journal.open(null,{record,dateStr:record.dateStr})} error={journal.error} refresh={()=>void journal.refresh()}/>:<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
+      preview={journal.preview} open={record=>journal.open(null,{record,dateStr:record.dateStr})} error={journal.error} refresh={()=>void journal.refresh()}/>:<div className="shared-journal min-h-screen bg-[var(--bg-color)]">
      <JournalNav viewMode={view} setViewMode={setView} space={space}
        switchSpace={button=>open('switch',button)} tools={()=>go('filter')} filtered={filtered} add={()=>journal.open(new Date())}
        panel={item=>item==='account'?go('settings'):item==='collection'?openFavorites():(setMemories(true),window.scrollTo(0,0))}/>
