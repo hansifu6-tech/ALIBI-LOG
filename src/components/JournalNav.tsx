@@ -38,10 +38,11 @@ export function JournalNav({viewMode,setViewMode,switchSpace,tools,filtered=fals
       <button className="md:hidden flex flex-col items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 text-indigo-500" onClick={() => {window.scrollTo({top:0,behavior:'smooth'})}}>
         <CalendarCheck size={20}/>主页
       </button>
+      <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => add()}><Plus size={23}/><span className="hidden md:inline">添加记录</span></button>
       <button title={toolLabel} aria-label={toolLabel} className="hidden md:flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5 aria-pressed:text-indigo-500" onClick={() => tools()}
         aria-pressed={filtered}><Filter size={19}/>{toolLabel}</button>
       <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={()=>panel('collection')}><Bookmark size={20}/>收藏</button>
-      <button aria-label="添加记录" className="size-12 md:size-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white grid place-items-center shadow-md active:scale-95" onClick={() => add()}><Plus size={23}/><span className="hidden md:inline">添加记录</span></button>
+
       <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => panel('reports')}><ChartNoAxesCombined size={20}/>回忆</button>
       <button className="flex flex-col md:flex-row items-center gap-0.5 md:gap-1.5 text-sm md:text-base px-2 py-1.5" onClick={() => panel('account')}><Settings size={20}/>设置</button>
     </nav>

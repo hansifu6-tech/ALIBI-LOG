@@ -719,7 +719,7 @@ function CalendarInner({
     <div className="relative w-full min-h-screen flex flex-col bg-[var(--bg-color)] text-[var(--text-color)] font-sans transition-colors duration-300">
       
 
-      <div className="fixed md:relative top-[56px] md:top-0 left-0 right-0 z-40 shrink-0 flex items-center justify-center gap-3 sm:gap-6 bg-[var(--bg-color)] md:bg-[var(--bg-color)]/80 backdrop-blur-xl border-b border-gray-200/50  px-4 sm:px-6 pt-1 pb-3 shadow-sm min-h-[60px] transition-colors duration-300">
+      <div className="fixed md:relative top-[72px] md:top-0 left-0 right-0 z-40 shrink-0 flex items-center justify-center gap-3 sm:gap-6 bg-[var(--bg-color)] md:bg-[var(--bg-color)]/80 backdrop-blur-xl border-b border-gray-200/50  px-4 sm:px-6 py-3 shadow-sm min-h-[60px] transition-colors duration-300">
         <button 
           onClick={prevMonth}
           className="p-1 sm:p-2 rounded-full hover:bg-gray-100  transition-colors text-gray-600 "
