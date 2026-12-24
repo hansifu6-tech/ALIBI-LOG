@@ -22,6 +22,7 @@ await db.exec("reset role")
 await db.exec(sql('sharing_safety'))
 await db.exec(sql('origin_choice'))
 await db.exec(sql('duplicate_choice'))
+await db.exec(sql('favorite_merge'))
 assert.equal((await call(b))[0].hidden,false)
 const op=crypto.randomUUID()
 let [e]=await event(a,'save_v3',{...draft,op})
@@ -120,5 +121,25 @@ const activeTarget=(await event(c)).find(x=>x.id===raw)
 const pair2=(await event(c,'resolve_v1',{...activeTarget,hidden:false,match:{id:first,revision:pair.revision,kind:'shared'}})).find(x=>x.id===raw)
 assert.equal(pair2.merged.source,first)
 console.log('independent duplicates, guarded personal and shared merges ok')
+for(const prefer of ['auto','shared','personal']){
+ const base={...fav,name:'Cafe '+prefer,place:{poiId:'p'+prefer},spaces:[t]}
+ const mine={...base,spaces:[],again:prefer==='auto'}
+ const src=(await call(c,'save_v4',mine)).find(x=>x.name===mine.name)
+ const dest=(await call(a,'save_v4',base)).find(x=>x.name===base.name)
+ const request={id:dest.id,revision:dest.revision,personalId:src.id,personalRevision:src.revision,prefer,hidden:false}
+ await assert.rejects(call(b,'merge_favorite',request))
+ await assert.rejects(call(c,'merge_favorite',{...request,personalRevision:0}))
+ if(prefer!=='auto')await assert.rejects(call(c,'merge_favorite',{...request,prefer:'auto'}))
+ const merged=(await call(c,'merge_favorite',prefer==='shared'?{...base,...request}:request)).filter(x=>x.name===base.name)
+ assert.equal(merged.length,1)
+ assert.equal(merged[0].hidden,false)
+ assert.equal(merged[0].again,prefer!=='personal')
+ assert.equal((await call(a)).find(x=>x.id===dest.id).again,merged[0].again)
+ const left=(await call(c,'save_v4',{...merged[0],spaces:[],space:null})).filter(x=>x.name===base.name)
+ assert.equal(left.length,1)
+ assert.deepEqual(left[0].spaces,[])
+ assert.equal((await call(a)).filter(x=>x.name===base.name).length,1)
+}
+console.log('favorite auto merge, both conflict choices, stale input, permissions and exit ok')
 }catch(e){console.log(e.message,e.where,e.position,e.stack?.slice(0,300));process.exitCode=1}
 await db.close()

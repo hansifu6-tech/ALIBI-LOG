@@ -1,3 +1,4 @@
+import {chooseFavorite} from './FavoriteChoice'
 import {askUser} from './Feedback'
 import {Shortcut} from './QuickShare'
 import './QuickShare.css'
@@ -244,7 +245,10 @@ function Shelf({
         norm(v).includes(norm(q)),
       ),
   )
-  const dup=rows.find(r=>r.id!==f.id && (sameFavorite(f,r)||!!f.origin_id&&f.origin_id===r.origin_id)
+  const duplicateOf=(item:Favorite)=>rows.find(x=>x.id!==item.id&&!x.hidden&&(sameFavorite(x,item)||!!item.origin_id&&item.origin_id===x.origin_id))
+  const original=rows.find(x=>x.id===f.id)
+  const match=original?.hidden&&!f.hidden&&original.spaces.some(id=>f.spaces.includes(id))?duplicateOf(f):undefined
+  const dup=rows.find(r=>r.id!==f.id && r!==match && (sameFavorite(f,r)||!!f.origin_id&&f.origin_id===r.origin_id)
     && ((!f.hidden&&!r.hidden)||f.spaces.some(id=>r.spaces.includes(id))))
   const saving=useRef(false)
   async function saveFavorite(){
@@ -252,7 +256,8 @@ function Shelf({
     saving.current=true
     lock(true)
     try{
-      await run('save_v4',f)
+      if(match)await mergeFavorite(match,f,true)
+      else await run('save_v4',f)
     }catch{warn('无法检查已有收藏，请重试')}
     finally{saving.current=false;lock(false)}
   }
@@ -271,7 +276,13 @@ function Shelf({
     put(item)
     go('edit')
   }
-  const [notice,notifyCard]=useState<string>()
+  const [notice,notifyCard]=useState<{id?:string;text:string}>()
+  async function mergeFavorite(personal:Favorite,target:Favorite,editing=false){
+    const prefer=await chooseFavorite(personal,target)
+    if(!prefer)return
+    await run('merge_favorite',{...(editing?target:{id:target.id,revision:target.revision,hidden:false}),
+      personalId:personal.id,personalRevision:personal.revision,prefer})
+  }
   useEffect(()=>{
     if(!notice)return
     const timer=setTimeout(()=>notifyCard(undefined),3600)
@@ -283,10 +294,8 @@ function Shelf({
       {!!journal.spaces.length&&<Shortcut kind="favorite" shared={!!space}
         active={space?!r.hidden:!!r.spaces.length} disabled={busy} click={()=>{
           if(space){
-            if(r.hidden&&rows.some(x=>x.id!==r.id&&!x.hidden&&(sameFavorite(x,r)||!!r.origin_id&&r.origin_id===x.origin_id))){
-              notifyCard(r.id)
-              return
-            }
+            const existing=r.hidden&&duplicateOf(r)
+            if(existing){void mergeFavorite(existing,r);return}
             void run('visibility',{id:r.id,revision:r.revision,hidden:!r.hidden})
           }else{warn('');put(r);go('share')}
         }}/>}
@@ -310,7 +319,7 @@ function Shelf({
       {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
         <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
       </span>}
-      {inline&&notice===r.id&&notice&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">✓ 我的收藏中已有同一地点</span>}
+      {inline&&notice&&notice.id===r.id&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">✓ {notice.text}</span>}
     </button>
   }
   async function remove(){
@@ -330,7 +339,7 @@ function Shelf({
       if (error) {
         if(action==='visibility'){
           set(previousFeed)
-          if(error.message.includes('已有相同收藏')){notifyCard(toggle.id);return}
+          if(error.message.includes('已有相同收藏')){notifyCard({id:toggle.id,text:"已有相同收藏，请刷新后重试"});return}
         }
         warn(
           error.code === 'PGRST202'
@@ -340,6 +349,10 @@ function Shelf({
         return
       }
       set(data)
+      if(action==='merge_favorite'){
+        notifyCard({id:toggle.id,text:'已与我的收藏合并'})
+        if(page==='list')return
+      }
       if(action==='visibility')return
       if (action === 'categories') {
         update({
@@ -512,7 +525,7 @@ function Shelf({
                   update({spaces:ids,space:ids[0]||null})
                 }}>{s.icon} {s.name}</button>)}
                </div>
-               <small>空间成员均可查看和编辑，可自行加入个人收藏。</small>
+               <small>空间成员均可查看和编辑。取消共享并保留「我的空间」，即可留下个人副本。</small>
               </details>
               {page==='share'&&dup&&<button type="button" className="text-sm text-indigo-700" onClick={()=>pick(dup)}>已有「{dup.name}」，打开已有收藏</button>}
               {page==='share'?<div className="flex items-center justify-end gap-4 text-sm font-bold">
