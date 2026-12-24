@@ -19,6 +19,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [leaderboardCollapsed, setLeaderboardCollapsed] = useState(false);
+  const [overallRankMode, setOverallRankMode] = useState<'weighted' | 'single'>('weighted');
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const [isPosterLoading, setIsPosterLoading] = useState(false);
   const summaryAreaRef = useRef<HTMLDivElement>(null);
@@ -309,6 +310,87 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     [foodTags, selectedTagNames]
   );
 
+  // ── Overall Restaurant Top 5 (with ties) ──
+  const overallTopRestaurants = useMemo(() => {
+    const map = new Map<string, {
+      name: string;
+      totalRating: number;
+      maxRating: number;
+      count: number;
+      cities: Set<string>;
+      tags: Set<string>;
+    }>();
+
+    filteredRecords.forEach(r => {
+      const extra = r.extra_data as FoodMetadata | undefined;
+      const name = (extra?.restaurant || r.title || '').trim();
+      const rating = extra?.rating;
+      if (!name || typeof rating !== 'number' || rating <= 0) return;
+
+      const entry = map.get(name) || {
+        name,
+        totalRating: 0,
+        maxRating: 0,
+        count: 0,
+        cities: new Set<string>(),
+        tags: new Set<string>(),
+      };
+
+      entry.totalRating += rating;
+      entry.maxRating = Math.max(entry.maxRating, rating);
+      entry.count += 1;
+
+      if (extra?.city) {
+        const cityName = Array.isArray(extra.city) ? extra.city[1] : extra.city;
+        if (cityName) entry.cities.add(cityName);
+      }
+
+      (r.tag_names || []).forEach(tagName => {
+        if (tagName !== '美食模式' && foodTagNames.has(tagName)) {
+          entry.tags.add(tagName);
+        }
+      });
+
+      map.set(name, entry);
+    });
+
+    const list = Array.from(map.values()).map(item => {
+      const avgRating = item.totalRating / item.count;
+      return {
+        name: item.name,
+        avgRating,
+        maxRating: item.maxRating,
+        weightedScore: item.totalRating,
+        count: item.count,
+        cities: Array.from(item.cities),
+        tags: Array.from(item.tags),
+      };
+    });
+
+    list.sort((a, b) => {
+      if (overallRankMode === 'weighted') {
+        return (
+          b.weightedScore - a.weightedScore ||
+          b.avgRating - a.avgRating ||
+          b.count - a.count ||
+          a.name.localeCompare(b.name, 'zh-CN')
+        );
+      }
+      return (
+        b.maxRating - a.maxRating ||
+        b.count - a.count ||
+        b.avgRating - a.avgRating ||
+        a.name.localeCompare(b.name, 'zh-CN')
+      );
+    });
+
+    if (list.length <= 5) return list;
+    const cutoff = overallRankMode === 'weighted' ? list[4].weightedScore : list[4].maxRating;
+    return list.filter(item =>
+      (overallRankMode === 'weighted' ? item.weightedScore : item.maxRating) >= cutoff - 1e-9
+    );
+  }, [filteredRecords, foodTagNames, overallRankMode]);
+
   return (
     <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300">
       <div ref={summaryAreaRef} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
@@ -472,6 +554,102 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
             </h3>
             <div className="h-[300px]">
               <FoodMap records={filteredRecords} />
+            </div>
+          </div>
+        </div>
+
+        {/* Overall Top 5 Restaurants */}
+        <div className="bg-white text-slate-900 border border-gray-100 rounded-2xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+          <div className="absolute -top-20 -right-20 w-60 h-60 bg-amber-400/15 blur-[100px] rounded-full pointer-events-none" />
+          <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-orange-400/10 blur-[100px] rounded-full pointer-events-none" />
+
+          <div className="relative">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <h3 className="text-xl sm:text-2xl font-black italic tracking-tight flex items-center gap-2.5 text-slate-800">
+                <Star className="text-amber-400 fill-amber-400" size={24} />
+                美食评分总榜 · TOP 5
+              </h3>
+
+              <div className="inline-flex items-center bg-amber-50/80 p-1 rounded-xl border border-amber-100 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setOverallRankMode('weighted')}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    overallRankMode === 'weighted'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'text-slate-500 hover:text-amber-600'
+                  }`}
+                >
+                  加权分
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverallRankMode('single')}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    overallRankMode === 'single'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'text-slate-500 hover:text-amber-600'
+                  }`}
+                >
+                  单次评分
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              {overallTopRestaurants.length > 0 ? overallTopRestaurants.map((item, i) => {
+                const displayScore = overallRankMode === 'weighted' ? item.avgRating : item.maxRating;
+                const metaParts = [
+                  item.cities.join(' / '),
+                  item.tags.join(' · '),
+                ].filter(Boolean);
+                return (
+                  <div key={item.name} className="flex items-center gap-4 group">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-black shrink-0 shadow-sm ${
+                      i === 0
+                        ? 'bg-amber-500 text-white shadow-amber-500/20'
+                        : i === 1
+                          ? 'bg-orange-400 text-white shadow-orange-400/20'
+                          : i === 2
+                            ? 'bg-amber-400 text-white shadow-amber-400/20'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}>
+                      {i < 3 ? (i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉') : i + 1}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-slate-800 group-hover:text-amber-600 transition-colors truncate">
+                        {item.name}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-bold mt-1">
+                        {metaParts.length > 0 && <span className="truncate">{metaParts.join(' · ')}</span>}
+                        {item.count > 1 && <span className="text-amber-600/80">{item.count}次打卡</span>}
+                        {overallRankMode === 'weighted' && (
+                          <span className="text-slate-400">加权 {item.weightedScore.toFixed(1)}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end shrink-0">
+                      <div className="flex gap-0.5 text-amber-400">
+                        {Array.from({ length: 5 }).map((_, si) => (
+                          <Star
+                            key={si}
+                            size={18}
+                            fill={si < Math.round(displayScore) ? 'currentColor' : 'none'}
+                            className={si >= Math.round(displayScore) ? 'text-slate-200' : ''}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-base font-black italic mt-1 text-amber-600 pr-0.5">
+                        {displayScore.toFixed(1)} <span className="text-[10px] font-bold">/ 5.0</span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              }) : (
+                <div className="py-8 text-center text-slate-400 font-bold italic text-sm">
+                  暂无评分记录，去记录一顿难忘的美食吧 ✨
+                </div>
+              )}
             </div>
           </div>
         </div>
