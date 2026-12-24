@@ -1,5 +1,5 @@
 import {createContext,useContext,useState,type ReactNode} from 'react'
-import {CalendarPlus,CalendarCheck,Users,BookmarkPlus,BookmarkCheck} from 'lucide-react'
+import {HousePlus,UserRoundPlus,UserRoundCheck} from 'lucide-react'
 import type {CalendarRecord,EventRecord} from '../types'
 import type {Sharing,SharedJournal} from './sharedJournal'
 import type {Space} from './Spaces'
@@ -19,12 +19,12 @@ export function QuickActions({children,...props}:Props&{children:ReactNode}){
 
 export function Shortcut({kind,shared,active,click,disabled=false}:{kind:'record'|'favorite';shared:boolean;active:boolean;click:()=>void;disabled?:boolean}){
  const favorite=kind==='favorite'
- const Icon=!shared?Users:favorite?(active?BookmarkCheck:BookmarkPlus):(active?CalendarCheck:CalendarPlus)
+ const Icon=!shared?HousePlus:active?UserRoundCheck:UserRoundPlus
  const target=favorite?'我的收藏':'我的日历'
  const label=shared?(active?'从'+target+'移除':'加入'+target):active?'管理共享空间':'分享到共同空间'
  return <button type="button" title={label} aria-label={label} disabled={disabled}
    className={'quick-action inline-flex items-center justify-center p-2 rounded-full transition-colors hover:bg-indigo-50 hover:text-indigo-600 '+(active?'text-indigo-600':'text-slate-400')}
-   onClick={event=>{event.stopPropagation();click()}}><Icon size={18}/></button>
+   onClick={event=>{event.stopPropagation();click()}}><Icon size={18} fill={shared&&active?"currentColor":"none"} fillOpacity={shared&&active?0.18:0} /></button>
 }
 
 export function RecordShortcut({record}:{record:CalendarRecord}){
