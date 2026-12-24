@@ -571,7 +571,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
                           <div key={r.id}
                             className={`p-3 border-l-4 ${section.accentBorder} transition-all`}>
                             {/* Title row */}
-                              </button>
+                            <div className="flex items-center gap-2 mb-2">
                               <span className="text-sm font-black text-slate-800  truncate flex-1">{r.title}</span><RecordShortcut record={r}/><FavoriteButton record={r}/>
                               <button onClick={() => onEditRecord(r, r.dateStr)}
                                 className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50  transition-all shrink-0" title="编辑">
