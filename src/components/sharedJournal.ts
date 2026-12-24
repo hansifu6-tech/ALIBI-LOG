@@ -1,3 +1,4 @@
+import {chooseOrigin} from './OriginChoice'
 import {similar,allowDuplicate} from './duplicates'
 import {useState,useCallback,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {supabase} from '../supabase'
@@ -77,6 +78,10 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
  }),[feed,tags,aliases])
  const personal=useMemo(()=>allPersonal.filter((r,i)=>!aliases.has(r.id)&&!feed.entries[i].hidden),[allPersonal,feed.entries,aliases])
  const originals=[...local.filter((r):r is EventRecord=>r.type==='special'&&!aliases.has(r.id)&&!feed.entries.some(e=>e.id===r.id)),...personal.filter(r=>!r.isJoint)]
+ function origin(entry:Entry|undefined,hidden:boolean){
+   if(hidden||!entry?.hidden||entry.merged||!entry.origin_id)return
+   return feed.entries.find(e=>e.id!==entry.id&&e.origin_id===entry.origin_id&&!e.hidden&&!aliases.has('shared:'+e.id)&&!isJoint(e)&&!e.merged)
+ }
  function check(facts:Entry['facts']|EventRecord,entry:Entry|undefined,audience:Groups,hidden:boolean,source?:string){
    if(entry?.merged&&Object.keys(audience).length===0&&hidden)return true
    const peer=feed.entries.find(e=>e.id!==entry?.id&&Object.keys(audience).some(s=>e.audience[s])&&similar(facts,e.facts))
@@ -107,7 +112,8 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
  }
  async function save(record:EventRecord,entry:Entry|undefined,audience:Groups,visible:Groups,files:File[],sourceId?:string,hidden=false){
    if(!feed.me||feed.error)throw Error(feed.error||'请等待空间加载完成')
-   if(!check(record,entry,audience,hidden,sourceId))throw Error('已取消保存，当前填写内容保留')
+   const source=origin(entry,hidden)
+   if(!source&&!check(record,entry,audience,hidden,sourceId))throw Error('已取消保存，当前填写内容保留')
    const paths=[...record.imageUrls]
    for(const file of files){
      const path=feed.me+'/'+crypto.randomUUID()
@@ -125,7 +131,9 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    const mine={ids:record.tagIds,links:linkedRecordIds,visible,viewers:audience,
     publish:{thought:record.reflection,tags:{local:labels(tags,record.tagIds,false),global:labels(tags,record.tagIds,true)},
      score:{overall:rating??score,dishes:Object.fromEntries((dishes||[]).filter((d:{rating:number})=>d.rating).map((d:{name:string;rating:number})=>[d.name,d.rating]))}}}
-   const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{sourceVersion:record.editVersion,known:Object.fromEntries(feed.entries.map(e=>[e.id,e.revision])),op:crypto.randomUUID(),hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
+   const resolution=source?await chooseOrigin(source,facts,mine):undefined
+   if(resolution===null)throw new DOMException('取消','AbortError')
+   const {error}=await supabase.rpc('alibi_events',{action:'save_v4',payload:{resolution,sourceVersion:record.editVersion,known:Object.fromEntries(feed.entries.map(e=>[e.id,e.revision])),op:crypto.randomUUID(),hidden,id:entry?.id,source_id:entry?undefined:sourceId,revision:entry?.revision,facts,audience,mine}})
    if(error)throw Error(error.message)
    await refresh()
  }
@@ -133,22 +141,25 @@ export function useSharedJournal(userId:string|null,tags:RecordTag[],local:Calen
    const entry=feed.entries.find(e=>'shared:'+e.id===id)
    if(!entry)throw Error('请刷新后重试')
    if(pendingVisibility.current.has(entry.id))return
-   if(!hidden&&!entry.merged&&entry.origin_id&&feed.entries.some(e=>e.id!==entry.id&&e.origin_id===entry.origin_id&&!e.hidden))throw Error('我的日历已有同源记录，请点铅笔，在底部合并个人记录')
-   if(!hidden&&!entry.merged&&!check(entry.facts,entry,{},false))return
+   const source=origin(entry,hidden)
+   const resolution=source?await chooseOrigin(source,entry.facts,entry.mine):undefined
+   if(resolution===null)return
+   if(!source&&!hidden&&!entry.merged&&!check(entry.facts,entry,{},false))return
    const previous=!!entry.hidden
    pendingVisibility.current.set(entry.id,hidden)
    const patch=(value:boolean)=>{
      setState(current=>current.me!==userId?current:{...current,
        entries:current.entries.map(e=>e.id===entry.id?{...e,hidden:value}:e)})
    }
-   patch(hidden)
+   if(!source)patch(hidden)
    try{
-     const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{op:crypto.randomUUID(),id:entry.id,revision:entry.revision,hidden}})
+     const {error}=await supabase.rpc('alibi_events',{action:'visibility',payload:{resolution,op:crypto.randomUUID(),id:entry.id,revision:entry.revision,hidden}})
      if(error)throw Error(error.message)
      // Invalidate older reads and refresh in the background.
      sequence.current++
      pendingVisibility.current.delete(entry.id)
-     void refresh()
+     if(source)await refresh()
+     else void refresh()
    }catch(error){
      pendingVisibility.current.delete(entry.id)
      patch(previous)

@@ -270,14 +270,20 @@ function Shelf({
     put(item)
     go('edit')
   }
+  const [notice,notifyCard]=useState<string>()
+  useEffect(()=>{
+    if(!notice)return
+    const timer=setTimeout(()=>notifyCard(undefined),3600)
+    return ()=>clearTimeout(timer)
+  },[notice])
   function listCard(r:Favorite){
     return <div className="favorite-actions" key={r.id}>
-      {card(r)}
+      {card(r,true)}
       {!!journal.spaces.length&&<Shortcut kind="favorite" shared={!!space}
         active={space?!r.hidden:!!r.spaces.length} disabled={busy} click={()=>{
           if(space){
             if(r.hidden&&rows.some(x=>x.id!==r.id&&!x.hidden&&(sameFavorite(x,r)||!!r.origin_id&&r.origin_id===x.origin_id))){
-              warn('我的收藏中已有同一地点')
+              notifyCard(r.id)
               return
             }
             void run('visibility',{id:r.id,revision:r.revision,hidden:!r.hidden})
@@ -285,7 +291,7 @@ function Shelf({
         }}/>}
     </div>
   }
-  function card(r:Favorite){
+  function card(r:Favorite,inline=false){
     const c = categories(space?.id||r.space).find((c) => c.name === r.category)
 
     const hue=c?.color||'#64748b'
@@ -303,6 +309,7 @@ function Shelf({
       {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
         <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
       </span>}
+      {inline&&notice===r.id&&notice&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">✓ 我的收藏中已有同一地点</span>}
     </button>
   }
   function remove(){
@@ -320,7 +327,10 @@ function Shelf({
         payload:action==='list'?payload:{...payload,op:crypto.randomUUID()},
       })
       if (error) {
-        if(action==='visibility')set(previousFeed)
+        if(action==='visibility'){
+          set(previousFeed)
+          if(error.message.includes('已有相同收藏')){notifyCard(toggle.id);return}
+        }
         warn(
           error.code === 'PGRST202'
             ? '收藏尚未初始化，请在测试库执行 space_saving.sql'
@@ -508,7 +518,8 @@ function Shelf({
                 <button onClick={back}>取消</button>
                 <button className="primary" disabled={!!dup||!!f.hidden&&!f.spaces.length} onClick={saveFavorite}>保存</button>
               </div>:<>
-              <label className="block space-y-3 border-b border-gray-100 pb-4">
+              <div className="border-b border-gray-100 pb-4">
+                <label className="block space-y-3">
                 <span className={editorLabel}>📝 收藏名称</span>
                 <input className={editorInput}
                   maxLength={150}
@@ -518,11 +529,11 @@ function Shelf({
                 />
               </label>
               {dup && (
-                <small className="text-amber-700">
+                <small role="status" className="mt-1.5 block text-sm font-semibold text-indigo-700">
                   已收藏「{dup.name}」。<button type="button" className="ml-1 underline" onClick={()=>{warn('');pick(dup)}}>编辑已有收藏</button>
                 </small>
               )}
-
+              </div>
               <div className="space-y-3">
                 <div className={editorLabel}>🏷️ 收藏类别</div>
                 <div className="flex flex-wrap gap-2 shelf-options shelf-categories">

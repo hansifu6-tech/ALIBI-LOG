@@ -19,5 +19,5 @@ export function similar(a:Facts,b:Facts){
  return shorter.length>=2&&(longer.includes(shorter)||[...shorter].some((_,i)=>i+3<=shorter.length&&longer.includes(shorter.slice(i,i+3))))
 }
 export function allowDuplicate(candidate?:Facts){
- return !candidate||confirm('可能已有相同记录「'+candidate.title+'」 '+candidate.dateStr+'。仍要单独保存吗？取消后可打开共同记录，选择合并个人记录。')
+ return !candidate||confirm('可能已有相同记录「'+candidate.title+'」 '+candidate.dateStr+'。仍要单独保存吗？')
 }

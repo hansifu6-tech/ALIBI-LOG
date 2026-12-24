@@ -5,6 +5,7 @@ import type {Sharing,SharedJournal} from './sharedJournal'
 import type {Space} from './Spaces'
 import {useAudience} from './SharingPanel'
 import {supabase} from '../supabase'
+import {Undo2} from 'lucide-react'
 
 type Props={journal:SharedJournal;space?:Space;converted:()=>Promise<void>}
 const Context=createContext<(Props&{show:(r:EventRecord)=>void})|null>(null)
@@ -42,8 +43,20 @@ export function RecordShortcut({record}:{record:CalendarRecord}){
    catch(e){alert(e instanceof Error?e.message:'请刷新后重试')}
    finally{setBusy(false)}
  }
- return <Shortcut kind="record" shared={!!space} disabled={busy||!!space&&!entry}
+ async function undo(){
+   if(!entry?.merged||busy)return
+   if(!confirm(entry.merged.changed?'记录已有新修改。恢复个人原件并保留当前记录？':'恢复个人原件和合并前的个人信息？不会回退共同事实。'))return
+   setBusy(true)
+   try{
+     const {error}=await supabase.rpc('alibi_events',{action:'undo',payload:{id:entry.id,revision:entry.revision,op:crypto.randomUUID()}})
+     if(error)throw Error(error.message)
+     await journal.refresh()
+   }catch(e){alert(e instanceof Error?e.message:'请刷新后重试')}
+   finally{setBusy(false)}
+ }
+ return <><Shortcut kind="record" shared={!!space} disabled={busy||!!space&&!entry}
    active={space?!!entry&&!entry.hidden:!!entry&&Object.keys(entry.audience).length>0} click={click}/>
+   {entry?.merged&&<button type="button" title="撤销合并" aria-label="撤销合并" className="inline-flex rounded-full p-2 text-indigo-500 hover:bg-indigo-50" disabled={busy} onClick={e=>{e.stopPropagation();void undo()}}><Undo2 size={17}/></button>}</>
 }
 
 function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:EventRecord;converted:Props['converted'];close:()=>void}){

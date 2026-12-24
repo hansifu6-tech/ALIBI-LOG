@@ -1,4 +1,3 @@
-import {MergeRecord} from './MergeRecord'
 import {allowDuplicate,similar} from './duplicates'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
@@ -1352,6 +1351,7 @@ export function RecordModal({
 
       onClose();
     } catch(error){
+      if(error instanceof DOMException&&error.name==='AbortError')return
       alert(error instanceof Error?error.message:"保存失败，请重试")
     } finally {
       savingSpecial.current=false
@@ -3692,7 +3692,7 @@ export function RecordModal({
 
                 {editingRecord && editingRecord.record.type === 'special' && (
                   <div className="mt-3">
-                    {scope.entry&&<MergeRecord sharing={sharing} entry={scope.entry} tags={tags} close={onClose}/>}
+
                     {
                     <button
                       onClick={async () => {
