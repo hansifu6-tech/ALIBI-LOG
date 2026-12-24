@@ -1,3 +1,4 @@
+import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
 import {MemoryDate} from './MemoryDate'
 import {createMarkerContent} from './mapMarker'
@@ -133,6 +134,7 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
         <div className="memory-geo"><FootprintMap places={stats.places} pick={p=>setDetail({title:p.name,records:p.records})}/><div><h3><MapPin size={18}/>常去的地方</h3><Ranked rows={stats.places.slice(0,5)} choose={setDetail} empty="还没有地点记录"/><h3 className="memory-cities-title">到访城市</h3><Ranked rows={stats.cities} choose={setDetail} empty="还没有可识别的城市"/></div></div>
       </Card>
       <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} open={open} preview={preview}/>
+      <MemoryMoments rows={rows} start={start} end={end} today={today} open={open} choose={setDetail}/>
       {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>
