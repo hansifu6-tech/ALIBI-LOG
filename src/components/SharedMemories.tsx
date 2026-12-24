@@ -3,14 +3,14 @@ import {MemoryThemes} from './MemoryThemes'
 import {MemoryDate} from './MemoryDate'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users,X,Utensils,Ticket,Plane} from 'lucide-react'
+import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,RefreshCw,Users,X} from 'lucide-react'
 import type {EventRecord} from '../types'
 import type {Space} from './Spaces'
 import {dayKey,eventSpan,filterMemories,stepDay,summarizeMemories,weekday,type Footprint} from './memoryModel'
 import './SharedMemories.css'
 
 type Detail={title:string;records:EventRecord[]}
-type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;switchSpace:(button:HTMLButtonElement)=>void;open:(record:EventRecord)=>void;error?:string;refresh:()=>void;preview:(url:string)=>void}
+type Props={space:Space;events:EventRecord[];enabled:(name:string)=>boolean;close:()=>void;switchSpace:(button:HTMLButtonElement)=>void;error?:string;refresh:()=>void;preview:(url:string)=>void}
 const fmt=(date:string)=>date.replaceAll('-','.')
 function Stat({number,label}:{number:number;label:string}){return <div className="memory-stat"><strong>{number.toLocaleString()}</strong><span>{label}</span></div>}
 function Card({title,icon,children,tone='theme'}:{title:string;icon:ReactNode;children:ReactNode;tone?:string}){
@@ -87,7 +87,7 @@ function Heatmap({year,start,end,days,choose}:{year:number;start:string;end:stri
     })}
   </div></div><div className="memory-legend">少{[0,1,2,3,4].map(level=><i key={level} className="memory-cell" data-level={level}/>)}多</div></>
 }
-export function SharedMemories({space,events,enabled,close,switchSpace,open,error,refresh,preview}:Props){
+export function SharedMemories({space,events,enabled,close,switchSpace,error,refresh,preview}:Props){
   const today=dayKey(new Date()),thisYear=Number(today.slice(0,4))
   const [range,setRange]=useState('all')
   const [from,setFrom]=useState(thisYear+'-01-01')
@@ -133,15 +133,14 @@ export function SharedMemories({space,events,enabled,close,switchSpace,open,erro
       <Card title="共同足迹" icon={<Footprints size={22}/>} tone="green">
         <div className="memory-geo"><FootprintMap places={stats.places} pick={p=>setDetail({title:p.name,records:p.records})}/><div><h3><MapPin size={18}/>常去的地方</h3><Ranked rows={stats.places.slice(0,5)} choose={setDetail} empty="还没有地点记录"/><h3 className="memory-cities-title">到访城市</h3><Ranked rows={stats.cities} choose={setDetail} empty="还没有可识别的城市"/></div></div>
       </Card>
-      <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} open={open} preview={preview}/>
-      <MemoryMoments rows={rows} start={start} end={end} today={today} open={open} choose={setDetail}/>
+      <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={preview}/>
+      <MemoryMoments rows={rows} start={start} end={end} today={today} choose={setDetail}/>
       {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>
     {selectedDetail&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} className="memory-detail" aria-label={selectedDetail.title} onCancel={e=>{e.preventDefault();setDetail(undefined)}} onClick={e=>{if(e.target===e.currentTarget)setDetail(undefined)}}>
       <div className="memory-detail-inner"><header><span className="memory-detail-emblem"><CalendarDays size={24}/></span><div className="memory-detail-heading"><h2>{selectedDetail.title}</h2><p>{selectedDetail.records.length} 条共同记录</p></div><button aria-label="关闭" onClick={()=>setDetail(undefined)}><X size={19}/></button></header>
-        {selectedDetail.records.map(r=><button className="memory-record" key={r.id} onClick={()=>{setDetail(undefined);open(r)}}><span className="memory-record-icon" data-mode={r.parent_tag}>{r.parent_tag==='美食模式'?<Utensils size={19}/>:r.parent_tag==='演出模式'?<Ticket size={19}/>:r.parent_tag==='旅行模式'?<Plane size={19}/>:<CalendarDays size={19}/>}</span><span className="memory-record-copy"><b>{r.title}</b><small>{fmt(eventSpan(r)?.start||r.dateStr)}<i/>{(r.parent_tag||'普通模式').replace('模式','')}</small></span><ChevronRight size={18}/></button>)}
-      </div>
+        {selectedDetail.records.map(r=><div className="memory-record" key={r.id}><span className="memory-record-copy"><b>{r.title}</b><small>{fmt(eventSpan(r)?.start||r.dateStr)}</small></span></div>)}      </div>
     </dialog>}
   </main>
 }
