@@ -4,7 +4,7 @@ import {useState,type CSSProperties} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {ArrowLeft, CalendarDays, CheckCircle2, Sparkles, Footprints, Hash, Heart, Bookmark, ChevronRight} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
-import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
+import {PastYearSelect,SummaryDateRange,SummaryFilterPanel,summaryPresetsWithAll} from './SummaryDateRange'
 import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
 import {MemoryDetail,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {MemoryThemes} from './MemoryThemes'
@@ -35,8 +35,10 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const habits=records.filter(r=>r.type==='daily')
   const habitStart=(h:typeof habits[number])=>validDay(h.startDate)?h.startDate:[dayKey(new Date(h.createdAt)),...(h.completedDates||[]).filter(validDay)].sort()[0]
   const earliest=[today,...events.map(r=>eventSpan(r)?.start).filter(validDay),...habits.map(habitStart).filter(validDay)].sort()[0]
-  const start=range==='custom'?from:range==='year'?today.slice(0,4)+'-01-01':range==='all'?earliest:range==='month'?today.slice(0,7)+'-01':stepDay(today,-29)
-  const end=range==='custom'?to:today
+  const thisYear=Number(today.slice(0,4)),firstYear=Number(earliest.slice(0,4))
+  const years=Array.from({length:thisYear-firstYear+1},(_,i)=>thisYear-i)
+  const start=range==='custom'?from:range==='year'?today.slice(0,4)+'-01-01':range==='all'?earliest:range==='month'?today.slice(0,7)+'-01':range==='30d'?stepDay(today,-29):range+'-01-01'
+  const end=[range==='custom'?to:/^\d{4}$/.test(range)?range+'-12-31':today,today].sort()[0]
   const valid=validDay(start)&&validDay(end)&&start<=end&&end<=today
   const rows=valid?events.filter(r=>{const span=eventSpan(r);return span&&span.start<=end&&span.end>=start}):[]
   const diary=new Map<string,typeof rows>()
@@ -90,11 +92,12 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   return <main className="memory-page personal-memory">
     <header className="memory-top"><button type="button" aria-label="返回主页" onClick={()=>navigate('/')}><ArrowLeft size={21}/></button><h1>个人总结</h1><div className="summary-toolbar"><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&<MemoryExport personal/>}</div></header>
     <div className="memory-body">
-      {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range}
-        onPreset={key=>{setRange(key);select('');setYear('');setPlace('')}}
+      {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={summaryPresetsWithAll} preset={range}
+        onPreset={key=>{setRange(key);select('');setYear(/^\d{4}$/.test(key)?key:'');setPlace('')}}
         start={from} end={to} maxStart={today} maxEnd={today}
         onStart={v=>{setFrom(v);select('');setPlace('')}} onEnd={v=>{setTo(v);select('');setPlace('')}}
-        label={start.replaceAll('-','.')+' - '+end.replaceAll('-','.')}/>}/>}
+        label={start.replaceAll('-','.')+' - '+end.replaceAll('-','.')}
+        extra={<PastYearSelect years={years} thisYear={thisYear} range={range} onChange={key=>{setRange(key);select('');setYear(key);setPlace('')}}/>}/>}/>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围。</p>:<>
         <section className="memory-hero personal-hero">
           <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里留下了记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>

@@ -1,13 +1,17 @@
 import {showNotice} from './Feedback'
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Palmtree, MapPin, Ticket, Filter, Calendar, TrendingUp, Theater, Utensils, Globe, Map, Share2, Loader2, X } from 'lucide-react';
+import { ArrowLeft, Palmtree, MapPin, Ticket, Calendar, TrendingUp, Theater, Utensils, Globe, Map } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts/core';
 import 'echarts-wordcloud';
 import type { EventRecord, RecordTag, TravelMetadata, CalendarRecord, FoodMetadata, TheaterMetadata, NormalLocationData } from '../types';
 import { provinceData } from '../utils/cityData';
-import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
+import { dayKey, validDay } from './memoryModel';
+import './SharedMemories.css';
 import './MemoryExport.css';
 
 const ensureFullName = (name: string): string => {
@@ -161,9 +165,12 @@ const TravelAMapSection: React.FC<TravelAMapProps> = ({ markers, colorMap }) => 
 
 export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isTheaterMode, isFoodMode, allRecords }) => {
   const navigate = useNavigate();
+  const today = useMemo(() => dayKey(new Date()), []);
+  const thisYear = Number(today.slice(0, 4));
   const [summaryMode, setSummaryMode] = useState<'all' | 'single'>('all');
-  const [selectedYears, setSelectedYears] = useState<string[]>([]);
-  const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
+  const [range, setRange] = useState<string>('all');
+  const [customStart, setCustomStart] = useState(`${thisYear}-01-01`);
+  const [customEnd, setCustomEnd] = useState(today);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [chinaGeo, setChinaGeo] = useState<any>(null);
   const [worldGeo, setWorldGeo] = useState<any>(null);
@@ -178,7 +185,6 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const [posterLoading, setPosterLoading] = useState(false);
   const summaryAreaRef = useRef<HTMLDivElement>(null);
-  const exportDialogRef = useRef<HTMLDialogElement>(null);
 
   // ECharts refs for getDataURL()
   const chinaMapRef = useRef<any>(null);
@@ -187,13 +193,45 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   const singlePieRef = useRef<any>(null);
   const wordCloudRef = useRef<any>(null);
 
-  useEffect(() => {
-    if (!exportResult) return;
-    exportDialogRef.current?.showModal();
-    return () => {
-      if (exportResult.url) URL.revokeObjectURL(exportResult.url);
+  // Travel records only
+  const travelRecords = useMemo(() => records.filter(r => r.parent_tag === '旅行模式'), [records]);
+
+  const { years, yearNumbers, earliest, latest } = useMemo(() => {
+    const startDates: string[] = [];
+    const endDates: string[] = [];
+    const yearSet = new Set<string>();
+    travelRecords.forEach(r => {
+      const ex = r.extra_data as TravelMetadata | undefined;
+      const s = validDay(ex?.startDate) ? ex!.startDate : r.dateStr;
+      const e = validDay(ex?.endDate) ? ex!.endDate : s;
+      if (validDay(s)) {
+        startDates.push(s);
+        yearSet.add(s.slice(0, 4));
+      }
+      if (validDay(e)) endDates.push(e);
+      const y = r.dateStr?.split('-')[0];
+      if (y) yearSet.add(y);
+    });
+    startDates.sort();
+    endDates.sort();
+    const earliestDate = startDates[0] || `${thisYear}-01-01`;
+    const latestDate = endDates[endDates.length - 1] || today;
+    const firstYear = Math.min(thisYear, Number(earliestDate.slice(0, 4)));
+    const numericYears = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
+    return {
+      years: Array.from(yearSet).sort((a, b) => b.localeCompare(a)),
+      yearNumbers: numericYears,
+      earliest: earliestDate,
+      latest: latestDate,
     };
-  }, [exportResult]);
+  }, [travelRecords, thisYear, today]);
+
+  const { start, end } = useMemo(
+    () => resolveSummaryDateBounds({ range, customStart, customEnd, earliest, latest, today }),
+    [range, customStart, customEnd, earliest, latest, today]
+  );
+  const validRange = validDay(start) && validDay(end) && start <= end;
+  const rangeLabel = `${start.replaceAll('-', '.')} - ${end.replaceAll('-', '.')}`;
 
   // ── Generate long-image poster ──
   const handleGeneratePoster = async () => {
@@ -201,7 +239,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
     setPosterLoading(true);
     try {
       const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll('.export-hide').forEach(el => el.remove());
+      clone.querySelectorAll('.export-hide,.summary-options').forEach(el => el.remove());
 
       const activeMapRef = mapScope === 'china' ? chinaMapRef : worldMapRef;
       snapshotECharts(clone, [
@@ -227,26 +265,16 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         },
       ]);
 
-      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
-      if (headerBlock) {
-        let captionText = '';
-        if (summaryMode === 'all') {
-          const yearText = selectedYears.length === 0 ? '全部年份' : [...selectedYears].sort().map(y => y + '年').join('、');
-          const monthText = selectedMonths.length === 0 ? '全部月份' : [...selectedMonths].map(Number).sort((a, b) => a - b).map(m => m + '月').join('、');
-          const scopeText = mapScope === 'china' ? '中国地图' : '世界地图';
-          captionText = `全部旅行 · ${yearText} · ${monthText} · ${scopeText}`;
-        } else if (selectedTrip) {
-          const ex = selectedTrip.extra_data as TravelMetadata | undefined;
-          const dateRange = ex?.startDate && ex?.endDate ? ` · ${ex.startDate} ~ ${ex.endDate}` : '';
-          captionText = `单次旅行 · ${selectedTrip.title}${dateRange}`;
-        }
-        if (captionText) {
-          const caption = document.createElement('p');
-          caption.textContent = captionText;
-          caption.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#059669;';
-          headerBlock.appendChild(caption);
-        }
+      let captionText = '';
+      if (summaryMode === 'all') {
+        const scopeText = mapScope === 'china' ? '中国地图' : '世界地图';
+        captionText = `全部旅行 · ${rangeLabel} · ${scopeText}`;
+      } else if (selectedTrip) {
+        const ex = selectedTrip.extra_data as TravelMetadata | undefined;
+        const dateRange = ex?.startDate && ex?.endDate ? ` · ${ex.startDate} ~ ${ex.endDate}` : '';
+        captionText = `单次旅行 · ${selectedTrip.title}${dateRange}`;
       }
+      prependExportHeader(clone, '旅行总结', captionText, '#059669');
 
       const footer = document.createElement('footer');
       footer.className = 'travel-export-footer';
@@ -265,13 +293,17 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
           color: #0f172a;
           box-sizing: border-box;
         }
+        .travel-export-page .memory-body {
+          padding: 0;
+          gap: 16px;
+        }
         .travel-export-footer {
           text-align: center;
           color: #059669;
           font-size: 12px;
           letter-spacing: 3px;
           font-weight: 700;
-          padding: 18px 10px 6px;
+          padding: 10px;
         }
       `;
 
@@ -299,16 +331,6 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
       setPosterLoading(false);
     }
   };
-
-  // Travel records only
-  const travelRecords = useMemo(() => records.filter(r => r.parent_tag === '旅行模式'), [records]);
-
-  // Years from travel records
-  const years = useMemo(() => {
-    const s = new Set<string>();
-    travelRecords.forEach(r => { const y = r.dateStr?.split('-')[0]; if (y) s.add(y); });
-    return Array.from(s).sort((a, b) => b.localeCompare(a));
-  }, [travelRecords]);
 
   // Load maps — china deferred, world on-demand
   const worldLoadedRef = useRef(false);
@@ -340,14 +362,16 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
   // Filtered records (all-trips mode)
   const filteredRecords = useMemo(() => {
+    if (!validRange) return [];
     return travelRecords.filter(r => {
-      const [y, m] = r.dateStr?.split('-') || [];
-      const mStr = parseInt(m, 10).toString();
-      if (selectedYears.length > 0 && !selectedYears.includes(y)) return false;
-      if (selectedMonths.length > 0 && !selectedMonths.includes(mStr)) return false;
-      return true;
+      if (range === 'all') return true;
+      const ex = r.extra_data as TravelMetadata | undefined;
+      const recStart = validDay(ex?.startDate) ? ex!.startDate : r.dateStr;
+      const recEnd = validDay(ex?.endDate) && ex!.endDate >= recStart ? ex!.endDate : recStart;
+      if (!recStart) return false;
+      return recStart <= end && recEnd >= start;
     });
-  }, [travelRecords, selectedYears, selectedMonths]);
+  }, [travelRecords, range, start, end, validRange]);
 
   // Resolve linked records
   const getLinkedRecords = (record: EventRecord): EventRecord[] => {
@@ -576,42 +600,58 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   }, [selectedTripId, travelRecords]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 p-4 sm:p-10 pb-20">
-      <div ref={summaryAreaRef} className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/')} className="p-2.5 bg-white  hover:bg-gray-50  rounded-xl transition-all border border-gray-100  shadow-sm text-slate-700 export-hide">
-              <ArrowLeft size={20} />
-            </button>
-            <div data-export-header="true">
-              <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
-                <Palmtree className="text-emerald-500" /> 旅行总结
-              </h1>
-              <p className="text-xs text-slate-400 font-medium tracking-widest uppercase">Travel Analytics</p>
-            </div>
-          </div>
+    <main
+      className="memory-page"
+      style={{ ['--space' as string]: '#059669' }}
+      aria-label="旅行总结"
+    >
+      <header className="memory-top">
+        <button type="button" aria-label="返回主页" onClick={() => navigate('/')}>
+          <ArrowLeft size={21} />
+        </button>
+        <h1>旅行总结</h1>
+        <div className="summary-toolbar">
+          <SummaryFilter
+            open={showFilterPanel}
+            toggle={() => setShowFilterPanel(!showFilterPanel)}
+          />
+          <SummaryExportButton
+            busy={posterLoading}
+            disabled={
+              (summaryMode === 'all' && (!validRange || filteredRecords.length === 0)) ||
+              (summaryMode === 'single' && !selectedTrip)
+            }
+            onClick={handleGeneratePoster}
+          />
+        </div>
+      </header>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 w-2/3 sm:w-auto export-hide">
-            {/* Mode Tabs */}
-            <div className="flex bg-gray-100  rounded-lg p-0.5 sm:p-1 shrink-0">
-              <button onClick={() => setSummaryMode('all')} className={`h-7 sm:h-auto px-2.5 sm:px-4 sm:py-1.5 rounded-md text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${summaryMode === 'all' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                全部
-              </button>
-              <button onClick={() => setSummaryMode('single')} className={`h-7 sm:h-auto px-2.5 sm:px-4 sm:py-1.5 rounded-md text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${summaryMode === 'single' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                单次
-              </button>
-            </div>
-            {summaryMode === 'all' && (
-              <button onClick={() => setShowFilterPanel(!showFilterPanel)} className={`h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md whitespace-nowrap ${showFilterPanel ? 'bg-emerald-600 text-white' : 'bg-white  text-emerald-600'}`}>
-                <Filter size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" /> 筛选
-              </button>
-            )}
-            {((summaryMode === 'all' && filteredRecords.length > 0) || (summaryMode === 'single' && !!selectedTrip)) && (
-              <button onClick={handleGeneratePoster} disabled={posterLoading} className="h-8 sm:h-auto flex-1 sm:flex-none flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md bg-gradient-to-r from-emerald-500 to-teal-500 text-white disabled:opacity-50 whitespace-nowrap">
-                {posterLoading ? <Loader2 size={14} className="sm:w-[18px] sm:h-[18px] shrink-0 animate-spin" /> : <Share2 size={14} className="sm:w-[18px] sm:h-[18px] shrink-0" />} {posterLoading ? '生成中...' : '导出海报'}
-              </button>
-            )}
+      <div ref={summaryAreaRef} className="memory-body">
+        {/* Mode Switch Bar */}
+        <div className="flex items-center justify-between gap-3 export-hide">
+          <div className="inline-flex bg-white border border-gray-100 shadow-sm rounded-xl p-1">
+            <button
+              type="button"
+              onClick={() => setSummaryMode('all')}
+              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                summaryMode === 'all'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              全部旅行
+            </button>
+            <button
+              type="button"
+              onClick={() => setSummaryMode('single')}
+              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                summaryMode === 'single'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              单次旅行
+            </button>
           </div>
         </div>
 
@@ -620,44 +660,41 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
           <>
             {/* Filter Panel */}
             {showFilterPanel && (
-              <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300 export-hide">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                    <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
-                      <Calendar size={14} className="text-emerald-500" /> 年份
-                    </h4>
-                    <div className="flex flex-wrap gap-2">
-                      {years.map(y => (
-                        <button key={y} onClick={() => setSelectedYears(prev => prev.includes(y) ? prev.filter(i => i !== y) : [...prev, y])}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${selectedYears.includes(y) ? 'border-emerald-600 bg-emerald-50  text-emerald-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
-                        >{y}年</button>
-                      ))}
-                      {years.length > 0 && (
-                        <button onClick={() => setSelectedYears([])} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedYears.length === 0 ? 'bg-emerald-600 text-white' : 'bg-gray-100  text-gray-400 opacity-60'}`}>全选</button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="space-y-4">
-                    <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
-                      <TrendingUp size={14} className="text-blue-500" /> 月份
-                    </h4>
-                    <div className="flex flex-wrap gap-2">
-                      <button onClick={() => setSelectedMonths([])} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedMonths.length === 0 ? 'bg-blue-600 text-white' : 'bg-gray-100  text-gray-400 opacity-60'}`}>全部月份</button>
-                      {Array.from({ length: 12 }, (_, i) => (i + 1).toString()).map(m => (
-                        <button key={m} onClick={() => setSelectedMonths(prev => prev.includes(m) ? prev.filter(i => i !== m) : [...prev, m])}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${selectedMonths.includes(m) ? 'border-blue-600 bg-blue-50  text-blue-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
-                        >{m}月</button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <SummaryFilterPanel
+                range={
+                  <SummaryDateRange
+                    presets={summaryPresetsWithAll}
+                    preset={range}
+                    onPreset={setRange}
+                    start={customStart}
+                    end={customEnd}
+                    maxStart="2099-12-31"
+                    maxEnd="2099-12-31"
+                    onStart={setCustomStart}
+                    onEnd={setCustomEnd}
+                    label={rangeLabel}
+                    extra={
+                      <PastYearSelect
+                        years={yearNumbers}
+                        thisYear={thisYear}
+                        range={range}
+                        onChange={setRange}
+                      />
+                    }
+                  />
+                }
+              />
             )}
+
+            {!validRange && (
+              <p role="alert" className="memory-warning">请选择有效的日期范围</p>
+            )}
+
             {/* Stats Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white  p-5 rounded-xl border border-gray-100  shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-emerald-100  rounded-lg"><Palmtree size={18} className="text-emerald-600" /></div>
+                  <div className="p-2 bg-emerald-100 rounded-lg"><Palmtree size={18} className="text-emerald-600" /></div>
                   <span className="text-sm font-black text-slate-500 uppercase tracking-tighter">旅行次数</span>
                 </div>
                 <div className="flex items-baseline gap-1">
@@ -665,9 +702,9 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                   <span className="text-xs font-bold text-gray-400 uppercase">次</span>
                 </div>
               </div>
-              <div className="bg-white  p-5 rounded-xl border border-gray-100  shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-blue-100  rounded-lg"><Calendar size={18} className="text-blue-600" /></div>
+                  <div className="p-2 bg-blue-100 rounded-lg"><Calendar size={18} className="text-blue-600" /></div>
                   <span className="text-sm font-black text-slate-500 uppercase tracking-tighter">总天数</span>
                 </div>
                 <div className="flex items-baseline gap-1">
@@ -675,9 +712,9 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                   <span className="text-xs font-bold text-gray-400 uppercase">天</span>
                 </div>
               </div>
-              <div className="bg-white  p-5 rounded-xl border border-gray-100  shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-purple-100  rounded-lg"><MapPin size={18} className="text-purple-600" /></div>
+                  <div className="p-2 bg-purple-100 rounded-lg"><MapPin size={18} className="text-purple-600" /></div>
                   <span className="text-sm font-black text-slate-500 uppercase tracking-tighter">目的地</span>
                 </div>
                 <div className="flex items-baseline gap-1">
@@ -685,7 +722,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                   <span className="text-xs font-bold text-gray-400 uppercase">个</span>
                 </div>
               </div>
-              <div className="bg-emerald-600 p-5 rounded-xl shadow-xl shadow-emerald-500/20 text-white">
+              <div className="bg-emerald-600 p-5 rounded-2xl shadow-xl shadow-emerald-500/20 text-white">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 bg-white/20 rounded-lg"><Ticket size={18} className="text-white" /></div>
                   <span className="text-sm font-black text-emerald-100 uppercase tracking-tighter">总支出</span>
@@ -703,7 +740,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               const sideCards: React.ReactNode[] = [];
               if (stats.totalSpend > 0) {
                 sideCards.push(
-                  <div key="expense" className="bg-white  rounded-xl border border-gray-100  shadow-sm p-4">
+                  <div key="expense" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
                     <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2">
                       <Ticket size={18} className="text-emerald-600" /> 支出类目占比
                     </h3>
@@ -776,7 +813,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               const hasSide = sideCards.length > 0;
               return (
                 <div className={`grid gap-6 ${hasSide ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
-                  <div className={`bg-white  rounded-xl border border-gray-100  shadow-sm min-h-[420px] relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
+                  <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
                     <div className="flex items-center justify-between p-4">
                       <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
                         <MapPin size={22} className="text-emerald-600" /> 旅行足迹
@@ -811,30 +848,31 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         {summaryMode === 'single' && (
           <div className="space-y-6">
             {/* Year/Month selector */}
-            <div className="bg-white  rounded-xl border border-gray-100  p-6 shadow-sm space-y-8 export-hide">
+            {(showFilterPanel || !selectedTrip) && (
+            <div className="summary-options bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-6 animate-in fade-in zoom-in duration-300 export-hide">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
-                    <Calendar size={14} className="text-emerald-500" /> 年份
+                  <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+                    <Calendar size={14} className="text-blue-500" /> 年份
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {years.map(y => (
-                      <button key={y} onClick={() => { setSingleYear(singleYear === y ? '' : y); setSelectedTripId(null); }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${singleYear === y ? 'border-emerald-600 bg-emerald-50  text-emerald-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
+                      <button key={y} type="button" onClick={() => { setSingleYear(singleYear === y ? '' : y); setSelectedTripId(null); }}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${singleYear === y ? 'bg-blue-600 text-white border-transparent shadow-sm' : 'bg-gray-50 text-gray-500 border-gray-100 hover:border-blue-200'}`}
                       >{y}年</button>
                     ))}
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
+                  <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
                     <TrendingUp size={14} className="text-blue-500" /> 月份
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={() => { setSingleMonth(''); setSelectedTripId(null); }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${!singleMonth ? 'bg-blue-600 text-white' : 'bg-gray-100  text-gray-400 opacity-60'}`}>全部月份</button>
+                    <button type="button" onClick={() => { setSingleMonth(''); setSelectedTripId(null); }}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${!singleMonth ? 'bg-blue-600 text-white border-transparent shadow-sm' : 'bg-gray-50 text-gray-500 border-gray-100 hover:border-blue-200'}`}>全部月份</button>
                     {Array.from({ length: 12 }, (_, i) => (i + 1).toString()).map(m => (
-                      <button key={m} onClick={() => { setSingleMonth(singleMonth === m ? '' : m); setSelectedTripId(null); }}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${singleMonth === m ? 'border-blue-600 bg-blue-50  text-blue-600' : 'border-gray-100  text-gray-400 opacity-60'}`}
+                      <button key={m} type="button" onClick={() => { setSingleMonth(singleMonth === m ? '' : m); setSelectedTripId(null); }}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${singleMonth === m ? 'bg-blue-600 text-white border-transparent shadow-sm' : 'bg-gray-50 text-gray-500 border-gray-100 hover:border-blue-200'}`}
                       >{m}月</button>
                     ))}
                   </div>
@@ -844,19 +882,19 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               {/* Trip selection */}
               {singleTripOptions.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-sm font-black text-gray-800  uppercase tracking-widest flex items-center gap-2">
-                    <Palmtree size={14} className="text-emerald-500" /> 选择旅行 ({singleTripOptions.length})
+                  <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+                    <Palmtree size={14} className="text-blue-500" /> 选择旅行 ({singleTripOptions.length})
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {singleTripOptions.map(r => {
                       const ex = r.extra_data as TravelMetadata | undefined;
                       return (
-                        <button key={r.id} onClick={() => setSelectedTripId(selectedTripId === r.id ? null : r.id)}
-                          className={`p-3 rounded-xl text-left transition-all border-2 ${selectedTripId === r.id ? 'border-emerald-500 bg-emerald-50  shadow-md' : 'border-gray-100  hover:border-gray-200 '}`}>
-                          <div className="text-sm font-black text-slate-800  truncate">{r.title}</div>
+                        <button key={r.id} type="button" onClick={() => setSelectedTripId(selectedTripId === r.id ? null : r.id)}
+                          className={`p-3 rounded-xl text-left transition-all border ${selectedTripId === r.id ? 'border-blue-500 bg-blue-50 shadow-sm' : 'border-gray-100 bg-gray-50/40 hover:border-blue-200'}`}>
+                          <div className="text-sm font-black text-slate-800 truncate">{r.title}</div>
                           <div className="text-[10px] text-gray-400 mt-1">{ex?.startDate} ~ {ex?.endDate}</div>
                           {(ex?.destinations || []).length > 0 && (
-                            <div className="text-[10px] text-emerald-500 mt-0.5 truncate">📍 {(ex?.destinations || []).join('、')}</div>
+                            <div className="text-[10px] text-emerald-600 mt-0.5 truncate">📍 {(ex?.destinations || []).join('、')}</div>
                           )}
                         </button>
                       );
@@ -865,6 +903,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                 </div>
               )}
             </div>
+            )}
 
             {/* Selected trip details */}
             {selectedTrip && (() => {
@@ -1161,45 +1200,20 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         )}
 
         {/* Footer */}
-        <div className="mt-8 pb-6 text-center export-hide">
-          <p className="text-[12px] text-[#bbb]  leading-relaxed">
+        <div className="mt-4 pb-2 text-center export-hide">
+          <p className="text-[12px] text-[#bbb] leading-relaxed">
             本站为非营利性技术实验项目。用户数据存储于受保护的私有数据库。
           </p>
         </div>
       </div>
 
-      {/* ── Long-Image Preview Modal ── */}
-      {exportResult && (
-        <dialog
-          ref={exportDialogRef}
-          className="memory-output"
-          style={{ ['--memory-ink' as string]: '#059669' }}
-          onClose={() => setExportResult(undefined)}
-          aria-label="长图预览"
-        >
-          <div>
-            <strong>长图预览</strong>
-            {exportResult.url && (
-              <a href={exportResult.url} download="旅行总结.png">
-                保存长图
-              </a>
-            )}
-            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
-              <X size={18} />
-            </button>
-          </div>
-          <p>{exportResult.note}</p>
-          {exportResult.url && (
-            <section>
-              <img
-                src={exportResult.url}
-                alt="旅行总结长图"
-                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
-              />
-            </section>
-          )}
-        </dialog>
-      )}
-    </div>
+      <SummaryPreviewDialog
+        result={exportResult}
+        filename="旅行总结.png"
+        alt="旅行总结长图"
+        accent="#059669"
+        onClose={() => setExportResult(undefined)}
+      />
+    </main>
   );
 };

@@ -1,24 +1,21 @@
-import {SummaryFilter} from './SummaryFilter'
+import {SummaryExportButton,SummaryFilter,SummaryPreviewDialog} from './SummaryFilter'
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
-  CalendarCheck,
   CalendarDays,
   CheckSquare,
   Square,
-  Share2,
-  Loader2,
-  X,
   ChevronRight,
   Trophy,
   Sparkles,
 } from 'lucide-react'
 import type { DailyRecord } from '../types'
 import { getPosterSafeColor } from '../utils/colors'
-import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng } from '../utils/longImageExport'
+import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport'
 import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import { showNotice } from './Feedback'
+import './SharedMemories.css'
 import './MemoryExport.css'
 
 interface HabitSummaryProps {
@@ -55,7 +52,6 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>()
 
   const summaryAreaRef = useRef<HTMLDivElement>(null)
-  const exportDialogRef = useRef<HTMLDialogElement>(null)
 
   // Auto-select all habits on initial load
   useEffect(() => {
@@ -63,14 +59,6 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
       setSelectedHabitIds(records.map((r) => r.id))
     }
   }, [records])
-
-  useEffect(() => {
-    if (!exportResult) return
-    exportDialogRef.current?.showModal()
-    return () => {
-      if (exportResult.url) URL.revokeObjectURL(exportResult.url)
-    }
-  }, [exportResult])
 
   const { startDate, endDate } = useMemo(() => {
     const now = new Date()
@@ -331,16 +319,14 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
     setIsExporting(true)
     try {
       const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement
-      clone.querySelectorAll('.export-hide').forEach((el) => el.remove())
+      clone.querySelectorAll('.export-hide,.summary-options').forEach((el) => el.remove())
 
-      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]')
-      if (headerBlock) {
-        const caption = document.createElement('p')
-        caption.textContent = `${rangeLabel} · ${selectedHabits.length} 项习惯`
-        caption.style.cssText =
-          'margin-top:6px;font-size:12px;font-weight:700;color:#2563eb;'
-        headerBlock.appendChild(caption)
-      }
+      prependExportHeader(
+        clone,
+        '打卡总结',
+        `${rangeLabel} · ${selectedHabits.length} 项习惯`,
+        '#2563eb'
+      )
 
       const footer = document.createElement('footer')
       footer.className = 'habit-export-footer'
@@ -359,6 +345,10 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
           color: #0f172a;
           box-sizing: border-box;
         }
+        .habit-export-page .memory-body {
+          padding: 0;
+          gap: 16px;
+        }
         .habit-export-page [data-export-stats="true"] > div {
           grid-column: span 1 / span 1 !important;
         }
@@ -368,7 +358,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
           font-size: 12px;
           letter-spacing: 3px;
           font-weight: 700;
-          padding: 18px 10px 6px;
+          padding: 10px;
         }
       `
 
@@ -396,45 +386,30 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300 pb-20">
-      <div ref={summaryAreaRef} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/')}
-              className="p-2.5 bg-white hover:bg-gray-50 rounded-xl transition-all border border-gray-100 shadow-sm text-slate-900 export-hide"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div data-export-header="true">
-              <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
-                <CalendarCheck className="text-blue-500" />
-                打卡总结
-              </h1>
-              <p className="text-xs text-slate-400 font-medium tracking-widest uppercase">
-                Habit Analytics
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 export-hide">
-            <SummaryFilter open={showFilterPanel} toggle={()=>setShowFilterPanel(!showFilterPanel)}/>
-            <button
-              onClick={handleExport}
-              disabled={isExporting || !summary}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-blue-500/20 transition-all active:scale-95 disabled:opacity-50"
-            >
-              {isExporting ? (
-                <Loader2 size={18} className="animate-spin" />
-              ) : (
-                <Share2 size={18} />
-              )}
-              <span className="text-sm font-bold">{isExporting ? '生成中...' : '导出海报'}</span>
-            </button>
-          </div>
+    <main
+      className="memory-page"
+      style={{ ['--space' as string]: '#2563eb' }}
+      aria-label="打卡总结"
+    >
+      <header className="memory-top">
+        <button type="button" aria-label="返回主页" onClick={() => navigate('/')}>
+          <ArrowLeft size={21} />
+        </button>
+        <h1>打卡总结</h1>
+        <div className="summary-toolbar">
+          <SummaryFilter
+            open={showFilterPanel}
+            toggle={() => setShowFilterPanel(!showFilterPanel)}
+          />
+          <SummaryExportButton
+            busy={isExporting}
+            disabled={!summary}
+            onClick={handleExport}
+          />
         </div>
+      </header>
 
+      <div ref={summaryAreaRef} className="memory-body">
         {/* Filter Panel */}
         {showFilterPanel && (
           <SummaryFilterPanel range={<SummaryDateRange presets={summaryPresets} preset={preset} onPreset={setPreset}
@@ -777,38 +752,13 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
         </div>
       </div>
 
-      {/* Long-Image Preview Modal */}
-      {exportResult && (
-        <dialog
-          ref={exportDialogRef}
-          className="memory-output"
-          style={{ ['--memory-ink' as string]: '#2563eb' }}
-          onClose={() => setExportResult(undefined)}
-          aria-label="长图预览"
-        >
-          <div>
-            <strong>长图预览</strong>
-            {exportResult.url && (
-              <a href={exportResult.url} download="打卡总结.png">
-                保存长图
-              </a>
-            )}
-            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
-              <X size={18} />
-            </button>
-          </div>
-          <p>{exportResult.note}</p>
-          {exportResult.url && (
-            <section>
-              <img
-                src={exportResult.url}
-                alt="打卡总结长图"
-                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
-              />
-            </section>
-          )}
-        </dialog>
-      )}
-    </div>
+      <SummaryPreviewDialog
+        result={exportResult}
+        filename="打卡总结.png"
+        alt="打卡总结长图"
+        accent="#2563eb"
+        onClose={() => setExportResult(undefined)}
+      />
+    </main>
   )
 }

@@ -1,12 +1,16 @@
 import {showNotice} from './Feedback'
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, TrendingUp, CheckSquare, Square, Filter, Share2, X, Loader2, Users } from 'lucide-react';
+import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, TrendingUp, CheckSquare, Square, Users } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts/core';
 import type { EventRecord, RecordTag, TheaterMetadata } from '../types';
-import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
 import { provinceData } from '../utils/cityData';
+import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
+import { dayKey, validDay } from './memoryModel';
+import './SharedMemories.css';
 import './MemoryExport.css';
 
 const ensureFullName = (name: string): string => {
@@ -45,8 +49,11 @@ interface TheaterSummaryProps {
 
 export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags }) => {
   const navigate = useNavigate();
-  const [selectedYears, setSelectedYears] = useState<string[]>([]);
-  const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
+  const today = useMemo(() => dayKey(new Date()), []);
+  const thisYear = Number(today.slice(0, 4));
+  const [range, setRange] = useState<string>('all');
+  const [customStart, setCustomStart] = useState(`${thisYear}-01-01`);
+  const [customEnd, setCustomEnd] = useState(today);
 
   // Phase 208: Dynamically derive theater tags from DB
   const theaterTags = useMemo(() => tags.filter(t => t.tag_type === 'theatre'), [tags]);
@@ -61,20 +68,9 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
   const [chinaGeo, setChinaGeo] = useState<any>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
-  const exportDialogRef = useRef<HTMLDialogElement>(null);
   const summaryAreaRef = useRef<HTMLDivElement>(null);
   const echartsRef = useRef<any>(null);
   const pieChartRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (!exportResult) return;
-    exportDialogRef.current?.showModal();
-    return () => {
-      if (exportResult.url) URL.revokeObjectURL(exportResult.url);
-    };
-  }, [exportResult]);
-
-  // selectedYears [] = all years (no filter applied)
 
   // Load China Map Data
   useEffect(() => {
@@ -87,35 +83,44 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       .catch(() => {});
   }, []);
 
-  const years = useMemo(() => {
-    const yearsSet = new Set<string>();
-    records.forEach(r => {
-      const year = r.dateStr?.split('-')[0];
-      if (year) yearsSet.add(year);
+  const theaterPool = useMemo(() => {
+    return records.filter(r => {
+      const rTags = r.tagIds?.map(id => tags.find(t => t.id === id)?.name).filter(Boolean) as string[];
+      return r.parent_tag === '演出模式' || rTags.some(name => theaterTagNames.has(name));
     });
-    return Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
-  }, [records]);
+  }, [records, tags, theaterTagNames]);
+
+  const { years, earliest, latest } = useMemo(() => {
+    const dates = theaterPool.map(r => r.dateStr).filter(validDay).sort();
+    const earliestDate = dates[0] || `${thisYear}-01-01`;
+    const latestDate = dates[dates.length - 1] || today;
+    const firstYear = Math.min(thisYear, Number(earliestDate.slice(0, 4)));
+    const yearList = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
+    return { years: yearList, earliest: earliestDate, latest: latestDate };
+  }, [theaterPool, thisYear, today]);
+
+  const { start, end } = useMemo(
+    () => resolveSummaryDateBounds({ range, customStart, customEnd, earliest, latest, today }),
+    [range, customStart, customEnd, earliest, latest, today]
+  );
+  const validRange = validDay(start) && validDay(end) && start <= end;
+  const rangeLabel = `${start.replaceAll('-', '.')} - ${end.replaceAll('-', '.')}`;
 
   const filteredRecords = useMemo(() => {
+    if (!validRange) return [];
     return records.filter(r => {
-      // Category filter: include records that either have a selected theatre tag,
-      // OR have parent_tag '演出模式' but no theatre sub-tags (only when ALL tags are selected).
       const rTags = r.tagIds?.map(id => tags.find(t => t.id === id)?.name).filter(Boolean) as string[];
       const hasSelectedTag = rTags.some(name => selectedTagNames.includes(name));
       const isTheaterWithNoSubTag = r.parent_tag === '演出模式' && !rTags.some(name => theaterTagNames.has(name));
       const allTagsSelected = selectedTagNames.length === theaterTags.length;
       if (!hasSelectedTag && !(isTheaterWithNoSubTag && allTagsSelected)) return false;
 
-      // Time filter
-      const [y, m] = r.dateStr?.split('-') || [];
-      const mStr = parseInt(m, 10).toString();
-      
-      if (selectedYears.length > 0 && !selectedYears.includes(y)) return false;
-      if (selectedMonths.length > 0 && !selectedMonths.includes(mStr)) return false;
-      
+      if (range !== 'all') {
+        if (!r.dateStr || r.dateStr < start || r.dateStr > end) return false;
+      }
       return true;
     });
-  }, [records, tags, selectedYears, selectedMonths, selectedTagNames]);
+  }, [records, tags, theaterTags.length, theaterTagNames, selectedTagNames, range, start, end, validRange]);
 
   // Aggregated Data
   const stats = useMemo(() => {
@@ -358,7 +363,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
 
     try {
       const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll('.export-hide').forEach(el => el.remove());
+      clone.querySelectorAll('.export-hide,.summary-options').forEach(el => el.remove());
 
       // Replace live ECharts canvases with crisp PNG snapshots
       snapshotECharts(clone, [
@@ -366,17 +371,10 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
         { selector: '[data-export-chart="pie"]', instance: pieChartRef.current?.getEchartsInstance?.(), alt: '观看类别构成' },
       ]);
 
-      // Append active filter summary to the cloned header
-      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
-      if (headerBlock) {
-        const yearText = selectedYears.length === 0 ? '全部年份' : [...selectedYears].sort().map(y => y + '年').join('、');
-        const monthText = selectedMonths.length === 0 ? '全部月份' : [...selectedMonths].map(Number).sort((a, b) => a - b).map(m => m + '月').join('、');
-        const tagText = selectedTagNames.length === theaterTags.length ? '全部类别' : (selectedTagNames.length > 0 ? selectedTagNames.join('、') : '未选类别');
-        const caption = document.createElement('p');
-        caption.textContent = `${yearText} · ${monthText} · ${tagText}`;
-        caption.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#7c3aed;';
-        headerBlock.appendChild(caption);
-      }
+      const tagText = selectedTagNames.length === theaterTags.length
+        ? '全部类别'
+        : (selectedTagNames.length > 0 ? selectedTagNames.join('、') : '未选类别');
+      prependExportHeader(clone, '观演总结', `${rangeLabel} · ${tagText}`, '#7c3aed');
 
       const footer = document.createElement('footer');
       footer.className = 'theater-export-footer';
@@ -395,6 +393,10 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           color: #0f172a;
           box-sizing: border-box;
         }
+        .theater-export-page .memory-body {
+          padding: 0;
+          gap: 16px;
+        }
         .theater-export-page [data-export-stats="true"] > div {
           grid-column: span 1 / span 1 !important;
         }
@@ -404,7 +406,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           font-size: 12px;
           letter-spacing: 3px;
           font-weight: 700;
-          padding: 18px 10px 6px;
+          padding: 10px;
         }
       `;
 
@@ -464,144 +466,111 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
   }, [stats]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] p-4 sm:p-10 transition-colors duration-300 pb-20">
-      <div className="max-w-6xl mx-auto space-y-8" ref={summaryAreaRef} data-summary-area="true">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <button 
-              onClick={() => navigate('/')}
-              className="p-2.5 bg-white hover:bg-gray-50 rounded-xl transition-all border border-gray-100 shadow-sm text-slate-900 export-hide"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div data-export-header="true">
-              <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
-                <Theater className="text-purple-600" />
-                观演总结
-              </h1>
-              <p className="text-xs text-slate-400 font-medium tracking-widest uppercase">Theater Analytics</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowFilterPanel(!showFilterPanel)}
-              className={`flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all export-hide shadow-sm hover:shadow-md ${showFilterPanel ? 'bg-purple-600 text-white' : 'bg-white text-purple-600'}`}
-            >
-              <Filter size={20} />
-              筛选记录
-            </button>
-            
-            <button
-              onClick={handleExport}
-              disabled={isExporting}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-purple-500/20 transition-all active:scale-95 disabled:opacity-50 export-hide"
-            >
-              {isExporting ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />}
-              <span className="text-sm font-bold">{isExporting ? '生成中...' : '导出海报'}</span>
-            </button>
-          </div>
+    <main
+      className="memory-page"
+      style={{ ['--space' as string]: '#7c3aed' }}
+      aria-label="观演总结"
+    >
+      <header className="memory-top">
+        <button type="button" aria-label="返回主页" onClick={() => navigate('/')}>
+          <ArrowLeft size={21} />
+        </button>
+        <h1>观演总结</h1>
+        <div className="summary-toolbar">
+          <SummaryFilter
+            open={showFilterPanel}
+            toggle={() => setShowFilterPanel(!showFilterPanel)}
+          />
+          <SummaryExportButton
+            busy={isExporting}
+            disabled={!validRange}
+            onClick={handleExport}
+          />
         </div>
+      </header>
 
-        {/* Advanced Filters Panel */}
+      <div className="memory-body" ref={summaryAreaRef} data-summary-area="true">
+        {/* Filter Panel */}
         {showFilterPanel && (
-          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300 export-hide">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* Year Filter */}
-              <div className="space-y-4">
+          <SummaryFilterPanel
+            range={
+              <SummaryDateRange
+                presets={summaryPresetsWithAll}
+                preset={range}
+                onPreset={setRange}
+                start={customStart}
+                end={customEnd}
+                maxStart="2099-12-31"
+                maxEnd="2099-12-31"
+                onStart={setCustomStart}
+                onEnd={setCustomEnd}
+                label={rangeLabel}
+                extra={
+                  <PastYearSelect
+                    years={years}
+                    thisYear={thisYear}
+                    range={range}
+                    onChange={setRange}
+                  />
+                }
+              />
+            }
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
                 <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <Calendar size={14} className="text-purple-500" /> 年份
+                  <LayoutGrid size={14} className="text-blue-500" /> 标签筛选
                 </h4>
-                <div className="flex flex-wrap gap-2">
-                  {years.map(y => (
-                    <button
-                      key={y}
-                      onClick={() => setSelectedYears(prev => 
-                        prev.includes(y) ? prev.filter(item => item !== y) : [...prev, y]
-                      )}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${
-                        selectedYears.includes(y) 
-                          ? 'border-purple-600 bg-purple-50 text-purple-600 shadow-sm' 
-                          : 'border-gray-100 text-gray-400 hover:border-gray-200 opacity-60'
-                      }`}
-                    >
-                      {y}年
-                    </button>
-                  ))}
-                  {years.length > 0 && (
-                    <button
-                      onClick={() => setSelectedYears([])}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedYears.length === 0 ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-400 opacity-60'}`}
-                    >
-                      全选
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Month Filter */}
-              <div className="space-y-4">
-                <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <TrendingUp size={14} className="text-blue-500" /> 月份
-                </h4>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex gap-2">
                   <button
-                    onClick={() => setSelectedMonths([])}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedMonths.length === 0 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400 opacity-60'}`}
+                    type="button"
+                    onClick={() => setSelectedTagNames(theaterTags.map(t => t.name))}
+                    className="text-xs font-bold text-blue-600 hover:underline"
                   >
-                    全部月份
+                    全选
                   </button>
-                  {Array.from({ length: 12 }, (_, i) => (i + 1).toString()).map(m => (
-                    <button
-                      key={m}
-                      onClick={() => setSelectedMonths(prev => 
-                        prev.includes(m) ? prev.filter(item => item !== m) : [...prev, m]
-                      )}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${
-                        selectedMonths.includes(m) 
-                          ? 'border-blue-600 bg-blue-50 text-blue-600 shadow-sm' 
-                          : 'border-gray-100 text-gray-400 hover:border-gray-200 opacity-60'
-                      }`}
-                    >
-                      {m}月
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTagNames([])}
+                    className="text-xs font-bold text-slate-400 hover:underline"
+                  >
+                    清空
+                  </button>
                 </div>
               </div>
-
-              {/* Tag Categories filter */}
-              <div className="space-y-4">
-                <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <LayoutGrid size={14} className="text-emerald-500" /> 标签筛选
-                </h4>
-                <div className="flex flex-wrap gap-2">
-                  {theaterTags.map(t => t.name).map(tagName => (
+              <div className="flex flex-wrap gap-2">
+                {theaterTags.map(t => t.name).map(tagName => {
+                  const active = selectedTagNames.includes(tagName);
+                  return (
                     <button
                       key={tagName}
-                      onClick={() => setSelectedTagNames(prev => 
+                      type="button"
+                      onClick={() => setSelectedTagNames(prev =>
                         prev.includes(tagName) ? prev.filter(t => t !== tagName) : [...prev, tagName]
                       )}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 ${
-                        selectedTagNames.includes(tagName)
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-600 shadow-sm'
-                          : 'border-gray-100 text-gray-400 opacity-60'
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all ${
+                        active
+                          ? 'bg-blue-50 text-blue-700 border-blue-500 shadow-sm'
+                          : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-blue-200'
                       }`}
                     >
-                      {selectedTagNames.includes(tagName) ? <CheckSquare size={14} /> : <Square size={14} />}
+                      {active ? <CheckSquare size={12} /> : <Square size={12} />}
                       {tagName}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          </SummaryFilterPanel>
         )}
 
+        {!validRange && (
+          <p role="alert" className="memory-warning">请选择有效的日期范围</p>
+        )}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-export-stats="true">
-          <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-purple-100 rounded-lg">
                 <LayoutGrid size={18} className="text-purple-600" />
@@ -614,7 +583,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <MapPin size={18} className="text-blue-600" />
@@ -629,7 +598,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm col-span-2 lg:col-span-1">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-green-100 rounded-lg">
                 <TrendingUp size={18} className="text-green-600" />
@@ -644,7 +613,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-purple-600 p-5 rounded-xl shadow-xl shadow-purple-500/20 text-white col-span-2 lg:col-span-1">
+          <div className="bg-purple-600 p-5 rounded-2xl shadow-xl shadow-purple-500/20 text-white col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-white/20 rounded-lg">
                 <Ticket size={18} className="text-white" />
@@ -661,7 +630,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
         {/* Charts Middle Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Map Chart */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col transition-all">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col transition-all">
             <div className="absolute top-4 left-4 z-10 px-2 py-1">
               <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
                 <MapPin size={22} className="text-purple-600" />
@@ -687,7 +656,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           </div>
 
           {/* Loyalty Section */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col transition-all">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col transition-all">
             <div className="absolute top-4 left-4 z-10 px-2 py-1">
               <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="red" stroke="red" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -727,7 +696,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           </div>
 
           {/* Pie Chart */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden transition-all">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden transition-all">
             <div className="absolute top-4 left-4 z-10 px-2 py-1">
               <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
                 <Calendar size={22} className="text-blue-500" />
@@ -748,7 +717,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
         </div>
 
         {/* Bottom Section: Top 5 */}
-        <div className="bg-white text-slate-900 border border-slate-100 rounded-xl p-8 sm:p-10 shadow-sm relative overflow-hidden transition-all">
+        <div className="bg-white text-slate-900 border border-slate-100 rounded-2xl p-8 sm:p-10 shadow-sm relative overflow-hidden transition-all">
           {/* Accent decoration */}
           <div className="absolute -top-20 -right-20 w-60 h-60 bg-purple-500/20 blur-[100px] rounded-full" />
           <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-blue-500/10 blur-[100px] rounded-full" />
@@ -794,48 +763,21 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
         </div>
+        {/* Global Footer Disclaimer */}
+        <div className="mt-4 pb-2 text-center px-4 export-hide">
+          <p className="text-[12px] text-[#bbb] leading-relaxed">
+            本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
+          </p>
+        </div>
       </div>
 
-      {/* Poster Export Preview Modal */}
-      {exportResult && (
-        <dialog
-          ref={exportDialogRef}
-          className="memory-output"
-          style={{ ['--memory-ink' as string]: '#7c3aed' }}
-          onClose={() => setExportResult(undefined)}
-          aria-label="长图预览"
-        >
-          <div>
-            <strong>长图预览</strong>
-            {exportResult.url && (
-              <a href={exportResult.url} download="观演总结.png">
-                保存长图
-              </a>
-            )}
-            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
-              <X size={18} />
-            </button>
-          </div>
-          <p>{exportResult.note}</p>
-          {exportResult.url && (
-            <section>
-              <img
-                src={exportResult.url}
-                alt="观演总结长图"
-                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
-              />
-            </section>
-          )}
-        </dialog>
-      )}
-
-      {/* Global Footer Disclaimer */}
-      <div className="mt-8 pb-6 text-center px-4">
-        <p className="text-[12px] text-[#bbb]  leading-relaxed">
-          本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
-        </p>
-      </div>
-
-    </div>
+      <SummaryPreviewDialog
+        result={exportResult}
+        filename="观演总结.png"
+        alt="观演总结长图"
+        accent="#7c3aed"
+        onClose={() => setExportResult(undefined)}
+      />
+    </main>
   );
 };

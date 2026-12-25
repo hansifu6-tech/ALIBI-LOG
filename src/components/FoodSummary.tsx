@@ -1,10 +1,14 @@
 import {showNotice} from './Feedback'
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Utensils, MapPin, Star, Calendar, TrendingUp, CheckSquare, Square, Filter, Trophy, DollarSign, Store, Map as MapIcon, X, Share2, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, Utensils, MapPin, Star, TrendingUp, CheckSquare, Square, Trophy, DollarSign, Store, Map as MapIcon, ChevronRight } from 'lucide-react';
 import type { EventRecord, RecordTag, FoodMetadata } from '../types';
 import { FoodMap } from './FoodMap';
-import { EXPORT_WIDTH, collectDocumentStyles, rasterizeElementToPng } from '../utils/longImageExport';
+import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport';
+import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
+import { dayKey, validDay } from './memoryModel';
+import './SharedMemories.css';
 import './MemoryExport.css';
 
 interface FoodSummaryProps {
@@ -14,8 +18,11 @@ interface FoodSummaryProps {
 
 export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   const navigate = useNavigate();
-  const [selectedYears, setSelectedYears] = useState<string[]>([]);
-  const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
+  const today = useMemo(() => dayKey(new Date()), []);
+  const thisYear = Number(today.slice(0, 4));
+  const [range, setRange] = useState<string>('all');
+  const [customStart, setCustomStart] = useState(`${thisYear}-01-01`);
+  const [customEnd, setCustomEnd] = useState(today);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [leaderboardCollapsed, setLeaderboardCollapsed] = useState(false);
   const [showAllTags, setShowAllTags] = useState(false);
@@ -23,15 +30,6 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const [isPosterLoading, setIsPosterLoading] = useState(false);
   const summaryAreaRef = useRef<HTMLDivElement>(null);
-  const exportDialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (!exportResult) return;
-    exportDialogRef.current?.showModal();
-    return () => {
-      if (exportResult.url) URL.revokeObjectURL(exportResult.url);
-    };
-  }, [exportResult]);
 
   // Food tags
   const foodTags = useMemo(() => tags.filter(t => t.tag_type === 'food'), [tags]);
@@ -45,18 +43,28 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     }
   }, [foodTags]);
 
-  // Available years
-  const years = useMemo(() => {
-    const s = new Set<string>();
-    records.forEach(r => { const y = r.dateStr?.split('-')[0]; if (y) s.add(y); });
-    return Array.from(s).sort((a, b) => b.localeCompare(a));
-  }, [records]);
+  const foodPool = useMemo(() => records.filter(r => r.parent_tag === '美食模式'), [records]);
+
+  const { years, earliest, latest } = useMemo(() => {
+    const dates = foodPool.map(r => r.dateStr).filter(validDay).sort();
+    const earliestDate = dates[0] || `${thisYear}-01-01`;
+    const latestDate = dates[dates.length - 1] || today;
+    const firstYear = Math.min(thisYear, Number(earliestDate.slice(0, 4)));
+    const yearList = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
+    return { years: yearList, earliest: earliestDate, latest: latestDate };
+  }, [foodPool, thisYear, today]);
+
+  const { start, end } = useMemo(
+    () => resolveSummaryDateBounds({ range, customStart, customEnd, earliest, latest, today }),
+    [range, customStart, customEnd, earliest, latest, today]
+  );
+  const validRange = validDay(start) && validDay(end) && start <= end;
+  const rangeLabel = `${start.replaceAll('-', '.')} - ${end.replaceAll('-', '.')}`;
 
   // Filtered records
   const filteredRecords = useMemo(() => {
-    return records.filter(r => {
-      if (r.parent_tag !== '美食模式') return false;
-
+    if (!validRange) return [];
+    return foodPool.filter(r => {
       // Tag filter
       const rTags = r.tag_names?.filter(n => n !== '美食模式') || [];
       const hasSelectedTag = rTags.some(name => selectedTagNames.includes(name));
@@ -64,15 +72,12 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
       const allSelected = selectedTagNames.length === foodTags.length;
       if (!hasSelectedTag && !(hasNoFoodSubTag && allSelected)) return false;
 
-      // Time filter
-      const [y, m] = r.dateStr?.split('-') || [];
-      const mStr = parseInt(m, 10).toString();
-      if (selectedYears.length > 0 && !selectedYears.includes(y)) return false;
-      if (selectedMonths.length > 0 && !selectedMonths.includes(mStr)) return false;
-
+      if (range !== 'all') {
+        if (!r.dateStr || r.dateStr < start || r.dateStr > end) return false;
+      }
       return true;
     });
-  }, [records, selectedTagNames, selectedYears, selectedMonths, foodTags, foodTagNames]);
+  }, [foodPool, selectedTagNames, foodTags.length, foodTagNames, range, start, end, validRange]);
 
   // ── Stats ──
   const stats = useMemo(() => {
@@ -165,48 +170,18 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     }));
   }, [stats.categoryCount]);
 
-  // ── Poster Time Label ──
-  const posterTimeLabel = useMemo(() => {
-    // If specific filters are set, build label from filters
-    if (selectedYears.length > 0 || selectedMonths.length > 0) {
-      const yrs = selectedYears.length > 0 ? selectedYears.sort() : [];
-      const mos = selectedMonths.length > 0 ? selectedMonths.map(Number).sort((a, b) => a - b) : [];
-      if (yrs.length === 1 && mos.length === 0) return `${yrs[0]}年`;
-      if (yrs.length === 1 && mos.length === 1) return `${yrs[0]}.${mos[0]}`;
-      if (yrs.length === 1 && mos.length > 1) return `${yrs[0]}.${mos[0]} - ${yrs[0]}.${mos[mos.length - 1]}`;
-      if (yrs.length > 1 && mos.length === 0) return `${yrs[0]} - ${yrs[yrs.length - 1]}`;
-      return `${yrs[0]}.${mos.length > 0 ? mos[0] : 1} - ${yrs[yrs.length - 1]}.${mos.length > 0 ? mos[mos.length - 1] : 12}`;
-    }
-    // No filter — derive from actual data
-    if (filteredRecords.length === 0) return '暂无记录';
-    const dates = filteredRecords.map(r => r.dateStr).filter(Boolean).sort();
-    const first = dates[0];
-    const last = dates[dates.length - 1];
-    const [fy, fm] = first.split('-').map(Number);
-    const [ly, lm] = last.split('-').map(Number);
-    if (fy === ly && fm === lm) return `${fy}.${fm}`;
-    if (fy === ly) return `${fy}.${fm} - ${fy}.${lm}`;
-    return `${fy}.${fm} - ${ly}.${lm}`;
-  }, [selectedYears, selectedMonths, filteredRecords]);
-
   // ── Poster Export ──
   const handleExportPoster = async () => {
     if (isPosterLoading || !summaryAreaRef.current) return;
     setIsPosterLoading(true);
     try {
       const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll('.export-hide').forEach(el => el.remove());
+      clone.querySelectorAll('.export-hide,.summary-options').forEach(el => el.remove());
 
-      const headerBlock = clone.querySelector<HTMLElement>('[data-export-header="true"]');
-      if (headerBlock) {
-        const tagText = selectedTagNames.length === foodTags.length
-          ? '全部标签'
-          : (selectedTagNames.length > 0 ? selectedTagNames.join('、') : '未选标签');
-        const caption = document.createElement('p');
-        caption.textContent = `${posterTimeLabel} · ${tagText}`;
-        caption.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#d97706;';
-        headerBlock.appendChild(caption);
-      }
+      const tagText = selectedTagNames.length === foodTags.length
+        ? '全部标签'
+        : (selectedTagNames.length > 0 ? selectedTagNames.join('、') : '未选标签');
+      prependExportHeader(clone, '美食总结', `${rangeLabel} · ${tagText}`, '#d97706');
 
       const footer = document.createElement('footer');
       footer.className = 'food-export-footer';
@@ -225,13 +200,17 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
           color: #0f172a;
           box-sizing: border-box;
         }
+        .food-export-page .memory-body {
+          padding: 0;
+          gap: 16px;
+        }
         .food-export-footer {
           text-align: center;
           color: #d97706;
           font-size: 12px;
           letter-spacing: 3px;
           font-weight: 700;
-          padding: 18px 10px 6px;
+          padding: 10px;
         }
       `;
 
@@ -345,95 +324,106 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   }, [filteredRecords, foodTagNames, overallRankMode]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-color)] text-[var(--text-color)] transition-colors duration-300">
-      <div ref={summaryAreaRef} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/')}
-              className="p-2.5 bg-white hover:bg-gray-50 rounded-xl transition-all border border-gray-100 shadow-sm text-slate-900 export-hide"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div data-export-header="true">
-              <h1 className="text-2xl font-black tracking-tight flex items-center gap-2 text-[var(--text-color)]">
-                <Utensils className="text-amber-500" />
-                美食总结
-              </h1>
-              <p className="text-xs text-slate-400 font-medium tracking-widest uppercase">Food Analytics</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowFilterPanel(!showFilterPanel)}
-              className={`flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all shadow-sm hover:shadow-md export-hide ${showFilterPanel ? 'bg-amber-500 text-white' : 'bg-white text-amber-600'}`}
-            >
-              <Filter size={20} />
-              筛选记录
-            </button>
-            <button
-              onClick={handleExportPoster}
-              disabled={isPosterLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl shadow-lg shadow-amber-500/20 transition-all active:scale-95 disabled:opacity-50 export-hide"
-            >
-              {isPosterLoading ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />}
-              <span className="text-sm font-bold">{isPosterLoading ? '生成中...' : '导出海报'}</span>
-            </button>
-          </div>
+    <main
+      className="memory-page"
+      style={{ ['--space' as string]: '#d97706' }}
+      aria-label="美食总结"
+    >
+      <header className="memory-top">
+        <button type="button" aria-label="返回主页" onClick={() => navigate('/')}>
+          <ArrowLeft size={21} />
+        </button>
+        <h1>美食总结</h1>
+        <div className="summary-toolbar">
+          <SummaryFilter
+            open={showFilterPanel}
+            toggle={() => setShowFilterPanel(!showFilterPanel)}
+          />
+          <SummaryExportButton
+            busy={isPosterLoading}
+            disabled={!validRange}
+            onClick={handleExportPoster}
+          />
         </div>
+      </header>
 
+      <div ref={summaryAreaRef} className="memory-body">
         {/* Filter Panel */}
         {showFilterPanel && (
-          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-8 animate-in fade-in zoom-in duration-300 export-hide">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* Year */}
-              <div className="space-y-4">
+          <SummaryFilterPanel
+            range={
+              <SummaryDateRange
+                presets={summaryPresetsWithAll}
+                preset={range}
+                onPreset={setRange}
+                start={customStart}
+                end={customEnd}
+                maxStart="2099-12-31"
+                maxEnd="2099-12-31"
+                onStart={setCustomStart}
+                onEnd={setCustomEnd}
+                label={rangeLabel}
+                extra={
+                  <PastYearSelect
+                    years={years}
+                    thisYear={thisYear}
+                    range={range}
+                    onChange={setRange}
+                  />
+                }
+              />
+            }
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
                 <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <Calendar size={14} className="text-amber-500" /> 年份
+                  <TrendingUp size={14} className="text-blue-500" /> 标签筛选
                 </h4>
-                <div className="flex flex-wrap gap-2">
-                  {years.map(y => (
-                    <button key={y} onClick={() => setSelectedYears(prev => prev.includes(y) ? prev.filter(v => v !== y) : [...prev, y])}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${selectedYears.includes(y) ? 'bg-amber-500 text-white border-transparent' : 'bg-gray-50 text-gray-500 border-gray-100'}`}
-                    >{y}</button>
-                  ))}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTagNames(foodTags.map(t => t.name))}
+                    className="text-xs font-bold text-blue-600 hover:underline"
+                  >
+                    全选
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTagNames([])}
+                    className="text-xs font-bold text-slate-400 hover:underline"
+                  >
+                    清空
+                  </button>
                 </div>
               </div>
-
-              {/* Month */}
-              <div className="space-y-4">
-                <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <Calendar size={14} className="text-amber-500" /> 月份
-                </h4>
-                <div className="flex flex-wrap gap-2">
-                  {Array.from({ length: 12 }, (_, i) => (i + 1).toString()).map(m => (
-                    <button key={m} onClick={() => setSelectedMonths(prev => prev.includes(m) ? prev.filter(v => v !== m) : [...prev, m])}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${selectedMonths.includes(m) ? 'bg-amber-500 text-white border-transparent' : 'bg-gray-50 text-gray-500 border-gray-100'}`}
-                    >{m}月</button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="space-y-4">
-                <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-                  <TrendingUp size={14} className="text-amber-500" /> 标签
-                </h4>
-                <div className="flex flex-wrap gap-2">
-                  {foodTags.map(tag => (
-                    <button key={tag.id} onClick={() => setSelectedTagNames(prev => prev.includes(tag.name) ? prev.filter(n => n !== tag.name) : [...prev, tag.name])}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all ${selectedTagNames.includes(tag.name) ? 'bg-amber-500 text-white border-transparent' : 'bg-gray-50 text-gray-500 border-gray-100 hover:border-amber-200'}`}
+              <div className="flex flex-wrap gap-2">
+                {foodTags.map(tag => {
+                  const active = selectedTagNames.includes(tag.name);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setSelectedTagNames(prev =>
+                        prev.includes(tag.name) ? prev.filter(n => n !== tag.name) : [...prev, tag.name]
+                      )}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all ${
+                        active
+                          ? 'bg-blue-50 text-blue-700 border-blue-500 shadow-sm'
+                          : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-blue-200'
+                      }`}
                     >
-                      {selectedTagNames.includes(tag.name) ? <CheckSquare size={12} /> : <Square size={12} />}
+                      {active ? <CheckSquare size={12} /> : <Square size={12} />}
                       {tag.name}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          </SummaryFilterPanel>
+        )}
+
+        {!validRange && (
+          <p role="alert" className="memory-warning">请选择有效的日期范围</p>
         )}
 
         {/* Stat Cards */}
@@ -700,45 +690,20 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
         )}
 
         {/* Global Footer Disclaimer */}
-        <div className="mt-8 pb-6 text-center export-hide">
-          <p className="text-[12px] text-[#bbb]  leading-relaxed">
+        <div className="mt-4 pb-2 text-center export-hide">
+          <p className="text-[12px] text-[#bbb] leading-relaxed">
             本站为非营利性技术实验项目。地图数据由高德提供。用户评价数据存储于受保护的私有数据库。
           </p>
         </div>
       </div>
 
-      {/* ═══ Poster Preview Modal ═══ */}
-      {exportResult && (
-        <dialog
-          ref={exportDialogRef}
-          className="memory-output"
-          style={{ ['--memory-ink' as string]: '#d97706' }}
-          onClose={() => setExportResult(undefined)}
-          aria-label="长图预览"
-        >
-          <div>
-            <strong>长图预览</strong>
-            {exportResult.url && (
-              <a href={exportResult.url} download="美食总结.png">
-                保存长图
-              </a>
-            )}
-            <button aria-label="关闭" onClick={() => exportDialogRef.current?.close()}>
-              <X size={18} />
-            </button>
-          </div>
-          <p>{exportResult.note}</p>
-          {exportResult.url && (
-            <section>
-              <img
-                src={exportResult.url}
-                alt="美食总结长图"
-                onClick={(e) => e.currentTarget.classList.toggle('zoom')}
-              />
-            </section>
-          )}
-        </dialog>
-      )}
-    </div>
+      <SummaryPreviewDialog
+        result={exportResult}
+        filename="美食总结.png"
+        alt="美食总结长图"
+        accent="#d97706"
+        onClose={() => setExportResult(undefined)}
+      />
+    </main>
   );
 };

@@ -1,6 +1,6 @@
-import {useEffect,useRef,useState} from 'react'
-import {LoaderCircle,Share2,X} from 'lucide-react'
+import {useState} from 'react'
 import {EXPORT_WIDTH,rasterizeElementToPng} from '../utils/longImageExport'
+import {SummaryExportButton,SummaryPreviewDialog} from './SummaryFilter'
 import base from './SharedMemories.css?inline'
 import themes from './MemoryThemes.css?inline'
 import moments from './MemoryMoments.css?inline'
@@ -95,14 +95,8 @@ export async function renderMemory(source:HTMLElement,member:string,personal=fal
 
 export function MemoryExport({member="",personal=false}:{member?:string;personal?:boolean}){
   const [result,setResult]=useState<{url:string;note:string}>()
-  const dialog=useRef<HTMLDialogElement>(null)
   const [busy,setBusy]=useState(false)
-  useEffect(()=>{
-    if(!result)return
-    dialog.current?.showModal()
-    return ()=>{if(result.url)URL.revokeObjectURL(result.url)}
-  },[result])
-  return <><button type="button" className="summary-filter flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-blue-500/20 transition-all active:scale-95 disabled:opacity-50" aria-label="导出海报" title="导出海报" disabled={busy} onClick={async e=>{
+  return <><SummaryExportButton busy={busy} onClick={async e=>{
     const source=e.currentTarget.closest('main')!.querySelector<HTMLElement>('.memory-body')!
     setBusy(true)
     try{
@@ -110,9 +104,11 @@ export function MemoryExport({member="",personal=false}:{member?:string;personal
       setResult({url:URL.createObjectURL(blob),note:(missing?missing+' 张照片加载失败，已略过。':'')+(personal?'海报略过交互地图。':'足迹保留地点和城市排行。')+'手机可长按图片保存。'})
     }catch{setResult({url:'',note:'生成失败，请尝试收起精选回忆、缩短日期范围或使用其他浏览器。'})}
     finally{setBusy(false)}
-  }}>{busy?<LoaderCircle size={18} className="animate-spin"/>:<Share2 size={18}/>} <span className="text-sm font-bold">{busy?'生成中…':'导出海报'}</span></button>
-  {result&&<dialog ref={dialog} className="memory-output" onClose={()=>setResult(undefined)} aria-label="长图预览">
-    <div><strong>长图预览</strong>{result.url&&<a href={result.url} download={personal?"个人总结.png":"共同回忆.png"}>保存长图</a>}<button aria-label="关闭" onClick={()=>dialog.current?.close()}><X size={18}/></button></div>
-    <p>{result.note}</p>{result.url&&<section><img src={result.url} alt={personal?"个人总结长图":"共同回忆长图"} onClick={e=>e.currentTarget.classList.toggle('zoom')}/></section>}
-  </dialog>}</>
+  }}/>
+  <SummaryPreviewDialog
+    result={result}
+    filename={personal?"个人总结.png":"共同回忆.png"}
+    alt={personal?"个人总结长图":"共同回忆长图"}
+    onClose={()=>setResult(undefined)}
+  /></>
 }

@@ -2,7 +2,7 @@ import {SummaryFilter} from './SummaryFilter'
 import {MemoryExport} from './MemoryExport'
 import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
-import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
+import {PastYearSelect,SummaryDateRange,SummaryFilterPanel,summaryPresetsWithAll} from './SummaryDateRange'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,MapPin,Footprints,Heart,Users,X,Utensils,Ticket,Plane} from 'lucide-react'
@@ -125,11 +125,11 @@ export function SharedMemories({space,events,enabled,close,error,preview}:Props)
   return <main className="memory-page" aria-label="共同回忆">
     <header className="memory-top"><button onClick={close} aria-label="返回"><ArrowLeft size={21}/></button><h1>共同回忆</h1><div className="summary-toolbar"><SummaryFilter open={filtersOpen} toggle={()=>setFiltersOpen(!filtersOpen)}/>{valid&&rows.length>0&&!error&&<MemoryExport key={space.id} member={space.members.find(m=>m.id===member)?.nickname||''}/>}</div></header>
     <div className="memory-body">
-      {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={[...summaryPresets,['all','全部']]} preset={range} onPreset={changeRange}
+      {filtersOpen&&<SummaryFilterPanel range={<SummaryDateRange presets={summaryPresetsWithAll} preset={range} onPreset={changeRange}
         start={from} end={to} maxStart={today} maxEnd={today}
         onStart={v=>{setFrom(v);setDetail(undefined)}} onEnd={v=>{setTo(v);setDetail(undefined)}}
         label={fmt(start)+' - '+fmt(end)}
-        extra={firstYear<thisYear&&<select aria-label="往年" value={/^\d{4}$/.test(range)?range:''} onChange={e=>changeRange(e.target.value)} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-600"><option value="" disabled>往年</option>{years.filter(y=>y<thisYear).map(y=><option key={y} value={y}>{y} 年</option>)}</select>}/>}>
+        extra={<PastYearSelect years={years} thisYear={thisYear} range={range} onChange={changeRange}/>}/>}>
         <div className="memory-controls space-y-4" style={{display:'block'}}>
           <h4 className="flex items-center gap-2 text-sm font-black tracking-widest text-gray-800"><Users size={14} className="text-blue-500"/>成员</h4>
           <details className="memory-member-menu"><summary><span className="memory-member-avatar">{space.members.find(m=>m.id===member)?.avatar||<Users size={18}/>}</span><b>{space.members.find(m=>m.id===member)?.nickname||'全部成员'}</b><ChevronDown size={16}/></summary><div className="memory-member-options">{[{id:'',nickname:'全部成员',avatar:'👥'},...space.members].map(m=><button key={m.id} type="button" aria-pressed={member===m.id} onClick={e=>{setMember(m.id);setDetail(undefined);e.currentTarget.closest('details')?.removeAttribute('open')}}><span className="memory-member-avatar">{m.avatar}</span><span>{m.nickname}</span><span className="memory-member-check">{member===m.id?'✓':''}</span></button>)}</div></details>

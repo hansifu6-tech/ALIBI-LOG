@@ -1,5 +1,24 @@
 export const EXPORT_WIDTH = 560
 
+export function prependExportHeader(
+  root: HTMLElement,
+  title: string,
+  subtitle: string,
+  accent: string
+) {
+  const header = document.createElement('div')
+  header.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:2px 2px 4px;'
+  const h1 = document.createElement('h1')
+  h1.textContent = title
+  h1.style.cssText =
+    'margin:0;font-size:22px;font-weight:900;color:#0f172a;letter-spacing:-0.01em;'
+  const p = document.createElement('p')
+  p.textContent = subtitle
+  p.style.cssText = `margin:0;font-size:12px;font-weight:700;color:${accent};`
+  header.append(h1, p)
+  root.prepend(header)
+}
+
 export function snapshotECharts(
   root: HTMLElement,
   charts: Array<{ selector: string; instance: any; alt: string }>

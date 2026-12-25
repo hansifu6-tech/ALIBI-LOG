@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import {CalendarDays} from 'lucide-react'
 import {MemoryDate} from './MemoryDate'
+import {stepDay} from './memoryModel'
 
 export const summaryPresets = [
   ['month', '本月'],
@@ -9,8 +10,83 @@ export const summaryPresets = [
   ['custom', '自定义'],
 ] as const
 
+export const summaryPresetsWithAll = [
+  ...summaryPresets,
+  ['all', '全部'],
+] as const
+
+export function PastYearSelect({
+  years,
+  thisYear,
+  range,
+  onChange,
+}: {
+  years: number[]
+  thisYear: number
+  range: string
+  onChange: (year: string) => void
+}) {
+  const pastYears = years.filter((y) => y < thisYear)
+  if (pastYears.length === 0) return null
+  return (
+    <select
+      aria-label="往年"
+      value={/^\d{4}$/.test(range) ? range : ''}
+      onChange={(e) => onChange(e.target.value)}
+      className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-600 focus:outline-none focus:border-blue-300"
+    >
+      <option value="" disabled>
+        往年
+      </option>
+      {pastYears.map((y) => (
+        <option key={y} value={String(y)}>
+          {y} 年
+        </option>
+      ))}
+    </select>
+  )
+}
+
+export function resolveSummaryDateBounds({
+  range,
+  customStart,
+  customEnd,
+  earliest,
+  latest,
+  today,
+}: {
+  range: string
+  customStart: string
+  customEnd: string
+  earliest: string
+  latest?: string
+  today: string
+}) {
+  const thisYear = today.slice(0, 4)
+  if (range === 'custom') {
+    return { start: customStart, end: customEnd }
+  }
+  if (range === 'month') {
+    const [y, m] = today.slice(0, 7).split('-').map(Number)
+    const lastDay = new Date(y, m, 0).getDate()
+    const monthEnd = `${today.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`
+    return { start: `${today.slice(0, 7)}-01`, end: monthEnd }
+  }
+  if (range === '30d') {
+    return { start: stepDay(today, -29), end: today }
+  }
+  if (range === 'year') {
+    return { start: `${thisYear}-01-01`, end: `${thisYear}-12-31` }
+  }
+  if (/^\d{4}$/.test(range)) {
+    return { start: `${range}-01-01`, end: `${range}-12-31` }
+  }
+  const allEnd = latest && latest > today ? latest : today
+  return { start: earliest <= allEnd ? earliest : allEnd, end: allEnd }
+}
+
 export function SummaryFilterPanel({range,children}:{range:ReactNode;children?:ReactNode}){
-  return <div id="summary-options" className="summary-options bg-white rounded-xl border border-gray-100 p-6 shadow-sm space-y-6 animate-in fade-in zoom-in duration-300 export-hide">
+  return <div id="summary-options" className="summary-options bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-6 animate-in fade-in zoom-in duration-300 export-hide">
     <div className={children?'grid grid-cols-1 md:grid-cols-2 gap-8':undefined}>
       {range}
       {children}

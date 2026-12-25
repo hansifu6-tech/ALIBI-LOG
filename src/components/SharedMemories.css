@@ -121,4 +121,4 @@ button.memory-cell:not(:disabled):hover{outline:2px solid var(--memory-ink);outl
 
 .memory-top .summary-toolbar{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;margin-left:auto}
 .memory-top:has(.summary-toolbar){flex-wrap:wrap}
-@media(max-width:640px){.memory-top .summary-toolbar{gap:6px}.memory-top .summary-toolbar button{padding-inline:9px}}
+@media(max-width:640px){.memory-top .summary-toolbar{gap:6px}.memory-top .summary-filter{padding:7px 10px;font-size:13px}.memory-top .summary-filter svg{width:16px;height:16px}}
