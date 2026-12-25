@@ -149,9 +149,7 @@ const DesktopDayCell = memo(({
         hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 `}
     >
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
-        <span className={isToday
-          ? 'text-[11px] md:text-sm font-black leading-none inline-flex items-center justify-center w-5 h-5 md:w-7 md:h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-sm'
-          : 'text-[11px] md:text-lg font-bold leading-none'}
+        <span className={`text-[11px] md:text-lg font-bold leading-none ${isToday ? 'text-indigo-600' : ''}`}
               style={isToday ? undefined : { color: 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
@@ -244,9 +242,7 @@ const MobileDayCell = memo(({
         `}
       >
       <div className={`w-16 shrink-0 flex flex-col items-center justify-center border-r border-[var(--cell-border)] ${isToday ? 'bg-indigo-50/60' : 'bg-[var(--cell-bg)]'}`}>
-        <span className={isToday
-          ? 'text-lg font-black leading-none tracking-tight inline-flex items-center justify-center w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-sm'
-          : 'text-2xl font-black leading-none tracking-tight'}
+        <span className={`text-2xl font-black leading-none tracking-tight ${isToday ? 'text-indigo-600' : ''}`}
               style={isToday ? undefined : { color: 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
