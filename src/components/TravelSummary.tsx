@@ -7,7 +7,7 @@ import * as echarts from 'echarts/core';
 import 'echarts-wordcloud';
 import type { EventRecord, RecordTag, TravelMetadata, CalendarRecord, FoodMetadata, TheaterMetadata, NormalLocationData } from '../types';
 import { provinceData } from '../utils/cityData';
-import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
 import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
 import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
 import { dayKey, validDay } from './memoryModel';
@@ -283,7 +283,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
       const docStyles = collectDocumentStyles();
       const extraStyles = `
-        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        ${EXPORT_CARD_NORMALIZE_CSS}
         .travel-export-page {
           --bg-color: #FDFCF9;
           --text-color: #0f172a;

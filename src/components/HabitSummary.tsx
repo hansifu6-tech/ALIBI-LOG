@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import type { DailyRecord } from '../types'
 import { getPosterSafeColor } from '../utils/colors'
-import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport'
+import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport'
 import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
 import { computeHabitProgress } from './habitStats'
 import { showNotice } from './Feedback'
@@ -331,7 +331,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
 
       const docStyles = collectDocumentStyles()
       const extraStyles = `
-        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        ${EXPORT_CARD_NORMALIZE_CSS}
         .habit-export-page {
           --bg-color: #FDFCF9;
           --text-color: #0f172a;

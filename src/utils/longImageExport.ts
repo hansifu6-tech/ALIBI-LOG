@@ -1,5 +1,18 @@
 export const EXPORT_WIDTH = 560
 
+export const EXPORT_CARD_NORMALIZE_CSS = `
+  body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+  [class*="shadow-"] {
+    box-shadow: 0 3px 12px rgba(51, 65, 85, 0.03) !important;
+  }
+  [class*="blur-["] {
+    display: none !important;
+  }
+  .border-gray-100, .border-slate-100 {
+    border-color: rgba(100, 116, 139, 0.14) !important;
+  }
+`
+
 export function prependExportHeader(
   root: HTMLElement,
   title: string,

@@ -5,7 +5,7 @@ import { ArrowLeft, Theater, MapPin, Ticket, Star, LayoutGrid, Calendar, Trendin
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts/core';
 import type { EventRecord, RecordTag, TheaterMetadata } from '../types';
-import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
+import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
 import { provinceData } from '../utils/cityData';
 import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
 import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
@@ -384,7 +384,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
 
       const docStyles = collectDocumentStyles();
       const extraStyles = `
-        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        ${EXPORT_CARD_NORMALIZE_CSS}
         .theater-export-page {
           --bg-color: #FDFCF9;
           --text-color: #0f172a;

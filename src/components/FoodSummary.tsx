@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Utensils, MapPin, Star, TrendingUp, CheckSquare, Square, Trophy, DollarSign, Store, Map as MapIcon, ChevronRight } from 'lucide-react';
 import type { EventRecord, RecordTag, FoodMetadata } from '../types';
 import { FoodMap } from './FoodMap';
-import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport';
+import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport';
 import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
 import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
 import { dayKey, validDay } from './memoryModel';
@@ -216,7 +216,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
       const docStyles = collectDocumentStyles();
       const extraStyles = `
-        body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        ${EXPORT_CARD_NORMALIZE_CSS}
         .food-export-page {
           --bg-color: #FDFCF9;
           --text-color: #0f172a;
