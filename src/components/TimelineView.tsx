@@ -733,7 +733,7 @@ function TimelineViewInner({
                                                         )}
 
                                                         {/* Reflection */}
-                                                        {lr.reflection && (
+                                                        {lr.reflection && !(lrIsFoodTag && lrFoodExtra?.comment?.trim() === lr.reflection.trim()) && (
                                                           <div className="mt-2 text-xs text-slate-600  leading-relaxed whitespace-normal break-all">
                                                             <HighlightText text={lr.reflection} keyword={kw} />
                                                           </div>
@@ -1175,7 +1175,7 @@ function TimelineViewInner({
                               );
                             })()}
                               {/* Reflection / Review Text */}
-                              {!record.participants && record.reflection && (
+                              {!record.participants && record.reflection && !(record.parent_tag === '美食模式' && (record.extra_data as FoodMetadata | undefined)?.comment?.trim() === record.reflection.trim()) && (
                                 <div className="mt-4 text-sm text-slate-600  leading-relaxed whitespace-normal break-all overflow-wrap-anywhere font-medium w-full">
                                   <HighlightText text={record.reflection} keyword={kw} />
                                 </div>
