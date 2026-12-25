@@ -14,6 +14,7 @@ import type { DailyRecord } from '../types'
 import { getPosterSafeColor } from '../utils/colors'
 import { EXPORT_WIDTH, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport'
 import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
+import { computeHabitProgress } from './habitStats'
 import { showNotice } from './Feedback'
 import './SharedMemories.css'
 import './MemoryExport.css'
@@ -277,21 +278,16 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
             ? '习惯探险家'
             : '能量潜伏者'
 
-    const habitRanking = selectedHabits
-      .map((h) => {
-        const count = habitStats.get(h.id) || 0
-        const pct = Math.min(100, Math.round((count / totalDaysInRange) * 100))
-        return {
-          id: h.id,
-          name: h.content || '未命名习惯',
-          color: h.safeColor.bg,
-          count,
-          pct,
-        }
-      })
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'))
+    const { progress } = computeHabitProgress(selectedHabits, startDate, endDate, todayStr)
+    const habitRanking = progress
+      .map((item) => ({
+        ...item,
+        color: getPosterSafeColor(item.color || ''),
+        pct: item.planned > 0 ? Math.round((item.scheduledChecks / item.planned) * 100) : null,
+      }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'zh-CN'))
 
-    const maxRankCount = habitRanking[0]?.count || 1
+    const maxRankCount = habitRanking[0]?.total || 1
 
     return {
       monthsData,
@@ -306,7 +302,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
       funTitle,
       habitRanking: habitRanking.map((item) => ({
         ...item,
-        widthPct: item.count > 0 ? (item.count / maxRankCount) * 100 : 0,
+        widthPct: item.total > 0 ? (item.total / maxRankCount) * 100 : 0,
       })),
       fullRangeDays,
     }
@@ -613,15 +609,15 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
                           <span className="font-bold text-slate-700 truncate">{item.name}</span>
                         </div>
                         <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                          <span className="text-blue-600 font-black">{item.count}</span> 次 ·{' '}
-                          {item.pct}%
+                          <span className="text-blue-600 font-black">{item.total}</span> 次
+                          {item.pct !== null ? ` · ${item.pct}%` : ' · 无计划日'}
                         </span>
                       </div>
                       <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-300"
                           style={{
-                            width: `${item.count > 0 ? Math.max(item.widthPct, 4) : 0}%`,
+                            width: `${item.total > 0 ? Math.max(item.widthPct, 4) : 0}%`,
                             backgroundColor: item.color,
                           }}
                         />

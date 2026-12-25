@@ -364,14 +364,14 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   const filteredRecords = useMemo(() => {
     if (!validRange) return [];
     return travelRecords.filter(r => {
-      if (range === 'all') return true;
       const ex = r.extra_data as TravelMetadata | undefined;
       const recStart = validDay(ex?.startDate) ? ex!.startDate : r.dateStr;
       const recEnd = validDay(ex?.endDate) && ex!.endDate >= recStart ? ex!.endDate : recStart;
-      if (!recStart) return false;
+      if (!recStart || recStart > today) return false;
+      if (range === 'all') return true;
       return recStart <= end && recEnd >= start;
     });
-  }, [travelRecords, range, start, end, validRange]);
+  }, [travelRecords, range, start, end, validRange, today]);
 
   // Resolve linked records
   const getLinkedRecords = (record: EventRecord): EventRecord[] => {
@@ -398,11 +398,14 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
       const extra = r.extra_data as TravelMetadata | undefined;
       if (!extra) return;
 
-      // Days
+      // Days (clamped to today for ongoing trips)
       if (extra.startDate && extra.endDate) {
+        const effEndStr = extra.endDate > today ? today : extra.endDate;
         const s = new Date(extra.startDate);
-        const e = new Date(extra.endDate);
-        totalDays += Math.ceil((e.getTime() - s.getTime()) / 86400000) + 1;
+        const e = new Date(effEndStr);
+        if (e >= s) {
+          totalDays += Math.ceil((e.getTime() - s.getTime()) / 86400000) + 1;
+        }
       }
 
       // Destinations
@@ -643,7 +646,10 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
             </button>
             <button
               type="button"
-              onClick={() => setSummaryMode('single')}
+              onClick={() => {
+                setSummaryMode('single');
+                if (!selectedTripId) setShowFilterPanel(true);
+              }}
               className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
                 summaryMode === 'single'
                   ? 'bg-blue-600 text-white shadow-sm'
@@ -668,8 +674,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     onPreset={setRange}
                     start={customStart}
                     end={customEnd}
-                    maxStart="2099-12-31"
-                    maxEnd="2099-12-31"
+                    maxStart={today}
+                    maxEnd={today}
                     onStart={setCustomStart}
                     onEnd={setCustomEnd}
                     label={rangeLabel}
@@ -848,7 +854,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         {summaryMode === 'single' && (
           <div className="space-y-6">
             {/* Year/Month selector */}
-            {(showFilterPanel || !selectedTrip) && (
+            {showFilterPanel && (
             <div className="summary-options bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-6 animate-in fade-in zoom-in duration-300 export-hide">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
@@ -889,7 +895,11 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                     {singleTripOptions.map(r => {
                       const ex = r.extra_data as TravelMetadata | undefined;
                       return (
-                        <button key={r.id} type="button" onClick={() => setSelectedTripId(selectedTripId === r.id ? null : r.id)}
+                        <button key={r.id} type="button" onClick={() => {
+                          const nextId = selectedTripId === r.id ? null : r.id;
+                          setSelectedTripId(nextId);
+                          if (nextId) setShowFilterPanel(false);
+                        }}
                           className={`p-3 rounded-xl text-left transition-all border ${selectedTripId === r.id ? 'border-blue-500 bg-blue-50 shadow-sm' : 'border-gray-100 bg-gray-50/40 hover:border-blue-200'}`}>
                           <div className="text-sm font-black text-slate-800 truncate">{r.title}</div>
                           <div className="text-[10px] text-gray-400 mt-1">{ex?.startDate} ~ {ex?.endDate}</div>

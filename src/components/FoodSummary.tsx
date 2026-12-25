@@ -61,23 +61,45 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
   const validRange = validDay(start) && validDay(end) && start <= end;
   const rangeLabel = `${start.replaceAll('-', '.')} - ${end.replaceAll('-', '.')}`;
 
+  const getRecordFoodTags = (r: EventRecord): string[] => {
+    if (r.tagIds && r.tagIds.length > 0) {
+      return r.tagIds
+        .map(id => tags.find(t => t.id === id)?.name)
+        .filter((n): n is string => Boolean(n) && n !== '美食模式');
+    }
+    return r.tag_names?.filter(n => n !== '美食模式') || [];
+  };
+
+  const getRestaurantIdentity = (r: EventRecord) => {
+    const extra = r.extra_data as FoodMetadata | undefined;
+    const name = (extra?.restaurant || r.title || '').trim();
+    if (!name) return null;
+    const city = Array.isArray(extra?.city) ? (extra.city[1] || '') : (extra?.city || '');
+    const address = (extra?.address || '').trim();
+    const poiId = (extra?.poiId || '').trim();
+    const norm = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+    const key = poiId ? `poi:${poiId}` : `text:${norm(name)}|${norm(city)}|${norm(address)}`;
+    return { key, name, city };
+  };
+
   // Filtered records
   const filteredRecords = useMemo(() => {
     if (!validRange) return [];
     return foodPool.filter(r => {
+      if (!r.dateStr || r.dateStr > today) return false;
       // Tag filter
-      const rTags = r.tag_names?.filter(n => n !== '美食模式') || [];
+      const rTags = getRecordFoodTags(r);
       const hasSelectedTag = rTags.some(name => selectedTagNames.includes(name));
       const hasNoFoodSubTag = !rTags.some(name => foodTagNames.has(name));
       const allSelected = selectedTagNames.length === foodTags.length;
       if (!hasSelectedTag && !(hasNoFoodSubTag && allSelected)) return false;
 
       if (range !== 'all') {
-        if (!r.dateStr || r.dateStr < start || r.dateStr > end) return false;
+        if (r.dateStr < start || r.dateStr > end) return false;
       }
       return true;
     });
-  }, [foodPool, selectedTagNames, foodTags.length, foodTagNames, range, start, end, validRange]);
+  }, [foodPool, tags, selectedTagNames, foodTags.length, foodTagNames, range, start, end, validRange, today]);
 
   // ── Stats ──
   const stats = useMemo(() => {
@@ -86,7 +108,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     const citySet = new Set<string>();
     const categoryCount: Record<string, number> = {};
     // Intermediate: collect all ratings per restaurant per category
-    const categoryRatingsRaw: Record<string, Record<string, { totalRating: number; count: number }>> = {};
+    const categoryRatingsRaw: Record<string, Record<string, { name: string; totalRating: number; count: number }>> = {};
 
     // Init categories
     foodTags.forEach(t => {
@@ -96,16 +118,16 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
     filteredRecords.forEach(r => {
       const extra = r.extra_data as FoodMetadata | undefined;
-      const restaurant = extra?.restaurant || r.title || '';
+      const identity = getRestaurantIdentity(r);
 
-      if (restaurant) uniqueRestaurants.add(restaurant);
+      if (identity) uniqueRestaurants.add(identity.key);
       if (extra?.price) totalSpend += extra.price;
 
       // Extract city from extra_data.city field, fallback to address regex
       if (extra?.city) {
         if (Array.isArray(extra.city)) {
           // [province, city] format
-          citySet.add(extra.city[1]);
+          if (extra.city[1]) citySet.add(extra.city[1]);
         } else {
           citySet.add(extra.city);
         }
@@ -115,19 +137,23 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
         if (cityMatch) citySet.add(cityMatch[1]);
       }
 
-      // Category count & ratings (deduplicated by restaurant)
-      const rTags = r.tag_names?.filter(n => n !== '美食模式') || [];
+      // Category count & ratings (deduplicated by restaurant identity)
+      const rTags = getRecordFoodTags(r);
       rTags.forEach(tagName => {
         if (categoryCount[tagName] !== undefined) {
           categoryCount[tagName]++;
-          if (extra?.rating && restaurant) {
+          if (extra?.rating && identity) {
             if (!categoryRatingsRaw[tagName]) categoryRatingsRaw[tagName] = {};
-            const existing = categoryRatingsRaw[tagName][restaurant];
+            const existing = categoryRatingsRaw[tagName][identity.key];
             if (existing) {
               existing.totalRating += extra.rating;
               existing.count += 1;
             } else {
-              categoryRatingsRaw[tagName][restaurant] = { totalRating: extra.rating, count: 1 };
+              categoryRatingsRaw[tagName][identity.key] = {
+                name: identity.name,
+                totalRating: extra.rating,
+                count: 1,
+              };
             }
           }
         }
@@ -137,10 +163,10 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     // Build deduplicated ratings with weighted score: count × avgRating
     const categoryRatings: Record<string, { name: string; rating: number; count: number; weightedScore: number }[]> = {};
     Object.keys(categoryRatingsRaw).forEach(key => {
-      categoryRatings[key] = Object.entries(categoryRatingsRaw[key])
-        .map(([name, data]) => {
+      categoryRatings[key] = Object.values(categoryRatingsRaw[key])
+        .map((data) => {
           const avgRating = data.totalRating / data.count;
-          return { name, rating: parseFloat(avgRating.toFixed(1)), count: data.count, weightedScore: data.count * avgRating };
+          return { name: data.name, rating: parseFloat(avgRating.toFixed(1)), count: data.count, weightedScore: data.count * avgRating };
         })
         .sort((a, b) => b.weightedScore - a.weightedScore);
     });
@@ -153,7 +179,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
       categoryCount,
       categoryRatings,
     };
-  }, [filteredRecords, foodTags]);
+  }, [filteredRecords, foodTags, tags]);
 
   // Tag distribution sorted by count
   const tagDistribution = useMemo(() => {
@@ -255,12 +281,12 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
     filteredRecords.forEach(r => {
       const extra = r.extra_data as FoodMetadata | undefined;
-      const name = (extra?.restaurant || r.title || '').trim();
+      const identity = getRestaurantIdentity(r);
       const rating = extra?.rating;
-      if (!name || typeof rating !== 'number' || rating <= 0) return;
+      if (!identity || typeof rating !== 'number' || rating <= 0) return;
 
-      const entry = map.get(name) || {
-        name,
+      const entry = map.get(identity.key) || {
+        name: identity.name,
         totalRating: 0,
         maxRating: 0,
         count: 0,
@@ -272,18 +298,15 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
       entry.maxRating = Math.max(entry.maxRating, rating);
       entry.count += 1;
 
-      if (extra?.city) {
-        const cityName = Array.isArray(extra.city) ? extra.city[1] : extra.city;
-        if (cityName) entry.cities.add(cityName);
-      }
+      if (identity.city) entry.cities.add(identity.city);
 
-      (r.tag_names || []).forEach(tagName => {
-        if (tagName !== '美食模式' && foodTagNames.has(tagName)) {
+      getRecordFoodTags(r).forEach(tagName => {
+        if (foodTagNames.has(tagName)) {
           entry.tags.add(tagName);
         }
       });
 
-      map.set(name, entry);
+      map.set(identity.key, entry);
     });
 
     const list = Array.from(map.values()).map(item => {
@@ -358,8 +381,8 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
                 onPreset={setRange}
                 start={customStart}
                 end={customEnd}
-                maxStart="2099-12-31"
-                maxEnd="2099-12-31"
+                maxStart={today}
+                maxEnd={today}
                 onStart={setCustomStart}
                 onEnd={setCustomEnd}
                 label={rangeLabel}
@@ -531,6 +554,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
         </div>
 
         {/* Overall Top 5 Restaurants */}
+        {visibleLeaderboardTags.length > 0 && (
         <div className="bg-white text-slate-900 border border-gray-100 rounded-2xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
           <div className="absolute -top-20 -right-20 w-60 h-60 bg-amber-400/15 blur-[100px] rounded-full pointer-events-none" />
           <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-orange-400/10 blur-[100px] rounded-full pointer-events-none" />
@@ -625,6 +649,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Rating Leaderboard */}
         {visibleLeaderboardTags.length > 0 && (

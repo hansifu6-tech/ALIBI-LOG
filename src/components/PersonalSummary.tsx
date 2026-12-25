@@ -5,7 +5,8 @@ import {useNavigate} from 'react-router-dom'
 import {ArrowLeft, CalendarDays, CheckCircle2, Sparkles, Footprints, Hash, Heart, Bookmark, ChevronRight} from 'lucide-react'
 import type {CalendarRecord, EventRecord} from '../types'
 import {PastYearSelect,SummaryDateRange,SummaryFilterPanel,summaryPresetsWithAll} from './SummaryDateRange'
-import {dayKey, eventSpan, stepDay, summarizeMemories, validDay, weekday} from './memoryModel'
+import {dayKey, eventSpan, stepDay, summarizeMemories, validDay} from './memoryModel'
+import {computeHabitProgress, getHabitStart} from './habitStats'
 import {MemoryDetail,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {MemoryThemes} from './MemoryThemes'
 import {PersonalWordCloud} from './PersonalWordCloud'
@@ -15,9 +16,6 @@ import './PersonalSummary.css'
 const modes=['普通模式','美食模式','演出模式','旅行模式']
 const colors=['#5577ad','#c57938','#9061ae','#378b72']
 const tone=(mode?:string)=>colors[Math.max(0,modes.indexOf(mode||''))]
-function daysBetween(start:string,end:string){
-  return Math.floor((Date.parse(end)-Date.parse(start))/86400000)+1
-}
 
 export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enabled:(mode:string)=>boolean}){
   const navigate=useNavigate()
@@ -33,8 +31,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const [selected,select]=useState('')
   const events=records.filter((r):r is EventRecord=>r.type==='special'&&enabled(r.parent_tag||'普通模式'))
   const habits=records.filter(r=>r.type==='daily')
-  const habitStart=(h:typeof habits[number])=>validDay(h.startDate)?h.startDate:[dayKey(new Date(h.createdAt)),...(h.completedDates||[]).filter(validDay)].sort()[0]
-  const earliest=[today,...events.map(r=>eventSpan(r)?.start).filter(validDay),...habits.map(habitStart).filter(validDay)].sort()[0]
+  const earliest=[today,...events.map(r=>eventSpan(r)?.start).filter(validDay),...habits.map(getHabitStart).filter(validDay)].sort()[0]
   const thisYear=Number(today.slice(0,4)),firstYear=Number(earliest.slice(0,4))
   const years=Array.from({length:thisYear-firstYear+1},(_,i)=>thisYear-i)
   const start=range==='custom'?from:range==='year'?today.slice(0,4)+'-01-01':range==='all'?earliest:range==='month'?today.slice(0,7)+'-01':range==='30d'?stepDay(today,-29):range+'-01-01'
@@ -42,37 +39,12 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
   const valid=validDay(start)&&validDay(end)&&start<=end&&end<=today
   const rows=valid?events.filter(r=>{const span=eventSpan(r);return span&&span.start<=end&&span.end>=start}):[]
   const diary=new Map<string,typeof rows>()
-  const checks=new Map<string,string[]>()
   for(const r of rows){
     const span=eventSpan(r)!
     const date=span.start<start?start:span.start
     diary.set(date,[...(diary.get(date)||[]),r])
   }
-  const progress=valid?habits.map(h=>{
-    const first=[habitStart(h),start].sort()[1]
-    const last=[validDay(h.endDate)?h.endDate:end,end].sort()[0]
-    const days=first<=last?daysBetween(first,last):0
-    const repeat=h.repeatDays??[0,1,2,3,4,5,6]
-    let planned=Math.floor(days/7)*repeat.length
-    for(let i=0;i<days%7;i++)if(repeat.includes((weekday(first)+i)%7))planned++
-    let scheduledChecks=0
-    let total=0
-    const done:string[]=[]
-    for(const d of new Set(h.completedDates||[])){
-      if(!validDay(d)||d<start||d>end)continue
-      total++
-      done.push(d)
-      checks.set(d,[...(checks.get(d)||[]),h.content])
-      if(d>=first&&d<=last&&repeat.includes(weekday(d)))scheduledChecks++
-    }
-    let streak=0,longest=0,previous=''
-    for(const d of done.sort()){
-      streak=previous&&stepDay(previous,1)===d?streak+1:1
-      longest=Math.max(longest,streak)
-      previous=d
-    }
-    return {id:h.id,name:h.content,color:h.color?.bg,planned,scheduledChecks,total,longest}
-  }).filter(h=>h.planned||h.total):[]
+  const {progress,checkDates:checks}=valid?computeHabitProgress(habits,start,end,today):{progress:[],checkDates:new Map<string,string[]>()}
   const totalChecks=progress.reduce((sum,h)=>sum+h.total,0)
   const activeDays=new Set([...diary.keys(),...checks.keys()]).size
   const activeYear=year&&year>=start.slice(0,4)&&year<=end.slice(0,4)?Number(year):Number(end.slice(0,4))

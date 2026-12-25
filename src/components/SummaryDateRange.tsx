@@ -52,7 +52,6 @@ export function resolveSummaryDateBounds({
   customStart,
   customEnd,
   earliest,
-  latest,
   today,
 }: {
   range: string
@@ -64,25 +63,26 @@ export function resolveSummaryDateBounds({
 }) {
   const thisYear = today.slice(0, 4)
   if (range === 'custom') {
-    return { start: customStart, end: customEnd }
+    return { start: customStart, end: customEnd > today ? today : customEnd }
   }
   if (range === 'month') {
     const [y, m] = today.slice(0, 7).split('-').map(Number)
     const lastDay = new Date(y, m, 0).getDate()
     const monthEnd = `${today.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`
-    return { start: `${today.slice(0, 7)}-01`, end: monthEnd }
+    return { start: `${today.slice(0, 7)}-01`, end: monthEnd > today ? today : monthEnd }
   }
   if (range === '30d') {
     return { start: stepDay(today, -29), end: today }
   }
   if (range === 'year') {
-    return { start: `${thisYear}-01-01`, end: `${thisYear}-12-31` }
+    const yearEnd = `${thisYear}-12-31`
+    return { start: `${thisYear}-01-01`, end: yearEnd > today ? today : yearEnd }
   }
   if (/^\d{4}$/.test(range)) {
-    return { start: `${range}-01-01`, end: `${range}-12-31` }
+    const yearEnd = `${range}-12-31`
+    return { start: `${range}-01-01`, end: yearEnd > today ? today : yearEnd }
   }
-  const allEnd = latest && latest > today ? latest : today
-  return { start: earliest <= allEnd ? earliest : allEnd, end: allEnd }
+  return { start: earliest <= today ? earliest : today, end: today }
 }
 
 export function SummaryFilterPanel({range,children}:{range:ReactNode;children?:ReactNode}){

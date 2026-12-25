@@ -109,6 +109,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
   const filteredRecords = useMemo(() => {
     if (!validRange) return [];
     return records.filter(r => {
+      if (!r.dateStr || r.dateStr > today) return false;
       const rTags = r.tagIds?.map(id => tags.find(t => t.id === id)?.name).filter(Boolean) as string[];
       const hasSelectedTag = rTags.some(name => selectedTagNames.includes(name));
       const isTheaterWithNoSubTag = r.parent_tag === '演出模式' && !rTags.some(name => theaterTagNames.has(name));
@@ -116,11 +117,11 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       if (!hasSelectedTag && !(isTheaterWithNoSubTag && allTagsSelected)) return false;
 
       if (range !== 'all') {
-        if (!r.dateStr || r.dateStr < start || r.dateStr > end) return false;
+        if (r.dateStr < start || r.dateStr > end) return false;
       }
       return true;
     });
-  }, [records, tags, theaterTags.length, theaterTagNames, selectedTagNames, range, start, end, validRange]);
+  }, [records, tags, theaterTags.length, theaterTagNames, selectedTagNames, range, start, end, validRange, today]);
 
   // Aggregated Data
   const stats = useMemo(() => {
@@ -500,8 +501,8 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
                 onPreset={setRange}
                 start={customStart}
                 end={customEnd}
-                maxStart="2099-12-31"
-                maxEnd="2099-12-31"
+                maxStart={today}
+                maxEnd={today}
                 onStart={setCustomStart}
                 onEnd={setCustomEnd}
                 label={rangeLabel}
