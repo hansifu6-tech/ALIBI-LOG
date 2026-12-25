@@ -70,13 +70,15 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     return r.tag_names?.filter(n => n !== '美食模式') || [];
   };
 
+  const asText = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
   const getRestaurantIdentity = (r: EventRecord) => {
     const extra = r.extra_data as FoodMetadata | undefined;
-    const name = (extra?.restaurant || r.title || '').trim();
+    const name = asText(extra?.restaurant) || asText(r.title);
     if (!name) return null;
-    const city = Array.isArray(extra?.city) ? (extra.city[1] || '') : (extra?.city || '');
-    const address = (extra?.address || '').trim();
-    const poiId = (extra?.poiId || '').trim();
+    const city = Array.isArray(extra?.city) ? asText(extra.city[1]) : asText(extra?.city);
+    const address = asText(extra?.address);
+    const poiId = asText(extra?.poiId);
     const norm = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
     const key = poiId ? `poi:${poiId}` : `text:${norm(name)}|${norm(city)}|${norm(address)}`;
     return { key, name, city };
@@ -121,37 +123,41 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
       const identity = getRestaurantIdentity(r);
 
       if (identity) uniqueRestaurants.add(identity.key);
-      if (extra?.price) totalSpend += extra.price;
+      const price = Number(extra?.price);
+      if (Number.isFinite(price)) totalSpend += price;
 
       // Extract city from extra_data.city field, fallback to address regex
       if (extra?.city) {
         if (Array.isArray(extra.city)) {
           // [province, city] format
-          if (extra.city[1]) citySet.add(extra.city[1]);
+          const c = asText(extra.city[1]);
+          if (c) citySet.add(c);
         } else {
-          citySet.add(extra.city);
+          const c = asText(extra.city);
+          if (c) citySet.add(c);
         }
-      } else if (extra?.address) {
+      } else if (typeof extra?.address === 'string' && extra.address) {
         // Fallback: try to extract from address string (for old records)
         const cityMatch = extra.address.match(/^(.+?[市区县])/);
         if (cityMatch) citySet.add(cityMatch[1]);
       }
 
       // Category count & ratings (deduplicated by restaurant identity)
+      const rating = Number(extra?.rating);
       const rTags = getRecordFoodTags(r);
       rTags.forEach(tagName => {
         if (categoryCount[tagName] !== undefined) {
           categoryCount[tagName]++;
-          if (extra?.rating && identity) {
+          if (Number.isFinite(rating) && rating > 0 && identity) {
             if (!categoryRatingsRaw[tagName]) categoryRatingsRaw[tagName] = {};
             const existing = categoryRatingsRaw[tagName][identity.key];
             if (existing) {
-              existing.totalRating += extra.rating;
+              existing.totalRating += rating;
               existing.count += 1;
             } else {
               categoryRatingsRaw[tagName][identity.key] = {
                 name: identity.name,
-                totalRating: extra.rating,
+                totalRating: rating,
                 count: 1,
               };
             }
@@ -282,8 +288,8 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
     filteredRecords.forEach(r => {
       const extra = r.extra_data as FoodMetadata | undefined;
       const identity = getRestaurantIdentity(r);
-      const rating = extra?.rating;
-      if (!identity || typeof rating !== 'number' || rating <= 0) return;
+      const rating = Number(extra?.rating);
+      if (!identity || !Number.isFinite(rating) || rating <= 0) return;
 
       const entry = map.get(identity.key) || {
         name: identity.name,

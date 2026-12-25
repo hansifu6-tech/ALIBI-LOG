@@ -327,7 +327,7 @@ function App() {
               </div>
             </dialog>}
             {/* Main Content Area */}
-            <div className="pt-18 md:pt-18 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
+            <div className="pt-[58px] md:pt-18 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
               <GlobalFilter 
                 tags={filterTags}
                 selectedFunctionIds={selectedFunctionIds}

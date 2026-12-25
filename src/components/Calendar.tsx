@@ -438,19 +438,19 @@ function CalendarInner({
     <div className="relative w-full min-h-screen flex flex-col bg-[var(--bg-color)] text-[var(--text-color)] font-sans transition-colors duration-300">
       
 
-      <div className="fixed md:relative top-[72px] md:top-0 left-0 right-0 z-40 shrink-0 flex items-center justify-center gap-3 sm:gap-6 bg-[var(--bg-color)] md:bg-[var(--bg-color)]/80 backdrop-blur-xl border-b border-gray-200/50  px-4 sm:px-6 py-3 shadow-sm min-h-[60px] transition-colors duration-300">
+      <div className="fixed md:relative top-[58px] md:top-0 left-0 right-0 z-40 shrink-0 flex items-center justify-center gap-3 sm:gap-6 bg-[var(--bg-color)] md:bg-[var(--bg-color)]/80 backdrop-blur-xl border-b border-gray-200/50  px-4 sm:px-6 py-1.5 sm:py-3 shadow-sm min-h-[46px] sm:min-h-[60px] transition-colors duration-300">
         <button 
           onClick={prevMonth}
           className="p-1 sm:p-2 rounded-full hover:bg-gray-100  transition-colors text-gray-600 "
         >
-          <ChevronLeft size={20} className="sm:w-6 sm:h-6" />
+          <ChevronLeft size={18} className="sm:w-6 sm:h-6" />
         </button>
         
         <div className="flex items-center gap-0.5 sm:gap-1">
           <select
             value={currentMonth.getFullYear()}
             onChange={(e) => setCurrentMonth(new Date(parseInt(e.target.value), currentMonth.getMonth(), 1))}
-            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-lg sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
+            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-base sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
           >
             {Array.from({ length: 21 }, (_, i) => new Date().getFullYear() - 10 + i).map(year => (
               <option key={year} value={year} className="bg-white text-gray-800">{year}年</option>
@@ -459,7 +459,7 @@ function CalendarInner({
           <select
             value={currentMonth.getMonth()}
             onChange={(e) => setCurrentMonth(new Date(currentMonth.getFullYear(), parseInt(e.target.value), 1))}
-            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-lg sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
+            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-base sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
           >
             {Array.from({ length: 12 }, (_, i) => i).map(month => (
               <option key={month} value={month} className="bg-white text-gray-800">{month + 1}月</option>
@@ -471,7 +471,7 @@ function CalendarInner({
           onClick={nextMonth}
           className="p-1 sm:p-2 rounded-full hover:bg-gray-100  transition-colors text-gray-600 "
         >
-          <ChevronRight size={20} className="sm:w-6 sm:h-6" />
+          <ChevronRight size={18} className="sm:w-6 sm:h-6" />
         </button>
       </div>
 
@@ -479,7 +479,7 @@ function CalendarInner({
       <div className="flex flex-col w-full md:max-w-5xl mx-auto items-center px-1 sm:px-6">
         
         {/* Mobile Sticky Spacer */}
-        <div className="h-[72px] md:hidden shrink-0" />
+        <div className="h-[48px] md:hidden shrink-0" />
 
         {/* Weekdays Header */}
         <div className="hidden md:flex shrink-0 w-full py-3 z-30">
