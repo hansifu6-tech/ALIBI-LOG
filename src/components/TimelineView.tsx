@@ -722,7 +722,7 @@ function TimelineViewInner({
                                                                   <div className="w-3 flex justify-center shrink-0"><UtensilsCrossed size={10} /></div>
                                                                   <span className="flex-1 flex items-center gap-1">
                                                                     <span><HighlightText text={dish.name} keyword={kw} /></span>
-                                                                    {dish.rating > 0 && (
+                                                                    {!lr.participants && dish.rating > 0 && (
                                                                       <span className="inline-flex gap-px ml-1">
                                                                         {Array.from({ length: 5 }, (_, i) => (
                                                                           <span key={i} style={{ fontSize: '9px', color: i < dish.rating ? '#f59e0b' : '#e5e7eb' }}>★</span>
