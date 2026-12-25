@@ -100,7 +100,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         extra={<PastYearSelect years={years} thisYear={thisYear} range={range} onChange={key=>{setRange(key);select('');setYear(key);setPlace('')}}/>}/>}/>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围。</p>:<>
         <section className="memory-hero personal-hero">
-          <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里留下了记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>
+          <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里都有迹可循</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>
           <div className="memory-stats"><Stat number={rows.length} label="条事件记录"/><Stat number={stats.places.length} label="处地点"/><Stat number={stats.cities.length} label="座城市"/>{enabled('打卡模式')&&<Stat number={totalChecks} label="次习惯打卡"/>}</div>
         </section>
         <Card title="留下记录的日子" icon={<CalendarDays size={22}/>}>

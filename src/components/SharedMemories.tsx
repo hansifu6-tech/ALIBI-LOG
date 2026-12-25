@@ -137,7 +137,7 @@ export function SharedMemories({space,events,enabled,close,error,preview}:Props)
       </SummaryFilterPanel>}
       {error&&<p role="alert" className="memory-warning">{error}</p>}
       {!valid?<p role="alert" className="memory-warning">请选择有效的日期范围</p>:<>
-      <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':fmt(start)+' – '+fmt(end)}</span><h2>一起走过的日子，<span>留下了 <strong>{rows.length}</strong> 条记录</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
+      <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':fmt(start)+' – '+fmt(end)}</span><h2>一起逃离日常的<span><strong>{rows.length}</strong> 条不在场证明</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
         <div className="memory-stats"><Stat number={stats.days.size} label="天有共同记录"/><Stat number={stats.cities.length} label="座已识别城市"/><Stat number={stats.places.length} label="个地点"/>{enabled('旅行模式')&&<Stat number={stats.trips} label="次旅行"/>}</div>
       </section>
       <Card title="相聚的日子" icon={<CalendarDays size={22}/>}>

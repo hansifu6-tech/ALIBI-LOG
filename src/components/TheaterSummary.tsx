@@ -378,7 +378,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
 
       const footer = document.createElement('footer');
       footer.className = 'theater-export-footer';
-      footer.textContent = 'ALIBI LOG  ·  观演总结';
+      footer.textContent = 'ALIBI LOG · 你的生活本就值得记录';
       clone.appendChild(footer);
 
       const docStyles = collectDocumentStyles();

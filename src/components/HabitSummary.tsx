@@ -330,7 +330,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
 
       const footer = document.createElement('footer')
       footer.className = 'habit-export-footer'
-      footer.textContent = 'ALIBI LOG  ·  打卡总结'
+      footer.textContent = 'ALIBI LOG · 你的生活本就值得记录'
       clone.appendChild(footer)
 
       const docStyles = collectDocumentStyles()

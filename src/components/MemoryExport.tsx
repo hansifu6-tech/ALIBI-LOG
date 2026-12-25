@@ -69,7 +69,7 @@ export async function renderMemory(source:HTMLElement,member:string,personal=fal
   if(heat)heat.style.gridTemplateColumns=heat.style.gridTemplateColumns.replace('10px','0px')
   if(member)body.querySelector('.memory-hero-caption')?.append(' · '+member)
   const footer=document.createElement('footer')
-  footer.textContent='ALIBI LOG  ·  '+(personal?'个人总结':'共同回忆')
+  footer.textContent='ALIBI LOG · 你的生活本就值得记录'
   body.append(footer)
   let missing=0
   for(const img of body.querySelectorAll('img')){

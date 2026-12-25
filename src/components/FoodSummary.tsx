@@ -185,7 +185,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
       const footer = document.createElement('footer');
       footer.className = 'food-export-footer';
-      footer.textContent = 'ALIBI LOG  ·  美食总结';
+      footer.textContent = 'ALIBI LOG · 你的生活本就值得记录';
       clone.appendChild(footer);
 
       const docStyles = collectDocumentStyles();
