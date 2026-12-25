@@ -1,10 +1,9 @@
-import { PersonalSummary } from './components/PersonalSummary';
 import {makeSelection} from './components/spaceFilter'
 import {FUNCTION_MAP} from './types'
 import {useSharedJournal} from './components/sharedJournal'
 import { JournalNav } from './components/JournalNav'
 import { Spaces } from './components/Spaces'
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Calendar as CalendarView } from './components/Calendar';
 import { TimelineView } from './components/TimelineView';
 import { RecordModal } from './components/RecordModal';
@@ -15,14 +14,27 @@ import './journal.css'
 import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
-import { TheaterSummary } from './components/TheaterSummary';
-import { FoodSummary } from './components/FoodSummary';
 import { FunctionHub } from './components/FunctionHub';
 import { GlobalFilter } from './components/GlobalFilter';
-import { TravelSummary } from './components/TravelSummary';
-import { HabitSummary } from './components/HabitSummary';
 import { TableView } from './components/TableView';
 import type { CalendarRecord, DailyRecord, EventRecord } from './types';
+
+const TheaterSummary = lazy(() => import('./components/TheaterSummary').then(m => ({ default: m.TheaterSummary })));
+const FoodSummary = lazy(() => import('./components/FoodSummary').then(m => ({ default: m.FoodSummary })));
+const TravelSummary = lazy(() => import('./components/TravelSummary').then(m => ({ default: m.TravelSummary })));
+const PersonalSummary = lazy(() => import('./components/PersonalSummary').then(m => ({ default: m.PersonalSummary })));
+const HabitSummary = lazy(() => import('./components/HabitSummary').then(m => ({ default: m.HabitSummary })));
+
+function SummaryLoading() {
+  return (
+    <div className="min-h-screen bg-[var(--bg-color)] flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3 text-slate-400">
+        <div className="w-9 h-9 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <span className="text-sm font-bold">页面加载中…</span>
+      </div>
+    </div>
+  );
+}
 
 // ── Inline component (avoids external file import issue on Vercel) ────
 function ImageLightbox({ imageUrl, onClose }: { imageUrl: string; onClose: () => void }) {
@@ -235,11 +247,11 @@ function App() {
 
   return (
       <Routes>
-        <Route path="/theater-summary" element={<TheaterSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
-        <Route path="/food-summary" element={<FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} />} />
-        <Route path="/travel-summary" element={<TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} />} />
-        <Route path="/personal-summary" element={<PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:true} />} />
-        <Route path="/habit-summary" element={<HabitSummary records={records.filter(r => r.type === 'daily') as DailyRecord[]} />} />
+        <Route path="/theater-summary" element={<Suspense fallback={<SummaryLoading />}><TheaterSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} /></Suspense>} />
+        <Route path="/food-summary" element={<Suspense fallback={<SummaryLoading />}><FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} /></Suspense>} />
+        <Route path="/travel-summary" element={<Suspense fallback={<SummaryLoading />}><TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} /></Suspense>} />
+        <Route path="/personal-summary" element={<Suspense fallback={<SummaryLoading />}><PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:true} /></Suspense>} />
+        <Route path="/habit-summary" element={<Suspense fallback={<SummaryLoading />}><HabitSummary records={records.filter(r => r.type === 'daily') as DailyRecord[]} /></Suspense>} />
         <Route path="/" element={
           <Spaces converted={fetchRecords} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
             ...shared,open:handleOpenModal,preview:setPreviewImage,

@@ -425,7 +425,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
 
       setExportResult({
         url: URL.createObjectURL(blob),
-        note: '仅包含当前筛选条件下的统计内容，手机可长按图片保存。',
+        note: '仅包含当前筛选条件下的内容。手机可长按保存。',
       });
     } catch {
       showNotice('长图生成失败，请尝试缩短筛选范围或使用其他浏览器');
@@ -484,7 +484,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           />
           <SummaryExportButton
             busy={isExporting}
-            disabled={!validRange}
+            disabled={!validRange || filteredRecords.length === 0}
             onClick={handleExport}
           />
         </div>
@@ -546,6 +546,8 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
                     <button
                       key={tagName}
                       type="button"
+                      title="双击仅看此标签"
+                      onDoubleClick={() => setSelectedTagNames([tagName])}
                       onClick={() => setSelectedTagNames(prev =>
                         prev.includes(tagName) ? prev.filter(t => t !== tagName) : [...prev, tagName]
                       )}

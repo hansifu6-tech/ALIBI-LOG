@@ -372,7 +372,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
 
       setExportResult({
         url: URL.createObjectURL(blob),
-        note: '仅包含当前筛选条件下的打卡统计，手机可长按图片保存。',
+        note: '仅包含当前筛选条件下的内容。手机可长按保存。',
       })
     } catch {
       showNotice('长图生成失败，请尝试折叠打卡日历或缩短日期范围')
@@ -399,7 +399,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
           />
           <SummaryExportButton
             busy={isExporting}
-            disabled={!summary}
+            disabled={!summary || selectedHabits.length === 0}
             onClick={handleExport}
           />
         </div>

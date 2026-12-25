@@ -254,7 +254,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
 
       setExportResult({
         url: URL.createObjectURL(blob),
-        note: '仅包含当前筛选条件下的统计内容，美食地图已略过。手机可长按图片保存。',
+        note: '仅包含当前筛选条件下的内容，交互地图已略过。手机可长按保存。',
       });
     } catch {
       showNotice('长图生成失败，请尝试折叠评分榜、缩短筛选范围或使用其他浏览器');
@@ -364,7 +364,7 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
           />
           <SummaryExportButton
             busy={isPosterLoading}
-            disabled={!validRange}
+            disabled={!validRange || filteredRecords.length === 0}
             onClick={handleExportPoster}
           />
         </div>
@@ -426,6 +426,8 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
                     <button
                       key={tag.id}
                       type="button"
+                      title="双击仅看此标签"
+                      onDoubleClick={() => setSelectedTagNames([tag.name])}
                       onClick={() => setSelectedTagNames(prev =>
                         prev.includes(tag.name) ? prev.filter(n => n !== tag.name) : [...prev, tag.name]
                       )}

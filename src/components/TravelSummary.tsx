@@ -322,8 +322,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
       setExportResult({
         url: URL.createObjectURL(blob),
         note: summaryMode === 'single'
-          ? '仅包含当前选中旅行的统计内容，高德地点标注已略过。手机可长按图片保存。'
-          : '仅包含当前筛选条件与地图视图下的统计内容。手机可长按图片保存。',
+          ? '仅包含当前选中旅行，交互地图已略过。手机可长按保存。'
+          : '仅包含当前筛选条件下的内容。手机可长按保存。',
       });
     } catch {
       showNotice('长图生成失败，请尝试缩短筛选范围或使用其他浏览器');
@@ -586,14 +586,18 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
       }]
     };
   }, [stats]);
-  // Single trip data
+  // Single trip data (defaults to showing all trips, newest first)
   const singleTripOptions = useMemo(() => {
-    if (!singleYear && !singleMonth) return [];
-    return travelRecords.filter(r => {
+    const filtered = travelRecords.filter(r => {
       const [y, m] = r.dateStr?.split('-') || [];
       if (singleYear && y !== singleYear) return false;
       if (singleMonth && parseInt(m, 10).toString() !== singleMonth) return false;
       return true;
+    });
+    return filtered.sort((a, b) => {
+      const aDate = (a.extra_data as TravelMetadata | undefined)?.startDate || a.dateStr || '';
+      const bDate = (b.extra_data as TravelMetadata | undefined)?.startDate || b.dateStr || '';
+      return bDate.localeCompare(aDate);
     });
   }, [travelRecords, singleYear, singleMonth]);
 
