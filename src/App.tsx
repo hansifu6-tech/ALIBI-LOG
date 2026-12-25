@@ -232,21 +232,6 @@ function App() {
     await supabase.auth.signOut();
   };
 
-  // ── Public routes (no auth required) ─────────────────────────────────
-  if (location.pathname === '/invite') {
-    return <InvitePage />;
-  }
-
-  // ── Loading spinner ──────────────────────────────────────────────────
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 ">
-        <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  // ── Auth gate ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!userId) return;
     const prefetch = () => {
@@ -265,6 +250,21 @@ function App() {
     return () => globalThis.clearTimeout(timer);
   }, [userId]);
 
+  // ── Public routes (no auth required) ─────────────────────────────────
+  if (location.pathname === '/invite') {
+    return <InvitePage />;
+  }
+
+  // ── Loading spinner ──────────────────────────────────────────────────
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 ">
+        <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // ── Auth gate ────────────────────────────────────────────────────────
   if (!userId) {
     return <AuthView />;
   }
