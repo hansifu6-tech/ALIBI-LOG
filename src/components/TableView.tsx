@@ -151,6 +151,20 @@ interface ColumnDef {
 const TD = 'px-3 py-2.5 text-xs text-gray-500 ';
 const TD_TITLE = 'px-3 py-2.5 text-sm font-bold text-slate-800  truncate max-w-[200px]';
 
+const renderTagPills = (tags?: string[]) => {
+  const list = (tags || []).filter(n => !PARENT_TAGS.has(n));
+  if (!list.length) return <span className="text-gray-400">-</span>;
+  return (
+    <div className="flex flex-wrap gap-1 max-w-[160px]">
+      {list.map((tag, i) => (
+        <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
+          {tag}
+        </span>
+      ))}
+    </div>
+  );
+};
+
 const ALL_COLUMNS: Record<string, ColumnDef[]> = {
   normal: [
     { key: '标题', label: '标题', defaultOn: true, titleStyle: true,
@@ -160,7 +174,7 @@ const ALL_COLUMNS: Record<string, ColumnDef[]> = {
       render: r => <td className={TD}>{r.dateStr}</td>,
       sortValue: r => r.dateStr || '' },
     { key: '标签', label: '标签', defaultOn: true,
-      render: r => <td className={`${TD} truncate max-w-[100px]`}>{r.tag_names?.filter(n => n !== '普通模式').join(', ') || '-'}</td>,
+      render: r => <td className="px-3 py-2.5">{renderTagPills(r.tag_names)}</td>,
       sortValue: r => r.tag_names?.filter(n => n !== '普通模式').join(', ') || '' },
     { key: '地点', label: '地点', defaultOn: true,
       render: r => { const loc = (r.extra_data as any)?.location; return <td className={`${TD} truncate max-w-[150px]`}>{loc?.name || loc?.address || '-'}</td>; },
@@ -180,7 +194,7 @@ const ALL_COLUMNS: Record<string, ColumnDef[]> = {
       render: r => <td className={TD}>{r.dateStr}</td>,
       sortValue: r => r.dateStr || '' },
     { key: '标签', label: '标签', defaultOn: true,
-      render: r => <td className={`${TD} truncate max-w-[100px]`}>{r.tag_names?.filter(n => !PARENT_TAGS.has(n)).join(', ') || '-'}</td>,
+      render: r => <td className="px-3 py-2.5">{renderTagPills(r.tag_names)}</td>,
       sortValue: r => r.tag_names?.filter(n => !PARENT_TAGS.has(n)).join(', ') || '' },
     { key: '餐厅', label: '餐厅', defaultOn: true,
       render: r => { const fd = r.extra_data as FoodMetadata | undefined; return <td className={`${TD} truncate max-w-[120px]`}>{fd?.restaurant || '-'}</td>; },
@@ -215,7 +229,7 @@ const ALL_COLUMNS: Record<string, ColumnDef[]> = {
       render: r => <td className={TD}>{r.dateStr}</td>,
       sortValue: r => r.dateStr || '' },
     { key: '标签', label: '标签', defaultOn: true,
-      render: r => <td className={`${TD} truncate max-w-[100px]`}>{r.tag_names?.filter(n => !PARENT_TAGS.has(n)).join(', ') || '-'}</td>,
+      render: r => <td className="px-3 py-2.5">{renderTagPills(r.tag_names)}</td>,
       sortValue: r => r.tag_names?.filter(n => !PARENT_TAGS.has(n)).join(', ') || '' },
     { key: '城市', label: '城市', defaultOn: true,
       render: r => { const td = r.extra_data as TheaterMetadata | undefined; return <td className={`${TD} truncate max-w-[80px]`}>{Array.isArray(td?.city) ? td!.city.join(' ') : td?.city || '-'}</td>; },
@@ -224,7 +238,16 @@ const ALL_COLUMNS: Record<string, ColumnDef[]> = {
       render: r => { const td = r.extra_data as TheaterMetadata | undefined; return <td className={`${TD} truncate max-w-[100px]`}>{td?.theater || '-'}</td>; },
       sortValue: r => (r.extra_data as TheaterMetadata | undefined)?.theater || '' },
     { key: '类型', label: '类型', defaultOn: true,
-      render: r => { const td = r.extra_data as TheaterMetadata | undefined; return <td className={TD}>{td?.type || '-'}</td>; },
+      render: r => {
+        const td = r.extra_data as TheaterMetadata | undefined;
+        return (
+          <td className="px-3 py-2.5">
+            {td?.type
+              ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-600 border border-purple-100 whitespace-nowrap">{td.type}</span>
+              : <span className="text-xs text-gray-400">-</span>}
+          </td>
+        );
+      },
       sortValue: r => (r.extra_data as TheaterMetadata | undefined)?.type || '' },
     { key: '评分', label: '评分', defaultOn: true,
       render: r => { const td = r.extra_data as TheaterMetadata | undefined; return <td className="px-3 py-2.5 text-xs">{td?.score ? renderStars(td.score, '#8b5cf6') : '-'}</td>; },
@@ -259,7 +282,7 @@ const ALL_COLUMNS: Record<string, ColumnDef[]> = {
       render: r => { const tv = r.extra_data as TravelMetadata | undefined; const d = tv?.startDate && tv?.endDate ? Math.ceil((new Date(tv.endDate).getTime() - new Date(tv.startDate).getTime()) / 86400000) + 1 : '-'; return <td className={TD}>{d}天</td>; },
       sortValue: r => { const tv = r.extra_data as TravelMetadata | undefined; if (!tv?.startDate || !tv?.endDate) return 0; return Math.ceil((new Date(tv.endDate).getTime() - new Date(tv.startDate).getTime()) / 86400000) + 1; } },
     { key: '标签', label: '标签', defaultOn: true,
-      render: r => <td className={`${TD} truncate max-w-[100px]`}>{r.tag_names?.filter(n => !PARENT_TAGS.has(n)).join(', ') || '-'}</td>,
+      render: r => <td className="px-3 py-2.5">{renderTagPills(r.tag_names)}</td>,
       sortValue: r => r.tag_names?.filter(n => !PARENT_TAGS.has(n)).join(', ') || '' },
     { key: '目的地', label: '目的地', defaultOn: true,
       render: r => { const tv = r.extra_data as TravelMetadata | undefined; return <td className={`${TD} truncate max-w-[120px]`}>{tv?.destinations?.join(', ') || '-'}</td>; },

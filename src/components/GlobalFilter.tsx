@@ -104,7 +104,7 @@ export function GlobalFilter({
               className={`p-2 rounded-xl transition-all border-2 flex items-center justify-center ${
                 isParentSelected
                   ? 'border-transparent text-white shadow-lg'
-                  : 'bg-white  border-gray-100  text-gray-200'
+                  : 'bg-white border-slate-200 text-slate-300 hover:border-slate-300 hover:text-slate-400'
               }`}
               style={{ 
                 backgroundColor: isParentSelected ? accentHex : undefined,
@@ -145,12 +145,12 @@ export function GlobalFilter({
                 <button
                   key={tag.id}
                   onClick={() => toggleSubTag(tag.id, type)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 flex items-center gap-1.5 h-auto ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5 h-auto ${
                     selectedSubTagIds.includes(tag.id) && isParentSelected
                       ? 'text-white border-transparent shadow-md'
                       : isParentSelected
-                        ? 'bg-white border-gray-50 text-gray-400 hover:border-gray-200'
-                        : 'bg-gray-50 border-transparent text-gray-300 hover:border-gray-200'
+                        ? 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        : 'bg-slate-50 border-slate-200/80 text-slate-500 hover:border-slate-300'
                   }`}
                   style={{ 
                     backgroundColor: (selectedSubTagIds.includes(tag.id) && isParentSelected) ? accentHex : undefined,
@@ -249,10 +249,10 @@ export function GlobalFilter({
                                setSelectedSubTagIds([...selectedSubTagIds, tag.id]);
                              }
                            }}
-                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-2 flex items-center gap-1.5 h-auto ${
+                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5 h-auto ${
                              selectedSubTagIds.includes(tag.id)
-                               ? 'text-white border-transparent shadow-md bg-blue-600'
-                               : 'bg-white border-gray-50 text-gray-400 hover:border-gray-200'
+                               ? 'text-white border-transparent shadow-md bg-gradient-to-r from-blue-600 to-indigo-500'
+                               : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                            }`}
                            style={{ 
                              boxShadow: selectedSubTagIds.includes(tag.id) ? '0 2px 6px rgba(37,99,235,0.2)' : undefined
@@ -297,7 +297,7 @@ export function GlobalFilter({
               </button>
               <button
                 onClick={onClose}
-                className="flex-[2] py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-black shadow-xl shadow-blue-500/20 active:scale-[0.98] text-base uppercase tracking-widest transition-all"
+                className="flex-[2] py-4 bg-gradient-to-r from-blue-600 to-indigo-500 hover:brightness-105 text-white rounded-xl font-black shadow-lg shadow-indigo-500/25 active:scale-[0.98] text-base uppercase tracking-widest transition-all"
               >
                 保存设置
               </button>

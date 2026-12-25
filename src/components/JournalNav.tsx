@@ -23,11 +23,11 @@ export function JournalNav({viewMode,setViewMode,switchSpace,tools,filtered=fals
           <span className="truncate">{space?.name||'我的空间'}</span><ChevronDown className="shrink-0" size={14}/>
         </button>
       </div>
-      <div className="view-tabs shrink-0 ml-auto flex items-center gap-1 md:absolute md:left-[36%] lg:left-[44%] xl:left-1/2 md:-translate-x-1/2">
+      <div className="view-tabs shrink-0 ml-auto flex items-center gap-1 md:p-1 md:rounded-2xl md:bg-slate-100/80 md:absolute md:left-[36%] lg:left-[44%] xl:left-1/2 md:-translate-x-1/2">
         {([['calendar','日历',LayoutGrid],['timeline','时间轴',List],['table','表格',Table2]] as const).map(([id,label,Icon]) =>
           <button key={id} title={label} aria-label={label} aria-pressed={viewMode===id}
             onClick={() => setViewMode(id)}
-            className="flex items-center justify-center gap-2 size-9 lg:w-auto lg:px-4 rounded-xl text-sm text-slate-500  aria-pressed:bg-slate-900 aria-pressed:text-white ">
+            className="flex items-center justify-center gap-2 size-9 lg:w-auto lg:px-4 rounded-xl text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all aria-pressed:bg-gradient-to-r aria-pressed:from-blue-600 aria-pressed:to-indigo-500 aria-pressed:text-white aria-pressed:shadow-sm">
             <Icon size={17}/><span className="hidden lg:inline">{label}</span>
           </button>)}
       </div>
