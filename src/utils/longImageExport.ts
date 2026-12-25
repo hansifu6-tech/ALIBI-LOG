@@ -1,6 +1,7 @@
 export const EXPORT_WIDTH = 560
 
 export const EXPORT_CARD_NORMALIZE_CSS = `
+  html, body { font-size: 16px !important; -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
   body { margin: 0; background: #FDFCF9; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
   [class*="shadow-"] {
     box-shadow: 0 3px 12px rgba(51, 65, 85, 0.03) !important;

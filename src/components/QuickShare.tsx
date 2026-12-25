@@ -50,11 +50,13 @@ export function RecordShortcut({record}:{record:CalendarRecord}){
 function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:EventRecord;converted:Props['converted'];close:()=>void}){
  const scope=useAudience(sharing,record.id)
  const [busy,setBusy]=useState(false)
+ const [statusText,setStatusText]=useState('保存中…')
  const [error,warn]=useState('')
  const mode=record.parent_tag==='美食模式'?'food':record.parent_tag==='演出模式'?'theatre':'general'
  async function save(){
    if(busy||scope.saveError)return
    setBusy(true)
+   setStatusText(record.imageUrls.length?'正在同步照片…':'保存中…')
    try{
      const {entry,audience,visible,personal}=scope
      if(entry){
@@ -64,12 +66,13 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
          mine:{...entry.mine,visible,viewers:audience}
        })
      }else if(scope.active){
-       const files=await Promise.all(record.imageUrls.map(async(url,i)=>{
+       const files=record.imageUrls.length?await Promise.all(record.imageUrls.map(async(url,i)=>{
          const res=await fetch(url)
          if(!res.ok)throw Error('照片读取失败，请稍后重试')
          const blob=await res.blob()
          return new File([blob],'photo-'+i+'.'+(blob.type.split('/')[1]||'jpg'),{type:blob.type||'image/jpeg'})
-       }))
+       })):[]
+       if(files.length)setStatusText('正在保存…')
        const extra=record.extra_data||{}
        await sharing.save({...record,parent_tag:record.parent_tag||'普通模式',extra_data:extra,
          imageUrls:[],reflection:record.reflection||extra.comment||extra.thought},undefined,audience,visible,files,record.id,!personal)
@@ -87,7 +90,7 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
      {(scope.saveError||error)&&<p role="alert" className="mb-3 text-sm text-rose-600">{scope.saveError||error}</p>}
      <div className="flex justify-end items-center gap-5 text-sm font-bold">
        <button onClick={close}>取消</button>
-       <button className="rounded-xl px-6 py-2 bg-indigo-600 text-white disabled:opacity-40" disabled={!!scope.saveError} onClick={save}>{busy?'保存中…':'保存'}</button>
+       <button className="rounded-xl px-6 py-2 bg-indigo-600 text-white disabled:opacity-40" disabled={!!scope.saveError} onClick={save}>{busy?statusText:'保存'}</button>
      </div>
    </fieldset>
  </dialog>

@@ -19,11 +19,17 @@ import { GlobalFilter } from './components/GlobalFilter';
 import { TableView } from './components/TableView';
 import type { CalendarRecord, DailyRecord, EventRecord } from './types';
 
-const TheaterSummary = lazy(() => import('./components/TheaterSummary').then(m => ({ default: m.TheaterSummary })));
-const FoodSummary = lazy(() => import('./components/FoodSummary').then(m => ({ default: m.FoodSummary })));
-const TravelSummary = lazy(() => import('./components/TravelSummary').then(m => ({ default: m.TravelSummary })));
-const PersonalSummary = lazy(() => import('./components/PersonalSummary').then(m => ({ default: m.PersonalSummary })));
-const HabitSummary = lazy(() => import('./components/HabitSummary').then(m => ({ default: m.HabitSummary })));
+const loadTheaterSummary = () => import('./components/TheaterSummary')
+const loadFoodSummary = () => import('./components/FoodSummary')
+const loadTravelSummary = () => import('./components/TravelSummary')
+const loadPersonalSummary = () => import('./components/PersonalSummary')
+const loadHabitSummary = () => import('./components/HabitSummary')
+
+const TheaterSummary = lazy(() => loadTheaterSummary().then(m => ({ default: m.TheaterSummary })));
+const FoodSummary = lazy(() => loadFoodSummary().then(m => ({ default: m.FoodSummary })));
+const TravelSummary = lazy(() => loadTravelSummary().then(m => ({ default: m.TravelSummary })));
+const PersonalSummary = lazy(() => loadPersonalSummary().then(m => ({ default: m.PersonalSummary })));
+const HabitSummary = lazy(() => loadHabitSummary().then(m => ({ default: m.HabitSummary })));
 
 function SummaryLoading() {
   return (
@@ -241,6 +247,24 @@ function App() {
   }
 
   // ── Auth gate ────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!userId) return;
+    const prefetch = () => {
+      void loadPersonalSummary();
+      void loadHabitSummary();
+      void loadTheaterSummary();
+      void loadFoodSummary();
+      void loadTravelSummary();
+    };
+    const win = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(prefetch, { timeout: 2500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = globalThis.setTimeout(prefetch, 1500);
+    return () => globalThis.clearTimeout(timer);
+  }, [userId]);
+
   if (!userId) {
     return <AuthView />;
   }

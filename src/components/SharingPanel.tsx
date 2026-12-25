@@ -55,7 +55,7 @@ function SharingPanel({expanded,sharing,mode,personal,setPersonal,entry,audience
          aria-pressed={visible[s.id]?.includes(k)||false} onClick={()=>setVisible({...visible,[s.id]:swap(visible[s.id]||[],k)})}>{visible[s.id]?.includes(k)&&<Check size={14}/>}{label}</button>)}</div>
      </div>)}
      {entry&&Object.keys(entry.audience).length>0&&!Object.keys(entry.audience).some(id=>audience[id])&&<p className="rounded-xl bg-indigo-100/80 px-3 py-2 text-sm font-semibold text-indigo-800">ⓘ 保存后你将退出原共享，保留独立副本。</p>}
-     {!!count&&<p className="text-xs leading-5 text-slate-500">仅参与者可见，其他人可自行加入个人日历。已加入的参与者可自行退出，不能替他人移除记录。照片、费用和行程共同可见，关联记录仅自己可见。</p>}
+     {!!count&&<p className="text-xs leading-5 text-slate-500">仅参与者可见，各自管理个人日历；关联记录仅自己可见。</p>}
    </div>}
  </section>
 }

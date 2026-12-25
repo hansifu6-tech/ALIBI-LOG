@@ -10,7 +10,7 @@ import './MemoryExport.css'
 const width=EXPORT_WIDTH
 const styles=`
 *{box-sizing:border-box;margin:0;padding:0;border:0 solid}
-body,.memory-page{font:16px/1.5 system-ui,sans-serif}
+html,body,.memory-page{font:16px/1.5 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
 button{font:inherit;color:inherit;background:none;appearance:none}
 img,svg{display:block}
 ${base}
