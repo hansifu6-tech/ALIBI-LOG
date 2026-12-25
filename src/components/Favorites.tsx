@@ -330,17 +330,24 @@ function Shelf({
     const hue=c?.color||'#64748b'
     const location=[r.place.city,r.place.name!==r.name?r.place.name:null,r.place.address]
       .filter(Boolean).join(' · ')||r.place.name||r.place.province
-    return <button className="row favorite-card" key={r.id} onClick={()=>pick(r)}>
+    return <button
+      className="row favorite-card"
+      key={r.id}
+      style={{['--fav-hue' as string]:hue}}
+      onClick={()=>pick(r)}
+    >
       <span className="flex items-center justify-between gap-2 w-full">
         <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold min-w-0"
-          style={{background:hue+'14',color:hue}}>
+          style={{background:hue+'18',color:hue}}>
           {c?.icon||'✨'} <span className="truncate">{r.category}</span>
         </span>
-        <span className="shrink-0 text-xs" style={{color:r.again?'#0d9488':'#b45309'}}>{r.again?'值得再来':'待体验'}</span>
+        <span className={`shelf-status-badge shrink-0 ${r.again?'is-again':'is-todo'}`}>
+          {r.again?'💚 值得再来':'✨ 待体验'}
+        </span>
       </span>
-      <span className="text-base font-bold text-slate-800 break-words w-full">{r.name}</span>
-      {location&&<span className="flex gap-1.5 items-start text-slate-500 font-normal text-sm w-full">
-        <MapPin size={15} className="shrink-0 mt-0.5"/><span className="line-clamp-2">{location}</span>
+      <span className="text-[16px] leading-snug font-bold text-slate-800 break-words w-full">{r.name}</span>
+      {location&&<span className="shelf-location w-full">
+        <MapPin size={14} className="shrink-0 mt-0.5 text-slate-400"/><span className="line-clamp-2">{location}</span>
       </span>}
       {inline&&notice&&notice.id===r.id&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">{notice.error?'ⓘ':'✓'} {notice.text}</span>}
     </button>
@@ -466,17 +473,22 @@ function Shelf({
     {page==='list'&&error&&<p role="alert" className="p-4 text-rose-600">{error}</p>}
     {!feed&&busy&&<p className="p-6">正在打开收藏…</p>}
     <fieldset disabled={busy}>
-          {feed && (
+          {feed && (() => {
+            const todoCount = visible.filter((r) => !r.again).length
+            const againCount = visible.filter((r) => r.again).length
+            const usedCategories = [...new Set(visible.map((r) => r.category))]
+            return (
             <>
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-center">
                 <input
+                  className="shelf-search"
                   aria-label="搜索收藏"
                   placeholder="搜索名称、地点…"
                   value={q}
                   onChange={(e) => query(e.target.value)}
                 />
                 <button
-                  className="primary"
+                  className="primary shrink-0"
                   onClick={() => {
                     put({ ...fromRecord(), ...blank(space) })
                     go('edit')
@@ -486,48 +498,99 @@ function Shelf({
                   收藏
                 </button>
               </div>
-              <div className="flex gap-2">
-                {['全部', '待体验', '值得再来'].map((v, i) => (
-                  <button
-                    key={v}
-                    aria-pressed={status === ['', 'todo', 'again'][i]}
-                    onClick={() => filter(['', 'todo', 'again'][i])}
-                  >
-                    {v}
-                  </button>
-                ))}
-                <select
-                  aria-label="筛选类别"
-                  value={kind}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  <option value="">所有类别</option>
-                  {[...new Set(visible.map((r) => r.category))].map((c) => (
-                    <option key={c}>{c}</option>
+
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex gap-1.5 flex-wrap items-center">
+                  {[
+                    { key: '', label: '全部', count: visible.length },
+                    { key: 'todo', label: '待体验', count: todoCount },
+                    { key: 'again', label: '值得再来', count: againCount },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      className="shelf-status-pill"
+                      aria-pressed={status === item.key}
+                      onClick={() => filter(item.key)}
+                    >
+                      <span>{item.label}</span>
+                      <span className="shelf-count">{item.count}</span>
+                    </button>
                   ))}
-                </select>
+                </div>
+                <div className="shelf-segmented" role="group" aria-label="视图切换">
+                  <button aria-pressed={!map} onClick={()=>setMap(false)}>☷ 列表</button>
+                  <button aria-pressed={map} onClick={()=>setMap(true)}>🗺️ 地图</button>
+                </div>
               </div>
 
-              <div className="flex gap-2 flex-wrap">
-               <button aria-pressed={!map} onClick={()=>setMap(false)}>☷ 列表</button>
-               <button aria-pressed={map} onClick={()=>setMap(true)}>🗺️ 地图</button>
-               <button className="ml-auto !bg-amber-50 !text-amber-800" disabled={!shown.length} onClick={roll}>🎲 今天做什么？</button>
-              </div>
-              {map&&!!shown.length&&<FavoriteMap rows={shown} pick={pick}/>}
-              {!shown.length && (
-                <p className="text-center text-slate-500 py-10">
-                  {visible.length
-                    ? '没有匹配的收藏'
-                    : '还没有收藏，记下一个想去的地方吧'}
-                </p>
+              {usedCategories.length > 0 && (
+                <div className="shelf-cat-strip" role="group" aria-label="筛选类别">
+                  <button
+                    className="shelf-cat-pill"
+                    aria-pressed={!kind}
+                    onClick={() => select('')}
+                  >
+                    全部类别
+                  </button>
+                  {usedCategories.map((name) => {
+                    const c = cats.find((x) => x.name === name)
+                    const hue = c?.color || '#64748b'
+                    return (
+                      <button
+                        key={name}
+                        className="shelf-cat-pill"
+                        aria-pressed={kind === name}
+                        style={{['--cat-hue' as string]: hue}}
+                        onClick={() => select(kind === name ? '' : name)}
+                      >
+                        <span>{c?.icon || '✨'}</span>
+                        <span>{name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               )}
 
-              {!map&&<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {shown.length > 0 && (
+                <div className="shelf-draw-banner">
+                  <div className="min-w-0">
+                    <div className="font-bold text-amber-900 text-sm">🎲 纠结今天去哪？</div>
+                    <div className="text-xs text-amber-800/75 mt-0.5">从 {shown.length} 个收藏里帮你随机抽一个</div>
+                  </div>
+                  <button className="shelf-draw-btn shrink-0" onClick={roll}>抽一个</button>
+                </div>
+              )}
+
+              {map&&!!shown.length&&<FavoriteMap rows={shown} pick={pick}/>}
+              {!shown.length && (
+                <div className="shelf-empty">
+                  <div className="text-4xl mb-2" aria-hidden="true">{visible.length ? '🔍' : '✨'}</div>
+                  <div className="font-bold text-slate-700 text-sm">
+                    {visible.length ? '没有匹配的收藏' : '还没有收藏'}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1 mb-4">
+                    {visible.length ? '换个关键词或筛选条件试试吧' : '记下一个想去的地方、想看的演出或想吃的店'}
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      put({ ...fromRecord(), ...blank(space) })
+                      go('edit')
+                    }}
+                  >
+                    <Plus size={16} />
+                    添加收藏
+                  </button>
+                </div>
+              )}
+
+              {!map&&shown.length>0&&<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
 
                 {shown.map(listCard)}
               </div>}
             </>
-          )}
+            )
+          })()}
 
     </fieldset></section></main>
 
