@@ -14,10 +14,12 @@ interface TimelineViewProps {
 }
 
 // ── Highlight Component ─────────────────────────────────────────
-function HighlightText({ text, keyword }: { text: string; keyword: string }) {
-  if (!keyword || !text) return <>{text}</>;
+function HighlightText({ text, keyword }: { text: unknown; keyword: string }) {
+  if (text == null || text === '') return null;
+  const safeText = typeof text === 'string' ? text : String(text);
+  if (!keyword) return <>{safeText}</>;
   const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+  const parts = safeText.split(new RegExp(`(${escaped})`, 'gi'));
   return (
     <>
       {parts.map((part, i) =>
@@ -33,11 +35,11 @@ function HighlightText({ text, keyword }: { text: string; keyword: string }) {
 
 // ── Collect all searchable text from a record ───────────────────
 function getSearchableText(record: EventRecord): string {
-  const parts: string[] = [record.title || ''];
-  if (record.reflection) parts.push(record.reflection);
-  record.participants?.forEach(p=>parts.push(p.name,...p.tags,p.thought||''));
-  if (record.tag_names) parts.push(...record.tag_names);
-  if (record.dateStr) parts.push(record.dateStr);
+  const parts: string[] = [String(record.title ?? '')];
+  if (record.reflection) parts.push(String(record.reflection));
+  record.participants?.forEach(p=>parts.push(String(p.name ?? ''),...(p.tags||[]).map(t=>String(t ?? '')),String(p.thought ?? '')));
+  if (record.tag_names) parts.push(...record.tag_names.map(t => String(t ?? '')));
+  if (record.dateStr) parts.push(String(record.dateStr));
 
   const extra = record.extra_data as Record<string, any> | undefined;
   if (extra) {
@@ -47,7 +49,7 @@ function getSearchableText(record: EventRecord): string {
       else if (Array.isArray(val)) {
         val.forEach(v => {
           if (typeof v === 'string') parts.push(v);
-          else if (v && typeof v === 'object' && v.name) parts.push(v.name);
+          else if (v && typeof v === 'object' && v.name != null) parts.push(String(v.name));
         });
       }
     }
