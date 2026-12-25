@@ -640,7 +640,7 @@ function TimelineViewInner({
                                                           <h4 className="text-sm font-bold text-slate-800  leading-tight">
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
-                                                        {score && (
+                                                        {!lr.participants && score && (
                                                           <div className={`ml-auto shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
                                                             lrIsFoodTag
                                                               ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
