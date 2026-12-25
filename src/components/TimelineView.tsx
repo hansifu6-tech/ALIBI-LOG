@@ -737,14 +737,14 @@ function TimelineViewInner({
                                                         })()}
 
                                                         {/* Food Comment */}
-                                                        {lrIsFoodTag && lrFoodExtra?.comment && (
+                                                        {!lr.participants && lrIsFoodTag && lrFoodExtra?.comment && (
                                                           <div className="mt-2 text-xs text-slate-600  leading-relaxed">
                                                             <HighlightText text={lrFoodExtra.comment} keyword={kw} />
                                                           </div>
                                                         )}
 
                                                         {/* Reflection */}
-                                                        {lr.reflection && !(lrIsFoodTag && lrFoodExtra?.comment?.trim() === lr.reflection.trim()) && (
+                                                        {!lr.participants && lr.reflection && !(lrIsFoodTag && lrFoodExtra?.comment?.trim() === lr.reflection.trim()) && (
                                                           <div className="mt-2 text-xs text-slate-600  leading-relaxed whitespace-normal break-all">
                                                             <HighlightText text={lr.reflection} keyword={kw} />
                                                           </div>
@@ -811,6 +811,11 @@ function TimelineViewInner({
                                                             )}
                                                           </div>
                                                         ))}
+                                                      </div>
+                                                    )}
+                                                    {lr.participants && (
+                                                      <div className="mt-2">
+                                                        <MemberNotes record={lr} edit={() => onEditRecord(lr, lr.dateStr)} />
                                                       </div>
                                                     )}
                                                   </div>
