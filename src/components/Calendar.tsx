@@ -149,8 +149,8 @@ const DesktopDayCell = memo(({
         hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 `}
     >
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
-        <span className={`text-[11px] md:text-lg font-bold leading-none ${isToday ? 'text-indigo-600' : ''}`}
-              style={isToday ? undefined : { color: 'var(--cell-text)' }}>
+        <span className="text-[11px] md:text-lg font-bold leading-none"
+              style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
       </div>
@@ -242,8 +242,8 @@ const MobileDayCell = memo(({
         `}
       >
       <div className={`w-16 shrink-0 flex flex-col items-center justify-center border-r border-[var(--cell-border)] ${isToday ? 'bg-indigo-50/60' : 'bg-[var(--cell-bg)]'}`}>
-        <span className={`text-2xl font-black leading-none tracking-tight ${isToday ? 'text-indigo-600' : ''}`}
-              style={isToday ? undefined : { color: 'var(--cell-text)' }}>
+        <span className="text-2xl font-black leading-none tracking-tight"
+              style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
         <span className={`text-[10px] font-bold mt-1 uppercase tracking-widest`}
