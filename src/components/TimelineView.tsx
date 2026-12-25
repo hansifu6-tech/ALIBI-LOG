@@ -160,13 +160,19 @@ function TimelineViewInner({
     const linkedIdSet = new Set<string>();
     const allRecords = [...records];
 
+    const resolveLinkedId = (id: string) =>
+      allRecords.find(r => r.id === id) || allRecords.find(r => r.id === `shared:${id}`);
+
     for (const r of allRecords) {
       if (r.type === 'special' && r.parent_tag === '旅行模式') {
         const extra = r.extra_data as TravelMetadata | undefined;
         if (extra?.startDate && extra?.endDate) {
           travelRecords.push(r);
-          if (!r.participants && extra.linkedRecordIds) {
-            extra.linkedRecordIds.forEach(id => linkedIdSet.add(id));
+          if (extra.linkedRecordIds) {
+            extra.linkedRecordIds.forEach(id => {
+              const found = resolveLinkedId(id);
+              if (found && found.id !== r.id) linkedIdSet.add(found.id);
+            });
           }
         }
       }
@@ -199,9 +205,14 @@ function TimelineViewInner({
     // Add travel entries (sorted by startDate)
     for (const tr of travelRecords) {
       const extra = tr.extra_data as TravelMetadata;
-      const linkedRecs = (tr.participants ? [] : extra.linkedRecordIds || [])
-        .map(id => allRecords.find(r => r.id === id))
-        .filter(Boolean) as EventRecord[];
+      const seen = new Set<string>();
+      const linkedRecs = (extra.linkedRecordIds || [])
+        .map(id => resolveLinkedId(id))
+        .filter((rec): rec is EventRecord => {
+          if (!rec || rec.id === tr.id || seen.has(rec.id)) return false;
+          seen.add(rec.id);
+          return true;
+        });
       entries.push({
         type: 'travel',
         record: tr,
