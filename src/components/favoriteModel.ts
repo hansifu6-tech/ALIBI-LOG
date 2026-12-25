@@ -8,6 +8,7 @@ export type Place = {
   lat?: number
   lng?: number
   poiId?: string
+  note?: string
 }
 export type Favorite = {
   name: string

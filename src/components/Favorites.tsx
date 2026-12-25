@@ -26,6 +26,7 @@ import {
   MapPin,
   Pencil,
   RefreshCw,
+  LocateFixed,
 } from 'lucide-react'
 import { supabase } from '../supabase'
 import type { EventRecord } from '../types'
@@ -114,6 +115,75 @@ function Location({
   const [expanded,expand]=useState(false)
   const [options, set] = useState<Place[]>([])
   const [message, say] = useState('')
+  const [locating, setLocating] = useState(false)
+
+  function ensureAMap(ready: () => void) {
+    if ((window as any).AMap) { ready(); return }
+    let script = document.getElementById('amap-js-sdk')
+    if (!script) {
+      const tag = document.createElement('script')
+      tag.id = 'amap-js-sdk'
+      tag.src = 'https://webapi.amap.com/maps?v=2.0&key=' + import.meta.env.VITE_AMAP_KEY
+      document.head.appendChild(tag)
+      script = tag
+    }
+    script.addEventListener('load', ready, { once: true })
+  }
+
+  function applyRegion(province?: string, city?: string) {
+    const cleanProv = (province || '').replace(/省$|市$/, '')
+    const matchedProv = provinceData.find((p) => p.name === cleanProv)?.name || cleanProv
+    const matchedCity = city || (matchedProv ? provinceData.find((p) => p.name === matchedProv)?.cities[0] : '') || ''
+    set([])
+    say('')
+    change({ ...value, province: matchedProv, city: matchedCity, poiId: undefined, lat: undefined, lng: undefined })
+  }
+
+  function locateCity() {
+    if (locating) return
+    setLocating(true)
+    say('')
+    const doIpFallback = () => {
+      const AMap = (window as any).AMap
+      if (!AMap) { setLocating(false); return }
+      AMap.plugin('AMap.CitySearch', () => {
+        const cs = new AMap.CitySearch()
+        cs.getLocalCity((s: string, r: any) => {
+          if (s === 'complete' && r.info === 'OK') {
+            applyRegion(r.province, r.city)
+          } else {
+            say('定位失败，请手动选择省市')
+          }
+          setLocating(false)
+        })
+      })
+    }
+    ensureAMap(() => {
+      if (!navigator.geolocation) { doIpFallback(); return }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const AMap = (window as any).AMap
+          if (!AMap) { doIpFallback(); return }
+          AMap.plugin('AMap.Geocoder', () => {
+            const geocoder = new AMap.Geocoder()
+            geocoder.getAddress([pos.coords.longitude, pos.coords.latitude], (s: string, r: any) => {
+              if (s === 'complete' && r.regeocode) {
+                const ac = r.regeocode.addressComponent
+                applyRegion(ac.province, ac.city || ac.province)
+              } else {
+                doIpFallback()
+                return
+              }
+              setLocating(false)
+            })
+          })
+        },
+        () => { doIpFallback() },
+        { enableHighAccuracy: false, timeout: 5000 },
+      )
+    })
+  }
+
   useEffect(() => {
     const key = value.name?.trim()
     if (!value.city || value.city==='全国' || !key || value.poiId) return
@@ -146,18 +216,7 @@ function Location({
           ),
         )
       }
-      if ((window as any).AMap) return search()
-      let script = document.getElementById('amap-js-sdk')
-      if (!script) {
-        const tag = document.createElement('script')
-        tag.id = 'amap-js-sdk'
-        tag.src =
-          'https://webapi.amap.com/maps?v=2.0&key=' +
-          import.meta.env.VITE_AMAP_KEY
-        document.head.appendChild(tag)
-        script = tag
-      }
-      script.addEventListener('load', search, { once: true })
+      ensureAMap(search)
     }, 450)
     return () => {
       alive = false
@@ -167,12 +226,22 @@ function Location({
   return (
     <>
       <div className="flex gap-2 mb-2">
-        <select className={editorInput+' flex-1 min-w-0'} aria-label="省份" value={value.province?.replace(/省$|市$/,'')||''} onChange={e=>{set([]);say('');change({province:e.target.value,name:value.name})}}>
+        <select className={editorInput+' flex-1 min-w-0'} aria-label="省份" value={value.province?.replace(/省$|市$/,'')||''} onChange={e=>{set([]);say('');change({...value,province:e.target.value,city:'',poiId:undefined,lat:undefined,lng:undefined})}}>
           <option value="">选择省份</option>{provinceData.map(p=><option key={p.name}>{p.name}</option>)}
         </select>
-        <select className={editorInput+' flex-1 min-w-0'} aria-label="城市" disabled={!value.province} value={value.city||''} onChange={e=>{set([]);say('');change({province:value.province,city:e.target.value,name:value.name})}}>
+        <select className={editorInput+' flex-1 min-w-0'} aria-label="城市" disabled={!value.province} value={value.city||''} onChange={e=>{set([]);say('');change({...value,province:value.province,city:e.target.value,poiId:undefined,lat:undefined,lng:undefined})}}>
           <option value="">选择城市</option>{provinceData.find(p=>p.name===value.province?.replace(/省$|市$/,''))?.cities.map(c=><option key={c}>{c}</option>)}
         </select>
+        <button
+          type="button"
+          className="shrink-0 !px-3"
+          title="自动定位当前省市"
+          aria-label="自动定位当前省市"
+          disabled={locating}
+          onClick={locateCity}
+        >
+          <LocateFixed size={16} className={locating ? 'animate-pulse text-indigo-500' : 'text-indigo-500'} />
+        </button>
       </div>
       <input className={editorInput} ref={input} onFocus={()=>expand(true)} onClick={()=>expand(true)}
         placeholder="选好省市后搜索，或直接手填地点"
@@ -181,7 +250,7 @@ function Location({
           set([])
           say('')
           expand(true)
-          change({ name: e.target.value,city:value.city,province:value.province })
+          change({ ...value, name: e.target.value, poiId: undefined, lat: undefined, lng: undefined })
         }}
       />
       <small className="block truncate h-5 leading-5 text-slate-500" title={value.address}>{value.address}</small>
@@ -193,7 +262,7 @@ function Location({
           key={p.poiId}
           onClick={() => {
             expand(false)
-            change(p)
+            change({ ...p, note: value.note })
             set([])
           }}
         >
@@ -346,6 +415,7 @@ function Shelf({
         </span>
       </span>
       <span className="text-[16px] leading-snug font-bold text-slate-800 break-words w-full">{r.name}</span>
+      {r.place.note&&<span className="text-xs text-slate-500 font-normal line-clamp-2 w-full leading-relaxed">{r.place.note}</span>}
       {location&&<span className="shelf-location w-full">
         <MapPin size={14} className="shrink-0 mt-0.5 text-slate-400"/><span className="line-clamp-2">{location}</span>
       </span>}
@@ -723,6 +793,16 @@ function Shelf({
                   value={f.place}
                   change={(place) => update({place,name:f.name|| (place.poiId?place.name||"":"")})}
                 />
+                <label className="block space-y-2 pt-2">
+                  <span className={editorLabel}>💬 备注 <small className="text-slate-400 font-normal">（可选）</small></span>
+                  <textarea
+                    className={editorInput + ' min-h-[76px] resize-none leading-relaxed'}
+                    maxLength={500}
+                    value={f.place.note || ''}
+                    placeholder="比如：谁推荐的、必点菜品、想坐的位置…"
+                    onChange={(e) => update({ place: { ...f.place, note: e.target.value } })}
+                  />
+                </label>
 
               {f.id&&<div className="grid grid-cols-2 gap-2 sm:gap-3 border-t border-gray-100 pt-4">
                 <button className="inline-flex items-center justify-center gap-1 w-full py-3.5 border-2 border-indigo-100 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors" onClick={()=>{
