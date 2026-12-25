@@ -34,8 +34,9 @@ export function MemoryThemes({rows,enabled,start,end,preview,personal=false}:{ro
  if(!enabled(mode))return null
  const regular=rows.filter(r=>!['美食模式','演出模式','旅行模式'].includes(r.parent_tag||''))
  const regularStats=mode==='普通模式'?summarizeMemories(regular,start,end,end):undefined
+ const uuidRe=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  const stats=mode==='普通模式'
-   ? {data:regular,metrics:[[regular.length,'条记录'],[regularStats?.days.size||0,'天有记录'],[regularStats?.places.length||0,'个地点']],rank:top(regular.flatMap(r=>unique(r.tag_names||[]).filter(tag=>!sections.some(section=>section.mode===tag)))),selected:regular.slice(0,2)}
+   ? {data:regular,metrics:[[regular.length,'条记录'],[regularStats?.days.size||0,'天有记录'],[regularStats?.places.length||0,'个地点']],rank:top(regular.flatMap(r=>unique(r.tag_names||[]).filter(tag=>!uuidRe.test(tag)&&!sections.some(section=>section.mode===tag)))),selected:regular.slice(0,2)}
    : themeStats(rows,mode,start,end)
  if(personal)stats.selected=[...stats.data].sort((a,b)=>(personalScore(b)||0)-(personalScore(a)||0)||b.dateStr.localeCompare(a.dateStr)).slice(0,2)
  if(!stats.data.length&&!personal)return null

@@ -928,9 +928,46 @@ export const useSupabaseData = (userId: string | null | undefined) => {
     return generatedWeeks;
   }, [currentMonth]);
 
+  const resolvedRecords = useMemo(() => {
+    if (!tags.length) return records;
+    const tagById = new Map(tags.map(t => [t.id, t]));
+    const tagByName = new Map(tags.map(t => [t.name, t]));
+    return records.map(r => {
+      if (r.type !== 'special') return r;
+      const ev = r as EventRecord;
+      const currentNames = ev.tag_names || [];
+      let changed = false;
+      const nextNames = currentNames.map(n => {
+        const byId = tagById.get(n);
+        if (byId && byId.name !== n) {
+          changed = true;
+          return byId.name;
+        }
+        return n;
+      });
+      const nextIds = new Set(ev.tagIds || []);
+      for (const n of currentNames) {
+        const match = tagById.get(n) || tagByName.get(n);
+        if (match && !nextIds.has(match.id)) {
+          nextIds.add(match.id);
+          changed = true;
+        }
+      }
+      if (!changed) return r;
+      let parentTag = ev.parent_tag;
+      if (!parentTag) {
+        if (nextNames.includes('演出模式')) parentTag = '演出模式';
+        else if (nextNames.includes('普通模式')) parentTag = '普通模式';
+        else if (nextNames.includes('美食模式')) parentTag = '美食模式';
+        else if (nextNames.includes('旅行模式')) parentTag = '旅行模式';
+      }
+      return { ...ev, tag_names: nextNames, tagIds: Array.from(nextIds), parent_tag: parentTag };
+    });
+  }, [records, tags]);
+
   return {
     currentMonth, weeks, setCurrentMonth, nextMonth, prevMonth,
-    records, tags, allAvailableTags, loading, fetchRecords,
+    records: resolvedRecords, tags, allAvailableTags, loading, fetchRecords,
     addRecord, updateRecord, deleteRecord, addTag, deleteTag, renameTag, ensureTheaterTags
   };
 };
