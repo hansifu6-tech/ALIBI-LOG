@@ -660,21 +660,30 @@ function TimelineViewInner({
                                                         {/* Title */}
                                                         <div className="flex items-center gap-1.5">
                                                           {getCategoryIcon(lr.parent_tag || '', lr.color?.text || lr.color?.bg)}
-                                                          <h4 className="text-sm font-bold text-slate-800  leading-tight">
+                                                          <h4 className="min-w-0 [overflow-wrap:anywhere] text-sm font-bold text-slate-800  leading-tight">
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
-                                                        {!lr.participants && score && (
-                                                          <div
-                                                            className={`ml-auto shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
-                                                              lrIsFoodTag
-                                                                ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                                                : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                                            }`}
-                                                            style={getScoreBadgeStyle(lr.color)}
-                                                          >
-                                                            <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
+                                                          <div className={`ml-auto flex shrink-0 items-center gap-1.5 ${(lr.extra_data as any)?.decor?.sticker ? 'pr-4 sm:pr-5' : ''}`}>
+                                                            {!lr.participants && score && (
+                                                              <div
+                                                                className={`shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
+                                                                  lrIsFoodTag
+                                                                    ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                                                    : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                                                }`}
+                                                                style={getScoreBadgeStyle(lr.color)}
+                                                              >
+                                                                <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
+                                                              </div>
+                                                            )}
+                                                            <button
+                                                              onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
+                                                              className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                                              title="编辑记录"
+                                                            >
+                                                              <Edit3 size={14} />
+                                                            </button>
                                                           </div>
-                                                        )}
                                                         </div>
 
                                                         {/* Theater Metadata */}
@@ -798,15 +807,6 @@ function TimelineViewInner({
                                                             </div>
                                                           );
                                                         })()}
-                                                      </div>
-
-                                                      <div className={`flex flex-col items-end gap-2 shrink-0 ${(lr.extra_data as any)?.decor?.sticker ? 'pr-4 sm:pr-5' : ''}`}>
-                                                        <button
-                                                          onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
-                                                          className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
-                                                        >
-                                                          <Edit3 size={14} />
-                                                        </button>
                                                       </div>
                                                     <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} mode="stamp" />
                                                     </div>
