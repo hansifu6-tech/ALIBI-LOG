@@ -16,14 +16,13 @@ export function cleanDecor(decor?: RecordDecor | null): RecordDecor | undefined 
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export type ThemeId = 'all' | 'basic' | 'alibi' | 'pet' | 'guofeng' | 'scifi' | 'fantasy';
+export type ThemeId = 'all' | 'basic' | 'alibi' | 'pet' | 'scifi' | 'fantasy';
 
 export const DECOR_THEMES: { id: ThemeId; name: string; emoji: string }[] = [
   { id: 'all', name: '全部', emoji: '🗂️' },
   { id: 'basic', name: '基础', emoji: '🏷️' },
   { id: 'alibi', name: '推理', emoji: '🔍' },
   { id: 'pet', name: '猫狗', emoji: '🐾' },
-  { id: 'guofeng', name: '古风', emoji: '🏮' },
   { id: 'scifi', name: '科幻', emoji: '🚀' },
   { id: 'fantasy', name: '西幻', emoji: '✨' },
 ];
@@ -38,7 +37,6 @@ export type StampShape =
   | 'pet_paw'
   | 'pet_bone'
   | 'pet_fish'
-  | 'guofeng_square'
   | 'scifi_hex'
   | 'scifi_hud'
   | 'fantasy_magic';
@@ -157,47 +155,6 @@ export const TAPE_OPTIONS: TapeOption[] = [
       backgroundSize: '12px 12px',
     },
   },
-  // ── 古风主题 ──
-  {
-    id: 'guofeng-tape-cloud',
-    label: '青瓷祥云',
-    theme: 'guofeng',
-    style: svgBg(
-      `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='22' viewBox='0 0 32 22'><path d='M5 15h14a4 4 0 0 0 0-8 5 5 0 0 0-9.2-1.2A3.5 3.5 0 0 0 5 15Z' fill='none' stroke='#0d9488' stroke-opacity='0.38' stroke-width='1.5'/></svg>`,
-      'rgba(240, 253, 250, 0.90)',
-      '32px 22px',
-    ),
-  },
-  {
-    id: 'guofeng-tape-gold',
-    label: '宣纸金点',
-    theme: 'guofeng',
-    style: svgBg(
-      `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='24' viewBox='0 0 28 24'><polygon points='7,5 9,8 6,10' fill='#d97706' fill-opacity='0.34'/><polygon points='20,12 23,15 19,17' fill='#b45309' fill-opacity='0.28'/><circle cx='14' cy='6' r='1.3' fill='#d97706' fill-opacity='0.36'/></svg>`,
-      'rgba(254, 249, 235, 0.92)',
-      '28px 24px',
-    ),
-  },
-  {
-    id: 'guofeng-tape-lattice',
-    label: '海棠窗格',
-    theme: 'guofeng',
-    style: svgBg(
-      `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><path d='M10 1L19 10L10 19L1 10Z' fill='none' stroke='#be123c' stroke-opacity='0.26' stroke-width='1.2'/></svg>`,
-      'rgba(255, 241, 242, 0.88)',
-      '20px 20px',
-    ),
-  },
-  {
-    id: 'guofeng-tape-ink',
-    label: '淡墨远山',
-    theme: 'guofeng',
-    style: svgBg(
-      `<svg xmlns='http://www.w3.org/2000/svg' width='36' height='24' viewBox='0 0 36 24'><path d='M0 20 Q9 8 18 16 T36 14 L36 24 L0 24 Z' fill='#64748b' fill-opacity='0.20'/></svg>`,
-      'rgba(241, 245, 249, 0.90)',
-      '36px 24px',
-    ),
-  },
   // ── 科幻主题 ──
   {
     id: 'scifi-tape-orbit',
@@ -300,6 +257,24 @@ export const STICKER_OPTIONS: StickerOption[] = [
   { id: 'pet-sticker-bone', label: '蝴蝶骨头', theme: 'pet', img: '/decor/pet/bone.webp' },
   { id: 'pet-sticker-bento', label: '猫猫便当', theme: 'pet', img: '/decor/pet/bento.webp' },
   { id: 'pet-sticker-star-duo', label: '一起看星', theme: 'pet', img: '/decor/pet/star_duo.webp' },
+  // ── 科幻主题（8 枚透明底 WebP） ──
+  { id: 'scifi-sticker-rocket', label: '小火箭', theme: 'scifi', img: '/decor/scifi/rocket.webp' },
+  { id: 'scifi-sticker-saturn', label: '土星环', theme: 'scifi', img: '/decor/scifi/saturn.webp' },
+  { id: 'scifi-sticker-astro-cat', label: '宇航小猫', theme: 'scifi', img: '/decor/scifi/astro_cat.webp' },
+  { id: 'scifi-sticker-pixel-star', label: '像素星星', theme: 'scifi', img: '/decor/scifi/pixel_star.webp' },
+  { id: 'scifi-sticker-ufo', label: '飞碟', theme: 'scifi', img: '/decor/scifi/ufo.webp' },
+  { id: 'scifi-sticker-capsule', label: '能量胶囊', theme: 'scifi', img: '/decor/scifi/capsule.webp' },
+  { id: 'scifi-sticker-radar', label: '星空雷达', theme: 'scifi', img: '/decor/scifi/radar.webp' },
+  { id: 'scifi-sticker-ticket', label: '星际船票', theme: 'scifi', img: '/decor/scifi/ticket.webp' },
+  // ── 西幻魔法主题（8 枚透明底 WebP） ──
+  { id: 'fantasy-sticker-potion', label: '爱心魔药', theme: 'fantasy', img: '/decor/fantasy/potion.webp' },
+  { id: 'fantasy-sticker-spellbook', label: '魔法书', theme: 'fantasy', img: '/decor/fantasy/spellbook.webp' },
+  { id: 'fantasy-sticker-wand', label: '星星魔杖', theme: 'fantasy', img: '/decor/fantasy/wand.webp' },
+  { id: 'fantasy-sticker-crystal', label: '水晶球', theme: 'fantasy', img: '/decor/fantasy/crystal.webp' },
+  { id: 'fantasy-sticker-quill', label: '羽毛笔', theme: 'fantasy', img: '/decor/fantasy/quill.webp' },
+  { id: 'fantasy-sticker-witch-hat', label: '巫师尖帽', theme: 'fantasy', img: '/decor/fantasy/witch_hat.webp' },
+  { id: 'fantasy-sticker-broom', label: '飞天扫帚', theme: 'fantasy', img: '/decor/fantasy/broom.webp' },
+  { id: 'fantasy-sticker-moon', label: '月亮挂坠', theme: 'fantasy', img: '/decor/fantasy/moon.webp' },
 ];
 
 export const STAMP_OPTIONS: StampOption[] = [
@@ -326,13 +301,6 @@ export const STAMP_OPTIONS: StampOption[] = [
   { id: 'pet-stamp-eat', label: '一起干饭', theme: 'pet', color: '#ea580c', text: '一起干饭', sub: 'YUMMY TIME', shape: 'pet_bone' },
   { id: 'pet-stamp-fish', label: '贴贴认证', theme: 'pet', color: '#0284c7', text: '贴贴认证', sub: 'CUDDLE OK', shape: 'pet_fish' },
   { id: 'pet-stamp-meow', label: '今日撒娇', theme: 'pet', color: '#9333ea', text: '今日撒娇', sub: 'MEOW TIME', shape: 'pet_fish' },
-  // ── 古风主题（6 枚：方形书法小印章） ──
-  { id: 'guofeng-stamp-fire', label: '人间烟火', theme: 'guofeng', color: '#be123c', text: '人间烟火', shape: 'guofeng_square' },
-  { id: 'guofeng-stamp-half', label: '浮生半日', theme: 'guofeng', color: '#0d9488', text: '浮生半日', shape: 'guofeng_square' },
-  { id: 'guofeng-stamp-walk', label: '且行且记', theme: 'guofeng', color: '#4338ca', text: '且行且记', shape: 'guofeng_square' },
-  { id: 'guofeng-stamp-view', label: '良辰美景', theme: 'guofeng', color: '#b45309', text: '良辰美景', shape: 'guofeng_square' },
-  { id: 'guofeng-stamp-taste', label: '知味', theme: 'guofeng', color: '#c2410c', text: '知味', shape: 'guofeng_square' },
-  { id: 'guofeng-stamp-gather', label: '雅集', theme: 'guofeng', color: '#7e22ce', text: '雅集', shape: 'guofeng_square' },
   // ── 科幻主题（6 枚：切角六边形 / HUD） ──
   { id: 'scifi-stamp-warp', label: '跃迁成功', theme: 'scifi', color: '#4f46e5', text: '跃迁成功', sub: 'WARP OK', shape: 'scifi_hex' },
   { id: 'scifi-stamp-log', label: '星际日志', theme: 'scifi', color: '#0284c7', text: '星际日志', sub: 'STAR LOG', shape: 'scifi_hud' },
@@ -356,29 +324,6 @@ const LEGACY_STICKER_MAP: Record<string, string> = {
 
 function StampSvg({ option, size = 74 }: { option: StampOption; size?: number }) {
   const c = option.color;
-  if (option.shape === 'guofeng_square') {
-    const chars = [...option.text];
-    const sealFont = '"FZXiaoZhuanTi-S13T","方正小篆体","HanYiZhuanTi","LiSu","STXingkai","STKaiti","KaiTi","Noto Serif SC",serif';
-    return (
-      <svg width={size * 0.94} height={size * 0.94} viewBox="0 0 84 84" fill="none">
-        <rect x="3.5" y="3.5" width="77" height="77" rx="7" stroke={c} strokeWidth="3.8" />
-        <rect x="8.5" y="8.5" width="67" height="67" rx="3.5" stroke={c} strokeWidth="1.2" />
-        {chars.length === 2 ? (
-          <>
-            <text x="42" y="38" textAnchor="middle" fill={c} fontSize="29" fontWeight="700" fontFamily={sealFont} style={{ letterSpacing: '1px' }}>{chars[0]}</text>
-            <text x="42" y="69" textAnchor="middle" fill={c} fontSize="29" fontWeight="700" fontFamily={sealFont} style={{ letterSpacing: '1px' }}>{chars[1]}</text>
-          </>
-        ) : (
-          <>
-            <text x="56.5" y="36.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[0]}</text>
-            <text x="56.5" y="66.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[1]}</text>
-            <text x="27.5" y="36.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[2]}</text>
-            <text x="27.5" y="66.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[3]}</text>
-          </>
-        )}
-      </svg>
-    );
-  }
   if (option.shape === 'pet_paw') {
     return (
       <svg width={size * 1.12} height={size * 1.04} viewBox="0 0 104 96" fill="none">
@@ -550,7 +495,7 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute -top-6 -right-3.5 w-[58px] h-[58px] object-contain rotate-12 drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)]"
+          className="absolute -top-7 -right-4 w-[68px] h-[68px] object-contain rotate-12 drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)]"
         />
       )}
       {stamp && (
