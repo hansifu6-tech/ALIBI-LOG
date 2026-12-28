@@ -6,6 +6,23 @@ import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from '
 import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
 import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
 
+const getCardBoxStyle = (color?: { bg?: string; text?: string }): React.CSSProperties | undefined =>
+  color?.bg
+    ? {
+        backgroundColor: `color-mix(in srgb, ${color.bg} 32%, white)`,
+        borderColor: `color-mix(in srgb, ${color.bg} 70%, transparent)`,
+      }
+    : undefined;
+
+const getScoreBadgeStyle = (color?: { bg?: string; text?: string }): React.CSSProperties | undefined =>
+  color?.bg
+    ? {
+        backgroundColor: `color-mix(in srgb, ${color.bg} 55%, white)`,
+        borderColor: `color-mix(in srgb, ${color.bg} 85%, transparent)`,
+        color: color.text || '#475569',
+      }
+    : undefined;
+
 interface TimelineViewProps {
   records: EventRecord[];
   onEditRecord: (record: EventRecord, dateStr: string) => void;
@@ -490,7 +507,7 @@ function TimelineViewInner({
                               {<>
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
-                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden">
+                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden" style={getCardBoxStyle(record.color)}>
                                 {/* Railway rows */}
                                 {extra.railways && extra.railways.filter(r => r.trainNo).length > 0 && (
                                   <div className="flex items-start gap-4 text-xs text-emerald-700/80">
@@ -647,11 +664,14 @@ function TimelineViewInner({
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
                                                         {!lr.participants && score && (
-                                                          <div className={`ml-auto shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
-                                                            lrIsFoodTag
-                                                              ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                                              : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                                          }`}>
+                                                          <div
+                                                            className={`ml-auto shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
+                                                              lrIsFoodTag
+                                                                ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                                                : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                                            }`}
+                                                            style={getScoreBadgeStyle(lr.color)}
+                                                          >
                                                             <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
                                                           </div>
                                                         )}
@@ -666,7 +686,7 @@ function TimelineViewInner({
                                                           const hasInfo = !!(cityVal || ex.theater || ex.price || ex.club || ex.unit || ex.type || ex.seat || ex.actors);
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40  rounded-lg border border-purple-100/50">
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40  rounded-lg border border-purple-100/50" style={getCardBoxStyle(lr.color)}>
                                                               {(cityVal || ex.theater) && (
                                                                 <div className="flex items-start gap-3 text-xs text-purple-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
@@ -710,7 +730,7 @@ function TimelineViewInner({
                                                           const hasInfo = !!(ex.address || ex.price || (ex.dishes && ex.dishes.length > 0));
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40  rounded-lg border border-amber-100/50">
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40  rounded-lg border border-amber-100/50" style={getCardBoxStyle(lr.color)}>
                                                               {ex.address && (
                                                                 <div className="flex items-start gap-3 text-xs text-amber-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
@@ -942,7 +962,7 @@ function TimelineViewInner({
                                 if (!isTheaterMode || !isTheaterTag || !hasVisibleExtraInfo()) return null;
 
                                 return (
-                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40  rounded-lg border border-purple-100/50">
+                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40  rounded-lg border border-purple-100/50" style={getCardBoxStyle(record.color)}>
 
                                     {/* Location: Province City Venue */}
                                     {(extra!.city || extra!.theater) && (
@@ -1021,7 +1041,7 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40  rounded-lg border border-amber-100/50">
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40  rounded-lg border border-amber-100/50" style={getCardBoxStyle(record.color)}>
                                   {extra.address && (
                                     <div className="flex items-start gap-4 text-xs text-amber-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
@@ -1084,11 +1104,14 @@ function TimelineViewInner({
 
                                   return (
                                     <div className="mt-3 shrink-0 flex flex-col items-end">
-                                      <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
-                                        isFood 
-                                          ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                          : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                      }`}>
+                                      <div
+                                        className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
+                                          isFood 
+                                            ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                            : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                        }`}
+                                        style={getScoreBadgeStyle(record.color)}
+                                      >
                                         <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
                                           {score.toFixed(1)}
                                         </span>
@@ -1117,7 +1140,7 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50">
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50" style={getCardBoxStyle(record.color)}>
                                   {extra.endDate && (
                                     <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
