@@ -383,13 +383,9 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
     return (
       <svg width={size * 1.12} height={size * 1.04} viewBox="0 0 104 96" fill="none">
         <circle cx="21" cy="34" r="9.5" stroke={c} strokeWidth="2.6" />
-        <circle cx="21" cy="34" r="5.5" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
         <circle cx="40" cy="19" r="10" stroke={c} strokeWidth="2.6" />
-        <circle cx="40" cy="19" r="6" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
         <circle cx="64" cy="19" r="10" stroke={c} strokeWidth="2.6" />
-        <circle cx="64" cy="19" r="6" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
         <circle cx="83" cy="34" r="9.5" stroke={c} strokeWidth="2.6" />
-        <circle cx="83" cy="34" r="5.5" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
         <path d="M20 64c0-15 14-26 32-26s32 11 32 26c0 13-13 23-32 23S20 77 20 64Z" stroke={c} strokeWidth="3" />
         <path d="M26 64c0-11 11-20 26-20s26 9 26 20c0 9-10 17-26 17S26 73 26 64Z" stroke={c} strokeWidth="1.2" strokeDasharray="3 2" />
         <text x="52" y="64" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="1">{option.text}</text>
@@ -399,7 +395,7 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
   }
   if (option.shape === 'pet_bone') {
     return (
-      <svg width={size * 1.38} height={size * 0.78} viewBox="0 0 134 74" fill="none">
+      <svg width={size * 1.38} height={size * 0.86} viewBox="-6 -8 146 90" fill="none">
         <path
           d="M28 22a11 11 0 1 1-9-16 11 11 0 0 1 14 11h68a11 11 0 1 1 14-11 11 11 0 1 1-9 16v30a11 11 0 1 1 9 16 11 11 0 0 1-14-11H33a11 11 0 1 1-14 11 11 11 0 1 1 9-16V22Z"
           stroke={c}
