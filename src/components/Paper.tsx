@@ -4,8 +4,11 @@ import './paper.css'
 
 const motifs = {quill:'羽毛笔', wheat:'麦穗', theater:'剧场面具', compass:'指南针', laurel:'月桂'}
 type Motif = keyof typeof motifs
-export type StampChoice = Motif | 'auto' | 'none'
-const choices: Record<StampChoice, string> = {auto:'自动匹配', ...motifs, none:'不盖章'}
+type StampKind = Motif | 'auto' | 'none'
+const positions = {bottom:'右下', middle:'右侧居中', top:'右上', left:'左下'} as const
+type StampPosition = keyof typeof positions
+export type StampChoice = StampKind | `${StampKind}:${StampPosition}`
+const choices: Record<StampKind, string> = {auto:'自动匹配', ...motifs, none:'不盖章'}
 const PaperContext = createContext({
   enabled: false,
   toggle: () => {},
@@ -60,21 +63,30 @@ function resolveMotif(type?: string): Motif {
 }
 
 export function PaperMark({ preference, type, surface }: {
-  preference?: string; type?: string; surface: 'day' | 'record' | 'table'
+  preference?: string; type?: string; surface: 'day' | 'record' | 'table' | 'event'
 }) {
   const { enabled, get } = usePaper()
   const choice = preference ? get(preference) : 'auto'
-  if (!enabled || choice === 'none') return null
-  const motif = Object.hasOwn(motifs, choice) ? choice : resolveMotif(type)
-  return <span aria-hidden="true" className={'paper-ink paper-ink-' + surface}>
+  const [kind, position = 'bottom'] = choice.split(':')
+  if (!enabled || kind === 'none') return null
+  const motif = Object.hasOwn(motifs, kind) ? kind : resolveMotif(type)
+  return <span aria-hidden="true" className={'paper-ink paper-ink-' + surface} data-position={position}>
     <img alt="" draggable={false} src={import.meta.env.BASE_URL + 'skins/alibi/' + motif + '.webp'}/>
   </span>
 }
 
 export function StampSelect({ value, onChange }: { value: StampChoice; onChange: (value: StampChoice) => void }) {
-  return <select className="paper-select" aria-label="压印图案" value={value} onChange={e=>onChange(e.target.value as StampChoice)}>
-    {Object.entries(choices).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-  </select>
+  const [kind, position = 'bottom'] = value.split(':') as [StampKind, StampPosition?]
+  return <div className="paper-choice">
+    <label>图案 <select className="paper-select" value={kind}
+      onChange={e=>onChange(`${e.target.value as StampKind}:${position}`)}>
+      {Object.entries(choices).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+    </select></label>
+    <label>位置 <select className="paper-select" value={position} disabled={kind==='none'}
+      onChange={e=>onChange(`${kind}:${e.target.value as StampPosition}`)}>
+      {Object.entries(positions).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+    </select></label>
+  </div>
 }
 
 export function DayStamp({ date, type, hasContent }: { date: string; type?: string; hasContent: boolean }) {

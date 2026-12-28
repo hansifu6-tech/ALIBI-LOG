@@ -1,4 +1,4 @@
-import { DayStamp } from './Paper'
+import { DayStamp, PaperMark, recordStampKey } from './Paper'
 import { memo, useCallback, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
 import { useCalendarData } from '../hooks/useCalendarData';
@@ -180,9 +180,10 @@ const DesktopDayCell = memo(({
               e.stopPropagation();
               onOpenModal(date, { record, dateStr });
             }}
-            className="text-[9px] md:text-xs px-1.5 py-1 rounded shadow-sm text-left font-medium w-full hover:brightness-95 transition-all break-words flex items-center gap-1.5"
+            className="relative text-[9px] md:text-xs px-1.5 py-1 rounded shadow-sm text-left font-medium w-full hover:brightness-95 transition-all break-words flex items-center gap-1.5"
             style={{ backgroundColor: record.color?.bg, color: record.color?.text }}
           >
+                <PaperMark surface="event" preference={recordStampKey(record.id)} type={record.parent_tag}/>
             {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
             {(record.isJoint??record.id.startsWith("shared:")) && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
             <span className="truncate">{record.title || getRecordTagsString(record)}</span>
@@ -278,9 +279,10 @@ const MobileDayCell = memo(({
                   e.stopPropagation();
                   onOpenModal(date, { record, dateStr });
                 }}
-                className="min-h-[38px] flex items-center px-3 py-2 rounded-lg shadow-sm font-bold text-left tracking-tight text-[10px] break-words gap-2"
+                className="relative min-h-[38px] flex items-center px-3 py-2 rounded-lg shadow-sm font-bold text-left tracking-tight text-[10px] break-words gap-2"
                 style={{ backgroundColor: record.color?.bg, color: record.color?.text }}
               >
+                <PaperMark surface="event" preference={recordStampKey(record.id)} type={record.parent_tag}/>
                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
                 {(record.isJoint??record.id.startsWith("shared:")) && <Users size={13} className="shrink-0" aria-label="共同记录"/>}
             <span className="flex-1">{record.title || getRecordTagsString(record)}</span>
