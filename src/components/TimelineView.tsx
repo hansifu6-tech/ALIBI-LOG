@@ -878,14 +878,12 @@ function TimelineViewInner({
                   <span className="text-xs font-bold text-slate-300  uppercase letter-spacing-[0.1em]">{weekday}</span>
                 </div>
 
-                {/* Card Container */}
-                <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
-                  {items.map((record: EventRecord, index: number) => (
+                {/* Card Container — each record as an independent card with breathing room */}
+                <div className="space-y-5">
+                  {items.map((record: EventRecord) => (
                     <div 
                       key={record.id} 
-                      className={`relative p-4 sm:p-6 transition-colors ${
-                        index > 0 ? 'border-t border-gray-50 ' : ''
-                      }`}
+                      className="relative bg-white rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100 p-4 sm:p-6 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]"
                     >
                       <RecordDecorOverlay decor={(record.extra_data as any)?.decor} />
                       <div className="flex gap-4">
