@@ -1,5 +1,6 @@
-import { memo, useCallback, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
+import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
 import type { CalendarRecord, RecordTag, EventRecord, DailyRecord, TravelMetadata } from '../types';
 
@@ -103,6 +104,8 @@ interface DayCellProps {
   travelColor?: string;
   travelIsFirst?: boolean;
   travelIsLast?: boolean;
+  dayStamp?: string;
+  onOpenStamp: (dateStr: string) => void;
   onOpenModal: (date: Date | null, recordToEdit?: { record: CalendarRecord, dateStr: string }) => void;
   onUpdateRecord: (record: CalendarRecord) => void;
   getRecordTagsString: (record: EventRecord) => string;
@@ -117,6 +120,8 @@ const DesktopDayCell = memo(({
   dayEvents, 
   showRainbowBorder, 
   isHabitMode,
+  dayStamp,
+  onOpenStamp,
   onOpenModal, 
   onUpdateRecord,
   getRecordTagsString,
@@ -148,14 +153,31 @@ const DesktopDayCell = memo(({
         ${isToday ? 'bg-indigo-50/40' : (progress === 0 || !isHabitMode ? 'bg-[var(--cell-bg)] hover:bg-white/10' : 'bg-[var(--cell-bg)]')}
         hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 `}
     >
+      <CalendarDayStamp stampId={dayStamp} size={54} />
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
         <span className="text-[11px] md:text-lg font-bold leading-none"
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
+        <button
+          type="button"
+          title={dayStamp ? '更换或清除今日印章' : '给这一天盖个章'}
+          aria-label="每日印章"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenStamp(dateStr);
+          }}
+          className={`p-1 rounded-md transition-all ${
+            dayStamp
+              ? 'text-indigo-400/70 hover:text-indigo-600 hover:bg-indigo-50'
+              : 'opacity-0 group-hover:opacity-100 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50'
+          }`}
+        >
+          <Stamp size={13} />
+        </button>
       </div>
 
-      <div className="habit-container flex flex-wrap md:grid md:grid-cols-4 gap-0.5 md:gap-1 p-0.5 md:p-1 w-full shrink-0 content-start">
+      <div className="habit-container relative z-10 flex flex-wrap md:grid md:grid-cols-4 gap-0.5 md:gap-1 p-0.5 md:p-1 w-full shrink-0 content-start">
         {isHabitMode && dailyRecords.map(record => (
           <HabitSquare
             key={`habit-${record.id}`}
@@ -170,7 +192,7 @@ const DesktopDayCell = memo(({
         <div className="w-[85%] mx-auto border-t border-gray-100  my-2" />
       )}
 
-      <div className="event-container flex flex-col gap-2 p-0.5 md:p-1">
+      <div className="event-container relative z-10 flex flex-col gap-2 p-0.5 md:p-1">
         {dayEvents.map(record => (
           <div
             key={`special-${record.id}`}
@@ -202,6 +224,8 @@ const MobileDayCell = memo(({
   travelColor,
   travelIsFirst = true,
   travelIsLast = true,
+  dayStamp,
+  onOpenStamp,
   onOpenModal, 
   onUpdateRecord,
   getRecordTagsString,
@@ -250,10 +274,27 @@ const MobileDayCell = memo(({
               style={isToday ? { color: 'var(--today-weekday-text)' } : { color: 'var(--weekday-text)' }}>
           {shortWeekday}
         </span>
+        <button
+          type="button"
+          title={dayStamp ? '更换或清除今日印章' : '给这一天盖个章'}
+          aria-label="每日印章"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenStamp(dateStr);
+          }}
+          className={`mt-2 p-1 rounded-md transition-colors ${
+            dayStamp
+              ? 'text-indigo-500 bg-indigo-50/80'
+              : 'text-slate-300 hover:text-indigo-500'
+          }`}
+        >
+          <Stamp size={12} />
+        </button>
       </div>
 
-      <div className="flex-1 flex flex-col min-w-0 bg-[var(--cell-bg)]">
-        <div className={`px-2.5 py-1.5 flex-1 flex flex-wrap gap-1 items-center content-center bg-[var(--cell-bg)]
+      <div className="relative flex-1 flex flex-col min-w-0 bg-[var(--cell-bg)] overflow-hidden rounded-r-xl">
+        <CalendarDayStamp stampId={dayStamp} size={48} />
+        <div className={`relative z-10 px-2.5 py-1.5 flex-1 flex flex-wrap gap-1 items-center content-center
           ${(isHabitMode && dailyRecords.length > 0 && dayEvents.length > 0) ? 'border-b border-[var(--cell-border)]' : ''}`}>
           {isHabitMode && dailyRecords.map(record => (
             <MobileHabitSquare
@@ -267,7 +308,7 @@ const MobileDayCell = memo(({
         </div>
 
         {dayEvents.length > 0 && (
-          <div className="px-2.5 py-1.5 flex flex-col gap-2 justify-center bg-[var(--cell-bg)]">
+          <div className="relative z-10 px-2.5 py-1.5 flex flex-col gap-2 justify-center">
             {dayEvents.map(record => (
               <div
                 key={`mobile-special-${record.id}`}
@@ -301,6 +342,28 @@ function CalendarInner({
   isHabitMode
 }: CalendarProps) {
   const { currentMonth, weeks, setCurrentMonth, prevMonth, nextMonth } = useCalendarData();
+
+  const [dayStamps, setDayStamps] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem('alibi.calendarDayStamps');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [stampDate, setStampDate] = useState<string | null>(null);
+
+  const handleSelectDayStamp = useCallback((dateStr: string, stampId?: string) => {
+    setDayStamps((prev) => {
+      const next = { ...prev };
+      if (stampId) next[dateStr] = stampId;
+      else delete next[dateStr];
+      try {
+        localStorage.setItem('alibi.calendarDayStamps', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   if (!weeks || weeks.length === 0) {
     return (
@@ -559,6 +622,8 @@ function CalendarInner({
                       dayEvents={dayData.special}
                       showRainbowBorder={showRainbowBorder}
                       isHabitMode={isHabitMode}
+                      dayStamp={dayStamps[dateStr]}
+                      onOpenStamp={setStampDate}
                       onOpenModal={onOpenModal}
                       onUpdateRecord={onUpdateRecord}
                       getRecordTagsString={stableGetTagsString}
@@ -616,6 +681,8 @@ function CalendarInner({
                   travelColor={travelCov?.color}
                   travelIsFirst={travelIsFirst}
                   travelIsLast={travelIsLast}
+                  dayStamp={dayStamps[dateStr]}
+                  onOpenStamp={setStampDate}
                   onOpenModal={onOpenModal}
                   onUpdateRecord={onUpdateRecord}
                   getRecordTagsString={stableGetTagsString}
@@ -626,6 +693,14 @@ function CalendarInner({
           })()}
         </div>
       </div>
+      {stampDate && (
+        <DayStampModal
+          dateStr={stampDate}
+          value={dayStamps[stampDate]}
+          onSelect={(id) => handleSelectDayStamp(stampDate, id)}
+          onClose={() => setStampDate(null)}
+        />
+      )}
     </div>
   );
 }

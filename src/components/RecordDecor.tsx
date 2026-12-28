@@ -507,6 +507,135 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
   );
 }
 
+export function CalendarDayStamp({
+  stampId,
+  size = 54,
+}: {
+  stampId?: string;
+  size?: number;
+}) {
+  if (!stampId) return null;
+  const stamp = STAMP_OPTIONS.find((s) => s.id === stampId);
+  if (!stamp) return null;
+  return (
+    <div
+      className="pointer-events-none select-none absolute right-1.5 bottom-1.5 z-0 -rotate-12 opacity-[0.18]"
+      aria-hidden="true"
+    >
+      <StampSvg option={stamp} size={size} />
+    </div>
+  );
+}
+
+export function DayStampModal({
+  dateStr,
+  value,
+  onSelect,
+  onClose,
+}: {
+  dateStr: string;
+  value?: string;
+  onSelect: (stampId?: string) => void;
+  onClose: () => void;
+}) {
+  const [theme, setTheme] = useState<ThemeId>('all');
+  const themes = DECOR_THEMES.filter(
+    (t) => t.id === 'all' || STAMP_OPTIONS.some((s) => s.theme === t.id),
+  );
+  const stamps =
+    theme === 'all'
+      ? STAMP_OPTIONS
+      : STAMP_OPTIONS.filter((s) => s.theme === theme);
+
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-sm animate-in fade-in duration-150"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[80dvh] flex flex-col overflow-hidden border border-slate-100"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 bg-gradient-to-r from-amber-50/70 via-rose-50/40 to-indigo-50/60">
+          <div>
+            <h3 className="text-sm font-black text-slate-800">给这一天盖个章</h3>
+            <p className="text-[11px] font-semibold text-slate-400 mt-0.5">{dateStr}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {value && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect(undefined);
+                  onClose();
+                }}
+                className="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-500 bg-rose-50 hover:bg-rose-100 transition-colors"
+              >
+                清除印章
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭"
+              className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-4 pt-3 pb-2 flex gap-1.5 overflow-x-auto shrink-0">
+          {themes.map((t) => {
+            const active = theme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTheme(t.id)}
+                className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${
+                  active
+                    ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
+                    : 'bg-white text-slate-500 border-slate-200/80 hover:border-slate-300'
+                }`}
+              >
+                <span>{t.emoji}</span>
+                <span>{t.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="p-4 pt-2 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {stamps.map((s) => {
+            const active = value === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  onSelect(active ? undefined : s.id);
+                  onClose();
+                }}
+                className={`flex flex-col items-center justify-center gap-1 p-2 rounded-xl border transition-all min-h-[78px] ${
+                  active
+                    ? 'border-indigo-400 bg-indigo-50/70 shadow-sm'
+                    : 'border-slate-200/80 bg-white hover:border-indigo-200 hover:bg-slate-50/60'
+                }`}
+              >
+                <div className="-rotate-6 opacity-85">
+                  <StampSvg option={s} size={46} />
+                </div>
+                <span className="text-[10px] font-semibold text-slate-600">{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function RecordDecorSummary({ decor }: { decor?: RecordDecor | null }) {
   const d = cleanDecor(decor);
   if (!d) return null;
