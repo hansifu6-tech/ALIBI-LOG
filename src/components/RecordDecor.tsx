@@ -495,7 +495,7 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute -top-7 -right-4 w-[68px] h-[68px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.07)]"
+          className="absolute -top-5 -right-3 w-[54px] h-[54px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
         />
       )}
       {stamp && (
