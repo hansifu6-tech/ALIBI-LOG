@@ -11,22 +11,3 @@
 .paper-picker h2{margin-bottom:10px;font-weight:700}
 .paper-picker button,.paper-select{padding:6px 10px;border:1px solid #e7dfd1;border-radius:8px;background:white}
 .paper-picker button{margin-left:8px}
-
-/* Date cells size the mark from their width. Record marks keep a fixed footprint. */
-.paper-ink-day img,.paper-ink-record img,.paper-ink-event img {
-  top:auto;
-  right:0;
-  bottom:0;
-  transform:none;
-  height:auto;
-  max-height:none;
-}
-.paper-ink-day img{width:min(100%,118px)}
-.paper-ink-record img{width:min(100%,144px)}
-.paper-ink-event img{width:26px}
-.paper-ink:not(.paper-ink-table)[data-position="middle"] img{top:50%;bottom:auto;transform:translateY(-50%)}
-.paper-ink:not(.paper-ink-table)[data-position="top"] img{top:0;bottom:auto}
-.paper-ink:not(.paper-ink-table)[data-position="left"] img{left:0;right:auto}
-.paper-choice{display:inline-flex;flex-wrap:wrap;gap:8px;font-size:13px}
-.paper-choice label{display:inline-flex;gap:5px;align-items:center}
-@media(min-width:768px){.paper-ink-event img{width:30px}}
