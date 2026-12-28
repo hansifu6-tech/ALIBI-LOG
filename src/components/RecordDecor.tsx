@@ -469,13 +469,22 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
   );
 }
 
-export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
+export function RecordDecorOverlay({
+  decor,
+  mode = 'all',
+}: {
+  decor?: RecordDecor | null;
+  mode?: 'all' | 'top' | 'stamp';
+}) {
   const d = cleanDecor(decor);
   if (!d) return null;
-  const tape = d.tape ? TAPE_OPTIONS.find((t) => t.id === d.tape) : undefined;
-  const mappedStickerId = d.sticker ? (LEGACY_STICKER_MAP[d.sticker] || d.sticker) : undefined;
+  const showTop = mode === 'all' || mode === 'top';
+  const showStamp = mode === 'all' || mode === 'stamp';
+  const tape = showTop && d.tape ? TAPE_OPTIONS.find((t) => t.id === d.tape) : undefined;
+  const mappedStickerId = showTop && d.sticker ? (LEGACY_STICKER_MAP[d.sticker] || d.sticker) : undefined;
   const sticker = mappedStickerId ? STICKER_OPTIONS.find((s) => s.id === mappedStickerId) : undefined;
-  const stamp = d.stamp ? STAMP_OPTIONS.find((s) => s.id === d.stamp) : undefined;
+  const stamp = showStamp && d.stamp ? STAMP_OPTIONS.find((s) => s.id === d.stamp) : undefined;
+  if (!tape && !sticker && !stamp) return null;
 
   return (
     <div className="pointer-events-none select-none absolute inset-0 z-20" aria-hidden="true">
@@ -499,7 +508,7 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
         />
       )}
       {stamp && (
-        <div className="absolute right-3 bottom-3 -rotate-12 opacity-30">
+        <div className={`absolute -rotate-12 opacity-30 ${mode === 'stamp' ? 'right-1 bottom-0' : 'right-3 bottom-3'}`}>
           <StampSvg option={stamp} size={74} />
         </div>
       )}

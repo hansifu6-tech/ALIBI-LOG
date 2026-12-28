@@ -460,14 +460,14 @@ function TimelineViewInner({
 
                   {/* Travel Card Container */}
                   <div className="relative bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
-                    <RecordDecorOverlay decor={(record.extra_data as any)?.decor} />
+                    <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="top" />
                     <div className="p-4 sm:p-6">
                       <div className="flex gap-4">
                         {/* Accent Line */}
                         <div className="w-1.5 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#10b981' }} />
                         
                         <div className="flex-1 min-w-0">
-                          <div className="flex justify-between items-start gap-4">
+                          <div className="relative flex justify-between items-start gap-4">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 sm:gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
@@ -559,6 +559,7 @@ function TimelineViewInner({
                             </div>
 
                             {/* Edit Button */}
+                            <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="stamp" />
                           </div>
 
                           {/* Images */}
@@ -632,12 +633,12 @@ function TimelineViewInner({
                                               key={lr.id}
                                               className="relative bg-white  rounded-lg border border-gray-100 shadow-sm"
                                             >
-                                              <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} />
+                                              <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} mode="top" />
                                               <div className="p-3 sm:p-4">
                                                 <div className="flex gap-3">
                                                   <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: lr.color?.bg || '#cbd5e1' }} />
                                                   <div className="flex-1 min-w-0">
-                                                    <div className="flex justify-between items-start gap-3">
+                                                    <div className="relative flex justify-between items-start gap-3">
                                                       <div className="flex-1 min-w-0">
                                                         {/* Title */}
                                                         <div className="flex items-center gap-1.5">
@@ -787,6 +788,7 @@ function TimelineViewInner({
                                                           <Edit3 size={14} />
                                                         </button>
                                                       </div>
+                                                    <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} mode="stamp" />
                                                     </div>
 
                                                     {/* Full-width image grid */}
@@ -885,14 +887,14 @@ function TimelineViewInner({
                       key={record.id} 
                       className="relative bg-white rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100 p-4 sm:p-6 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]"
                     >
-                      <RecordDecorOverlay decor={(record.extra_data as any)?.decor} />
+                      <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="top" />
                       <div className="flex gap-4">
                         {/* Accent Line */}
                         <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#cbd5e1' }} />
                         
                         <div className="flex-1 min-w-0">
                           {/* Title & Tags */}
-                          <div className="flex justify-between items-start gap-4">
+                          <div className="relative flex justify-between items-start gap-4">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 sm:gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
@@ -1229,7 +1231,7 @@ function TimelineViewInner({
                               })()}
                               </>}
                             </div>
-                            
+                            <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="stamp" />
                           </div>
 
 
