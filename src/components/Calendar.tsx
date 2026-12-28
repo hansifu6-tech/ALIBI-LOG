@@ -167,10 +167,10 @@ const DesktopDayCell = memo(({
             e.stopPropagation();
             onOpenStamp(dateStr);
           }}
-          className={`p-1 rounded-md transition-all ${
+          className={`p-1 rounded-md opacity-0 group-hover:opacity-100 transition-all ${
             dayStamp
-              ? 'text-indigo-400/70 hover:text-indigo-600 hover:bg-indigo-50'
-              : 'opacity-0 group-hover:opacity-100 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50'
+              ? 'text-indigo-500 hover:bg-indigo-50'
+              : 'text-slate-300 hover:text-indigo-500 hover:bg-indigo-50'
           }`}
         >
           <Stamp size={13} />
