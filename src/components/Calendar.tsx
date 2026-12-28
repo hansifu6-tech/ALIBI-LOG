@@ -153,7 +153,7 @@ const DesktopDayCell = memo(({
         ${isToday ? 'bg-indigo-50/40' : (progress === 0 || !isHabitMode ? 'bg-[var(--cell-bg)] hover:bg-white/10' : 'bg-[var(--cell-bg)]')}
         hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 `}
     >
-      <CalendarDayStamp stampId={dayStamp} size={54} />
+      <CalendarDayStamp stampId={dayStamp} size={68} />
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
         <span className="text-[11px] md:text-lg font-bold leading-none"
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
@@ -265,7 +265,16 @@ const MobileDayCell = memo(({
           ${isCompletedAll && showRainbowBorder ? 'rainbow-card-complete' : ''}
         `}
       >
-      <div className={`w-16 shrink-0 flex flex-col items-center justify-center border-r border-[var(--cell-border)] ${isToday ? 'bg-indigo-50/60' : 'bg-[var(--cell-bg)]'}`}>
+      <div
+        role="button"
+        tabIndex={0}
+        title={dayStamp ? '点击更换或清除今日印章' : '点击给这一天盖个章'}
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenStamp(dateStr);
+        }}
+        className={`w-16 shrink-0 flex flex-col items-center justify-center border-r border-[var(--cell-border)] cursor-pointer active:bg-indigo-50/70 transition-colors ${isToday ? 'bg-indigo-50/60' : 'bg-[var(--cell-bg)]'}`}
+      >
         <span className="text-2xl font-black leading-none tracking-tight"
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
@@ -274,26 +283,10 @@ const MobileDayCell = memo(({
               style={isToday ? { color: 'var(--today-weekday-text)' } : { color: 'var(--weekday-text)' }}>
           {shortWeekday}
         </span>
-        <button
-          type="button"
-          title={dayStamp ? '更换或清除今日印章' : '给这一天盖个章'}
-          aria-label="每日印章"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenStamp(dateStr);
-          }}
-          className={`mt-2 p-1 rounded-md transition-colors ${
-            dayStamp
-              ? 'text-indigo-500 bg-indigo-50/80'
-              : 'text-slate-300 hover:text-indigo-500'
-          }`}
-        >
-          <Stamp size={12} />
-        </button>
       </div>
 
       <div className="relative flex-1 flex flex-col min-w-0 bg-[var(--cell-bg)] overflow-hidden rounded-r-xl">
-        <CalendarDayStamp stampId={dayStamp} size={48} />
+        <CalendarDayStamp stampId={dayStamp} size={72} />
         <div className={`relative z-10 px-2.5 py-1.5 flex-1 flex flex-wrap gap-1 items-center content-center
           ${(isHabitMode && dailyRecords.length > 0 && dayEvents.length > 0) ? 'border-b border-[var(--cell-border)]' : ''}`}>
           {isHabitMode && dailyRecords.map(record => (

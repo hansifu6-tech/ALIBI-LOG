@@ -519,7 +519,7 @@ export function CalendarDayStamp({
   if (!stamp) return null;
   return (
     <div
-      className="pointer-events-none select-none absolute right-1.5 bottom-1.5 z-0 -rotate-12 opacity-[0.18]"
+      className="pointer-events-none select-none absolute right-1.5 bottom-1.5 z-20 -rotate-12 opacity-[0.24] mix-blend-multiply"
       aria-hidden="true"
     >
       <StampSvg option={stamp} size={size} />
