@@ -637,7 +637,7 @@ function TimelineViewInner({
                                   return (
                                     <div key={subDate}>
                                       {/* Sub-date header */}
-                                      <div className="flex items-baseline gap-2 mb-2 -ml-[21px]">
+                                      <div className="flex items-baseline gap-2 mb-3.5 -ml-[21px]">
                                         <div
                                           className="w-2.5 h-2.5 rounded-full bg-emerald-400/60  shrink-0 ring-2 ring-white"
                                           style={record.color?.bg ? { backgroundColor: record.color.bg } : undefined}
@@ -647,7 +647,7 @@ function TimelineViewInner({
                                         <span className="text-[10px] text-slate-300">{subFmt.weekday}</span>
                                       </div>
                                       {/* Sub-record cards — full card style matching main timeline */}
-                                      <div className="space-y-3">
+                                      <div className="space-y-5">
                                         {subItems.map(lr => {
                                           const lrTheaterExtra = lr.extra_data as TheaterMetadata | undefined;
                                           const lrFoodExtra = lr.extra_data as FoodMetadata | undefined;
