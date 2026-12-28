@@ -1,3 +1,4 @@
+import { PaperMark, recordStampKey } from './Paper'
 import {RecordShortcut} from './QuickShare'
 import {FavoriteButton} from './Favorites'
 import {MemberNotes,sharedFacts} from './SharedDetails'
@@ -458,7 +459,8 @@ function TimelineViewInner({
                   </div>
 
                   {/* Travel Card Container */}
-                  <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                  <div className="relative bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                    <PaperMark surface="record" preference={recordStampKey(record.id)} type={record.parent_tag}/>
                     <div className="p-4 sm:p-6">
                       <div className="flex gap-4">
                         {/* Accent Line */}
@@ -628,8 +630,9 @@ function TimelineViewInner({
                                           return (
                                             <div
                                               key={lr.id}
-                                              className="bg-white  rounded-lg border border-gray-100  overflow-hidden shadow-sm"
+                                              className="relative bg-white  rounded-lg border border-gray-100  overflow-hidden shadow-sm"
                                             >
+                                              <PaperMark surface="record" preference={recordStampKey(lr.id)} type={lr.parent_tag}/>
                                               <div className="p-3 sm:p-4">
                                                 <div className="flex gap-3">
                                                   <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: lr.color?.bg || '#cbd5e1' }} />
@@ -880,10 +883,11 @@ function TimelineViewInner({
                   {items.map((record: EventRecord, index: number) => (
                     <div 
                       key={record.id} 
-                      className={`p-4 sm:p-6 transition-colors ${
+                      className={`relative p-4 sm:p-6 transition-colors ${
                         index > 0 ? 'border-t border-gray-50 ' : ''
                       }`}
                     >
+                      <PaperMark surface="record" preference={recordStampKey(record.id)} type={record.parent_tag}/>
                       <div className="flex gap-4">
                         {/* Accent Line */}
                         <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#cbd5e1' }} />
