@@ -16,39 +16,80 @@ export function cleanDecor(decor?: RecordDecor | null): RecordDecor | undefined 
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export interface DecorOption {
+export type ThemeId = 'basic' | 'alibi' | 'pet' | 'guofeng' | 'scifi' | 'fantasy';
+
+export const DECOR_THEMES: { id: ThemeId; name: string; emoji: string }[] = [
+  { id: 'basic', name: '基础', emoji: '🏷️' },
+  { id: 'alibi', name: '推理', emoji: '🔍' },
+  { id: 'pet', name: '猫狗', emoji: '🐾' },
+  { id: 'guofeng', name: '古风', emoji: '🏮' },
+  { id: 'scifi', name: '科幻', emoji: '🚀' },
+  { id: 'fantasy', name: '西幻', emoji: '✨' },
+];
+
+export type StampShape =
+  | 'circle'
+  | 'rect'
+  | 'ticket'
+  | 'postmark'
+  | 'basic_pill'
+  | 'basic_circle'
+  | 'pet_paw'
+  | 'pet_bone'
+  | 'pet_fish'
+  | 'guofeng_square'
+  | 'scifi_hex'
+  | 'scifi_hud'
+  | 'fantasy_magic';
+
+export interface TapeOption {
   id: string;
   label: string;
-  theme: string;
-  color: string;
-  tapeStyle?: React.CSSProperties;
-  stampText?: string;
-  stampSub?: string;
-  stampShape?: 'circle' | 'rect' | 'ticket' | 'postmark';
+  theme: ThemeId;
+  style: React.CSSProperties;
 }
 
-export const DECOR_THEMES = [
-  { id: 'alibi', name: '不在场证明 · 推理', emoji: '🔍' },
-] as const;
+export interface StickerOption {
+  id: string;
+  label: string;
+  theme: ThemeId;
+  img: string;
+}
 
-export const TAPE_OPTIONS: DecorOption[] = [
+export interface StampOption {
+  id: string;
+  label: string;
+  theme: ThemeId;
+  color: string;
+  text: string;
+  sub?: string;
+  shape: StampShape;
+}
+
+const svgBg = (svg: string, bg: string, size = '24px 24px'): React.CSSProperties => ({
+  backgroundColor: bg,
+  backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+  backgroundSize: size,
+  backgroundRepeat: 'repeat',
+});
+
+export const TAPE_OPTIONS: TapeOption[] = [
+  // ── 推理主题 ──
   {
     id: 'alibi-tape-caution',
     label: '警戒斜纹',
     theme: 'alibi',
-    color: '#d97706',
-    tapeStyle: {
+    style: {
       backgroundImage:
-        'repeating-linear-gradient(-45deg, rgba(254, 240, 138, 0.85) 0 8px, rgba(148, 163, 184, 0.28) 8px 16px)',
+        'repeating-linear-gradient(-45deg, rgba(254, 240, 138, 0.88) 0 8px, rgba(148, 163, 184, 0.28) 8px 16px)',
     },
   },
   {
     id: 'alibi-tape-grid',
     label: '线索方格',
     theme: 'alibi',
-    color: '#6366f1',
-    tapeStyle: {
-      backgroundColor: 'rgba(224, 231, 255, 0.78)',
+    style: {
+      backgroundColor: 'rgba(224, 231, 255, 0.80)',
       backgroundImage:
         'linear-gradient(rgba(99, 102, 241, 0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, 0.18) 1px, transparent 1px)',
       backgroundSize: '8px 8px',
@@ -58,176 +99,404 @@ export const TAPE_OPTIONS: DecorOption[] = [
     id: 'alibi-tape-stripe',
     label: '档案条纹',
     theme: 'alibi',
-    color: '#b45309',
-    tapeStyle: {
+    style: {
       backgroundImage:
         'repeating-linear-gradient(90deg, rgba(254, 243, 199, 0.88) 0 6px, rgba(251, 191, 36, 0.28) 6px 12px)',
-    },
-  },
-  {
-    id: 'alibi-tape-dots',
-    label: '星点密函',
-    theme: 'alibi',
-    color: '#9333ea',
-    tapeStyle: {
-      backgroundColor: 'rgba(243, 232, 255, 0.82)',
-      backgroundImage:
-        'radial-gradient(circle, rgba(147, 51, 234, 0.30) 2px, transparent 2.5px)',
-      backgroundSize: '10px 10px',
-    },
-  },
-  {
-    id: 'alibi-tape-mint',
-    label: '薄荷斜纹',
-    theme: 'alibi',
-    color: '#059669',
-    tapeStyle: {
-      backgroundImage:
-        'repeating-linear-gradient(-45deg, rgba(209, 250, 229, 0.88) 0 7px, rgba(16, 185, 129, 0.22) 7px 14px)',
     },
   },
   {
     id: 'alibi-tape-rose',
     label: '玫瑰菱格',
     theme: 'alibi',
-    color: '#e11d48',
-    tapeStyle: {
-      backgroundColor: 'rgba(255, 228, 230, 0.82)',
+    style: {
+      backgroundColor: 'rgba(255, 228, 230, 0.84)',
       backgroundImage:
-        'repeating-linear-gradient(45deg, rgba(244, 63, 94, 0.16) 0 2px, transparent 2px 8px), repeating-linear-gradient(-45deg, rgba(244, 63, 94, 0.16) 0 2px, transparent 2px 8px)',
+        'repeating-linear-gradient(45deg, rgba(244, 63, 94, 0.18) 0 2px, transparent 2px 8px), repeating-linear-gradient(-45deg, rgba(244, 63, 94, 0.18) 0 2px, transparent 2px 8px)',
     },
+  },
+  // ── 猫狗主题 ──
+  {
+    id: 'pet-tape-paw',
+    label: '暖杏肉垫',
+    theme: 'pet',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='24' viewBox='0 0 26 24'><g fill='#f97316' fill-opacity='0.34'><ellipse cx='13' cy='15' rx='4.2' ry='3.2'/><circle cx='8' cy='10.5' r='1.7'/><circle cx='11.2' cy='8' r='1.7'/><circle cx='14.8' cy='8' r='1.7'/><circle cx='18' cy='10.5' r='1.7'/></g></svg>`,
+      'rgba(255, 247, 237, 0.90)',
+      '26px 24px',
+    ),
+  },
+  {
+    id: 'pet-tape-heart',
+    label: '淡粉爱心',
+    theme: 'pet',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'><path d='M11 16.5s-5.5-3.4-5.5-7a3 3 0 0 1 5.5-1.6A3 3 0 0 1 16.5 9.5c0 3.6-5.5 7-5.5 7Z' fill='#f43f5e' fill-opacity='0.30'/></svg>`,
+      'rgba(255, 241, 242, 0.90)',
+      '22px 22px',
+    ),
+  },
+  {
+    id: 'pet-tape-dots',
+    label: '奶油波点',
+    theme: 'pet',
+    style: {
+      backgroundColor: 'rgba(254, 249, 195, 0.84)',
+      backgroundImage: 'radial-gradient(circle, rgba(217, 119, 6, 0.28) 2.2px, transparent 2.6px)',
+      backgroundSize: '12px 12px',
+    },
+  },
+  {
+    id: 'pet-tape-mint',
+    label: '薄荷格纹',
+    theme: 'pet',
+    style: {
+      backgroundColor: 'rgba(236, 253, 245, 0.88)',
+      backgroundImage:
+        'linear-gradient(rgba(16, 185, 129, 0.16) 4px, transparent 4px), linear-gradient(90deg, rgba(16, 185, 129, 0.16) 4px, transparent 4px)',
+      backgroundSize: '12px 12px',
+    },
+  },
+  // ── 古风主题 ──
+  {
+    id: 'guofeng-tape-cloud',
+    label: '青瓷祥云',
+    theme: 'guofeng',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='22' viewBox='0 0 32 22'><path d='M5 15h14a4 4 0 0 0 0-8 5 5 0 0 0-9.2-1.2A3.5 3.5 0 0 0 5 15Z' fill='none' stroke='#0d9488' stroke-opacity='0.38' stroke-width='1.5'/></svg>`,
+      'rgba(240, 253, 250, 0.90)',
+      '32px 22px',
+    ),
+  },
+  {
+    id: 'guofeng-tape-gold',
+    label: '宣纸金点',
+    theme: 'guofeng',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='24' viewBox='0 0 28 24'><polygon points='7,5 9,8 6,10' fill='#d97706' fill-opacity='0.34'/><polygon points='20,12 23,15 19,17' fill='#b45309' fill-opacity='0.28'/><circle cx='14' cy='6' r='1.3' fill='#d97706' fill-opacity='0.36'/></svg>`,
+      'rgba(254, 249, 235, 0.92)',
+      '28px 24px',
+    ),
+  },
+  {
+    id: 'guofeng-tape-lattice',
+    label: '海棠窗格',
+    theme: 'guofeng',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><path d='M10 1L19 10L10 19L1 10Z' fill='none' stroke='#be123c' stroke-opacity='0.26' stroke-width='1.2'/></svg>`,
+      'rgba(255, 241, 242, 0.88)',
+      '20px 20px',
+    ),
+  },
+  {
+    id: 'guofeng-tape-ink',
+    label: '淡墨远山',
+    theme: 'guofeng',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='36' height='24' viewBox='0 0 36 24'><path d='M0 20 Q9 8 18 16 T36 14 L36 24 L0 24 Z' fill='#64748b' fill-opacity='0.20'/></svg>`,
+      'rgba(241, 245, 249, 0.90)',
+      '36px 24px',
+    ),
+  },
+  // ── 科幻主题 ──
+  {
+    id: 'scifi-tape-orbit',
+    label: '星轨网格',
+    theme: 'scifi',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='24' viewBox='0 0 28 24'><ellipse cx='14' cy='12' rx='11' ry='4.5' transform='rotate(-18 14 12)' fill='none' stroke='#6366f1' stroke-opacity='0.36' stroke-width='1.2'/><circle cx='14' cy='12' r='2.5' fill='#818cf8' fill-opacity='0.45'/></svg>`,
+      'rgba(238, 242, 255, 0.90)',
+      '28px 24px',
+    ),
+  },
+  {
+    id: 'scifi-tape-aurora',
+    label: '极光渐层',
+    theme: 'scifi',
+    style: {
+      backgroundImage:
+        'linear-gradient(90deg, rgba(199,210,254,0.85), rgba(167,243,208,0.85), rgba(221,214,254,0.85))',
+    },
+  },
+  {
+    id: 'scifi-tape-circuit',
+    label: '微光电路',
+    theme: 'scifi',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M2 12h6l3-4h5M16 16h6' fill='none' stroke='#0284c7' stroke-opacity='0.32' stroke-width='1.3'/><circle cx='16' cy='8' r='1.8' fill='#0284c7' fill-opacity='0.36'/></svg>`,
+      'rgba(224, 242, 254, 0.88)',
+      '24px 24px',
+    ),
+  },
+  {
+    id: 'scifi-tape-stars',
+    label: '银河星尘',
+    theme: 'scifi',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 4l1.2 3.8L17 9l-3.8 1.2L12 14l-1.2-3.8L7 9l3.8-1.2Z' fill='#6366f1' fill-opacity='0.34'/><circle cx='20' cy='18' r='1.2' fill='#8b5cf6' fill-opacity='0.35'/></svg>`,
+      'rgba(245, 243, 255, 0.90)',
+      '24px 24px',
+    ),
+  },
+  // ── 西幻魔法主题 ──
+  {
+    id: 'fantasy-tape-moon',
+    label: '星月符文',
+    theme: 'fantasy',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='24' viewBox='0 0 28 24'><path d='M13 6a6 6 0 1 0 5.4 8.6A4.8 4.8 0 0 1 13 6Z' fill='#9333ea' fill-opacity='0.34'/><circle cx='22' cy='9' r='1.4' fill='#d97706' fill-opacity='0.45'/></svg>`,
+      'rgba(243, 232, 255, 0.90)',
+      '28px 24px',
+    ),
+  },
+  {
+    id: 'fantasy-tape-diamond',
+    label: '紫罗兰菱格',
+    theme: 'fantasy',
+    style: {
+      backgroundColor: 'rgba(245, 243, 255, 0.88)',
+      backgroundImage:
+        'repeating-linear-gradient(45deg, rgba(139, 92, 246, 0.16) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(139, 92, 246, 0.16) 0 2px, transparent 2px 9px)',
+    },
+  },
+  {
+    id: 'fantasy-tape-bubble',
+    label: '魔药泡泡',
+    theme: 'fantasy',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='24' viewBox='0 0 26 24'><circle cx='8' cy='10' r='3.5' fill='none' stroke='#ec4899' stroke-opacity='0.35' stroke-width='1.3'/><circle cx='19' cy='16' r='2.4' fill='#f472b6' fill-opacity='0.26'/></svg>`,
+      'rgba(253, 242, 248, 0.90)',
+      '26px 24px',
+    ),
+  },
+  {
+    id: 'fantasy-tape-sparkle',
+    label: '鎏金星芒',
+    theme: 'fantasy',
+    style: svgBg(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 3l1.4 5.6L19 10l-5.6 1.4L12 17l-1.4-5.6L5 10l5.6-1.4Z' fill='#d97706' fill-opacity='0.36'/></svg>`,
+      'rgba(255, 251, 235, 0.92)',
+      '24px 24px',
+    ),
   },
 ];
 
-export const STICKER_OPTIONS: DecorOption[] = [
-  { id: 'alibi-sticker-magnifier', label: '放大镜', theme: 'alibi', color: '#6366f1' },
-  { id: 'alibi-sticker-paw', label: '神秘脚印', theme: 'alibi', color: '#ea580c' },
-  { id: 'alibi-sticker-letter', label: '爱心密函', theme: 'alibi', color: '#e11d48' },
-  { id: 'alibi-sticker-key', label: '线索钥匙', theme: 'alibi', color: '#d97706' },
-  { id: 'alibi-sticker-hat', label: '侦探小帽', theme: 'alibi', color: '#7c3aed' },
-  { id: 'alibi-sticker-clip', label: '档案夹', theme: 'alibi', color: '#059669' },
+export const STICKER_OPTIONS: StickerOption[] = [
+  // ── 推理主题（8 枚透明底 WebP） ──
+  { id: 'alibi-sticker-magnifier', label: '放大镜', theme: 'alibi', img: '/decor/alibi/magnifier.webp' },
+  { id: 'alibi-sticker-cat', label: '侦探小猫', theme: 'alibi', img: '/decor/alibi/cat.webp' },
+  { id: 'alibi-sticker-letter', label: '爱心密函', theme: 'alibi', img: '/decor/alibi/letter.webp' },
+  { id: 'alibi-sticker-key', label: '复古钥匙', theme: 'alibi', img: '/decor/alibi/key.webp' },
+  { id: 'alibi-sticker-hat', label: '侦探小帽', theme: 'alibi', img: '/decor/alibi/hat.webp' },
+  { id: 'alibi-sticker-clip', label: '档案夹', theme: 'alibi', img: '/decor/alibi/folder.webp' },
+  { id: 'alibi-sticker-watch', label: '复古怀表', theme: 'alibi', img: '/decor/alibi/watch.webp' },
+  { id: 'alibi-sticker-note', label: '线索便签', theme: 'alibi', img: '/decor/alibi/note.webp' },
+  // ── 猫狗主题（8 枚透明底 WebP） ──
+  { id: 'pet-sticker-cat-heart', label: '贴贴小猫', theme: 'pet', img: '/decor/pet/cat_heart.webp' },
+  { id: 'pet-sticker-puppy', label: '开心小狗', theme: 'pet', img: '/decor/pet/puppy.webp' },
+  { id: 'pet-sticker-paw', label: '粉色肉垫', theme: 'pet', img: '/decor/pet/paw.webp' },
+  { id: 'pet-sticker-coffee', label: '双人咖啡', theme: 'pet', img: '/decor/pet/coffee.webp' },
+  { id: 'pet-sticker-yarn', label: '毛线球', theme: 'pet', img: '/decor/pet/yarn.webp' },
+  { id: 'pet-sticker-bone', label: '蝴蝶骨头', theme: 'pet', img: '/decor/pet/bone.webp' },
+  { id: 'pet-sticker-bento', label: '猫猫便当', theme: 'pet', img: '/decor/pet/bento.webp' },
+  { id: 'pet-sticker-star-duo', label: '一起看星', theme: 'pet', img: '/decor/pet/star_duo.webp' },
 ];
 
-export const STAMP_OPTIONS: DecorOption[] = [
-  { id: 'alibi-stamp-proof', label: '不在场证明', theme: 'alibi', color: '#6366f1', stampText: '不在场证明', stampSub: 'ALIBI LOG', stampShape: 'circle' },
-  { id: 'alibi-stamp-joy', label: '快乐无罪', theme: 'alibi', color: '#d97706', stampText: '快乐无罪', stampSub: 'JOYFUL', stampShape: 'circle' },
-  { id: 'alibi-stamp-secret', label: '绝密回忆', theme: 'alibi', color: '#e11d48', stampText: '绝密回忆', stampSub: 'TOP SECRET', stampShape: 'rect' },
-  { id: 'alibi-stamp-closed', label: '已结案', theme: 'alibi', color: '#059669', stampText: '已结案', stampSub: 'CASE CLOSED', stampShape: 'circle' },
-  { id: 'alibi-stamp-scene', label: '现场直击', theme: 'alibi', color: '#9333ea', stampText: '现场直击', stampSub: 'ON SCENE', stampShape: 'ticket' },
-  { id: 'alibi-stamp-escape', label: '完美逃离', theme: 'alibi', color: '#ea580c', stampText: '完美逃离', stampSub: 'ESCAPED', stampShape: 'postmark' },
+export const STAMP_OPTIONS: StampOption[] = [
+  // ── 基础无主题热梗印章（8 枚） ──
+  { id: 'basic-stamp-hang', label: '夯', theme: 'basic', color: '#ea580c', text: '夯', sub: 'SOLID', shape: 'basic_circle' },
+  { id: 'basic-stamp-top', label: '顶级', theme: 'basic', color: '#d97706', text: '顶级', sub: 'TOP TIER', shape: 'basic_pill' },
+  { id: 'basic-stamp-elite', label: '人上人', theme: 'basic', color: '#7c3aed', text: '人上人', sub: 'S-RANK', shape: 'basic_pill' },
+  { id: 'basic-stamp-npc', label: 'NPC', theme: 'basic', color: '#64748b', text: 'NPC', sub: 'ORDINARY', shape: 'basic_circle' },
+  { id: 'basic-stamp-bad', label: '拉完了', theme: 'basic', color: '#e11d48', text: '拉完了', sub: 'NEVER AGAIN', shape: 'basic_pill' },
+  { id: 'basic-stamp-great', label: '伟大', theme: 'basic', color: '#4f46e5', text: '伟大', sub: 'GREAT', shape: 'basic_circle' },
+  { id: 'basic-stamp-guilty', label: '有罪', theme: 'basic', color: '#be123c', text: '有罪', sub: 'GUILTY', shape: 'rect' },
+  { id: 'basic-stamp-innocent', label: '无罪', theme: 'basic', color: '#059669', text: '无罪', sub: 'NOT GUILTY', shape: 'rect' },
+  // ── 推理主题（6 枚） ──
+  { id: 'alibi-stamp-proof', label: '不在场证明', theme: 'alibi', color: '#6366f1', text: '不在场证明', sub: 'ALIBI LOG', shape: 'circle' },
+  { id: 'alibi-stamp-joy', label: '快乐无罪', theme: 'alibi', color: '#d97706', text: '快乐无罪', sub: 'JOYFUL', shape: 'circle' },
+  { id: 'alibi-stamp-secret', label: '绝密回忆', theme: 'alibi', color: '#e11d48', text: '绝密回忆', sub: 'TOP SECRET', shape: 'rect' },
+  { id: 'alibi-stamp-closed', label: '已结案', theme: 'alibi', color: '#059669', text: '已结案', sub: 'CASE CLOSED', shape: 'circle' },
+  { id: 'alibi-stamp-scene', label: '现场直击', theme: 'alibi', color: '#9333ea', text: '现场直击', sub: 'ON SCENE', shape: 'ticket' },
+  { id: 'alibi-stamp-escape', label: '完美逃离', theme: 'alibi', color: '#ea580c', text: '完美逃离', sub: 'ESCAPED', shape: 'postmark' },
+  // ── 猫狗主题（6 枚：肉垫/骨头/小鱼轮廓） ──
+  { id: 'pet-stamp-double', label: '双倍快乐', theme: 'pet', color: '#f97316', text: '双倍快乐', shape: 'pet_paw' },
+  { id: 'pet-stamp-stick', label: '黏在一起', theme: 'pet', color: '#ec4899', text: '黏在一起', shape: 'pet_paw' },
+  { id: 'pet-stamp-bone', label: '快乐小狗', theme: 'pet', color: '#d97706', text: '快乐小狗', shape: 'pet_bone' },
+  { id: 'pet-stamp-eat', label: '一起干饭', theme: 'pet', color: '#ea580c', text: '一起干饭', shape: 'pet_bone' },
+  { id: 'pet-stamp-fish', label: '贴贴认证', theme: 'pet', color: '#0284c7', text: '贴贴认证', shape: 'pet_fish' },
+  { id: 'pet-stamp-meow', label: '今日撒娇', theme: 'pet', color: '#9333ea', text: '今日撒娇', shape: 'pet_fish' },
+  // ── 古风主题（6 枚：方形书法小印章） ──
+  { id: 'guofeng-stamp-fire', label: '人间烟火', theme: 'guofeng', color: '#be123c', text: '人间烟火', shape: 'guofeng_square' },
+  { id: 'guofeng-stamp-half', label: '浮生半日', theme: 'guofeng', color: '#0d9488', text: '浮生半日', shape: 'guofeng_square' },
+  { id: 'guofeng-stamp-walk', label: '且行且记', theme: 'guofeng', color: '#4338ca', text: '且行且记', shape: 'guofeng_square' },
+  { id: 'guofeng-stamp-view', label: '良辰美景', theme: 'guofeng', color: '#b45309', text: '良辰美景', shape: 'guofeng_square' },
+  { id: 'guofeng-stamp-taste', label: '知味', theme: 'guofeng', color: '#c2410c', text: '知味', shape: 'guofeng_square' },
+  { id: 'guofeng-stamp-gather', label: '雅集', theme: 'guofeng', color: '#7e22ce', text: '雅集', shape: 'guofeng_square' },
+  // ── 科幻主题（6 枚：切角六边形 / HUD） ──
+  { id: 'scifi-stamp-warp', label: '跃迁成功', theme: 'scifi', color: '#4f46e5', text: '跃迁成功', sub: 'WARP OK', shape: 'scifi_hex' },
+  { id: 'scifi-stamp-log', label: '星际日志', theme: 'scifi', color: '#0284c7', text: '星际日志', sub: 'STAR LOG', shape: 'scifi_hud' },
+  { id: 'scifi-stamp-signal', label: '信号满格', theme: 'scifi', color: '#059669', text: '信号满格', sub: 'SIGNAL 100%', shape: 'scifi_hud' },
+  { id: 'scifi-stamp-uni', label: '平行宇宙', theme: 'scifi', color: '#7c3aed', text: '平行宇宙', sub: 'MULTIVERSE', shape: 'scifi_hex' },
+  { id: 'scifi-stamp-energy', label: '能量补给', theme: 'scifi', color: '#ea580c', text: '能量补给', sub: 'RECHARGED', shape: 'scifi_hud' },
+  { id: 'scifi-stamp-land', label: '着陆认证', theme: 'scifi', color: '#0d9488', text: '着陆认证', sub: 'LANDED', shape: 'scifi_hex' },
+  // ── 西幻魔法主题（6 枚：星月魔法阵） ──
+  { id: 'fantasy-stamp-cast', label: '魔法生效', theme: 'fantasy', color: '#7c3aed', text: '魔法生效', sub: 'CASTED', shape: 'fantasy_magic' },
+  { id: 'fantasy-stamp-luck', label: '好运加持', theme: 'fantasy', color: '#d97706', text: '好运加持', sub: 'BLESSED', shape: 'fantasy_magic' },
+  { id: 'fantasy-stamp-realm', label: '秘境探索', theme: 'fantasy', color: '#059669', text: '秘境探索', sub: 'REALM', shape: 'fantasy_magic' },
+  { id: 'fantasy-stamp-star', label: '星辰指引', theme: 'fantasy', color: '#4f46e5', text: '星辰指引', sub: 'STARLIGHT', shape: 'fantasy_magic' },
+  { id: 'fantasy-stamp-spell', label: '咒语达成', theme: 'fantasy', color: '#db2777', text: '咒语达成', sub: 'SPELL', shape: 'fantasy_magic' },
+  { id: 'fantasy-stamp-mana', label: '魔力满格', theme: 'fantasy', color: '#0284c7', text: '魔力满格', sub: 'FULL MANA', shape: 'fantasy_magic' },
 ];
 
-function StickerSvg({ id, size = 34 }: { id: string; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      fill="none"
-      className="drop-shadow-[0_2px_4px_rgba(15,23,42,0.14)]"
-    >
-      {/* White die-cut sticker backing */}
-      <circle cx="24" cy="24" r="21" fill="#ffffff" />
-      {id === 'alibi-sticker-magnifier' && (
-        <>
-          <circle cx="24" cy="24" r="18" fill="#eef2ff" />
-          <circle cx="21" cy="21" r="8.5" fill="#dbeafe" stroke="#4f46e5" strokeWidth="3.2" />
-          <path d="M27.5 27.5L34.5 34.5" stroke="#4f46e5" strokeWidth="4" strokeLinecap="round" />
-          <path d="M17.5 18.5C18.5 17 20 16.2 21.6 16.2" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
-        </>
-      )}
-      {id === 'alibi-sticker-paw' && (
-        <>
-          <circle cx="24" cy="24" r="18" fill="#fff7ed" />
-          <ellipse cx="24" cy="28" rx="6.8" ry="5.5" fill="#f97316" />
-          <circle cx="15.5" cy="20.5" r="2.8" fill="#fb923c" />
-          <circle cx="20.8" cy="15.8" r="2.8" fill="#fb923c" />
-          <circle cx="27.2" cy="15.8" r="2.8" fill="#fb923c" />
-          <circle cx="32.5" cy="20.5" r="2.8" fill="#fb923c" />
-        </>
-      )}
-      {id === 'alibi-sticker-letter' && (
-        <>
-          <circle cx="24" cy="24" r="18" fill="#fff1f2" />
-          <rect x="11" y="16" width="26" height="17" rx="3.5" fill="#fecdd3" stroke="#e11d48" strokeWidth="2.4" />
-          <path d="M12.5 17.5L24 26L35.5 17.5" stroke="#e11d48" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="24" cy="25.5" r="3.4" fill="#f43f5e" />
-        </>
-      )}
-      {id === 'alibi-sticker-key' && (
-        <>
-          <circle cx="24" cy="24" r="18" fill="#fffbeb" />
-          <circle cx="18" cy="24" r="6" fill="#fde68a" stroke="#d97706" strokeWidth="3" />
-          <circle cx="18" cy="24" r="2" fill="#d97706" />
-          <path d="M24 24H36" stroke="#d97706" strokeWidth="3.2" strokeLinecap="round" />
-          <path d="M31.5 24V29M35 24V27.5" stroke="#d97706" strokeWidth="3" strokeLinecap="round" />
-        </>
-      )}
-      {id === 'alibi-sticker-hat' && (
-        <>
-          <circle cx="24" cy="24" r="18" fill="#f5f3ff" />
-          <path d="M14 27C14 19 18 14 24 14C30 14 34 19 34 27" fill="#c4b5fd" stroke="#7c3aed" strokeWidth="2.6" strokeLinejoin="round" />
-          <rect x="10" y="26.5" width="28" height="4.8" rx="2.4" fill="#7c3aed" />
-          <path d="M16 23.5H32" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
-        </>
-      )}
-      {id === 'alibi-sticker-clip' && (
-        <>
-          <circle cx="24" cy="24" r="18" fill="#ecfdf5" />
-          <rect x="14" y="13" width="20" height="24" rx="4" fill="#a7f3d0" stroke="#059669" strokeWidth="2.4" />
-          <rect x="19" y="10.5" width="10" height="5" rx="2" fill="#059669" />
-          <path d="M19 22H29M19 27H29M19 32H25" stroke="#047857" strokeWidth="2.2" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
-  );
-}
+// Backward compatibility for legacy IDs
+const LEGACY_STICKER_MAP: Record<string, string> = {
+  'alibi-sticker-paw': 'pet-sticker-paw',
+};
 
-function StampSvg({ option, size = 74 }: { option: DecorOption; size?: number }) {
+function StampSvg({ option, size = 74 }: { option: StampOption; size?: number }) {
   const c = option.color;
-  if (option.stampShape === 'rect') {
+  if (option.shape === 'guofeng_square') {
+    const chars = [...option.text];
+    const serif = '"KaiTi","STKaiti","Kaiti SC","Songti SC",serif';
+    return (
+      <svg width={size * 0.84} height={size * 0.84} viewBox="0 0 76 76" fill="none">
+        <rect x="4" y="4" width="68" height="68" rx="6" stroke={c} strokeWidth="3.2" />
+        <rect x="9" y="9" width="58" height="58" rx="3" stroke={c} strokeWidth="1.1" />
+        {chars.length === 2 ? (
+          <>
+            <text x="38" y="33" textAnchor="middle" fill={c} fontSize="22" fontWeight="700" fontFamily={serif}>{chars[0]}</text>
+            <text x="38" y="59" textAnchor="middle" fill={c} fontSize="22" fontWeight="700" fontFamily={serif}>{chars[1]}</text>
+          </>
+        ) : (
+          <>
+            <text x="51" y="32" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[0]}</text>
+            <text x="51" y="57" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[1]}</text>
+            <text x="25" y="32" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[2]}</text>
+            <text x="25" y="57" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[3]}</text>
+          </>
+        )}
+      </svg>
+    );
+  }
+  if (option.shape === 'pet_paw') {
+    return (
+      <svg width={size * 1.06} height={size} viewBox="0 0 96 90" fill="none">
+        <circle cx="22" cy="34" r="9" stroke={c} strokeWidth="2.5" />
+        <circle cx="40" cy="20" r="9.5" stroke={c} strokeWidth="2.5" />
+        <circle cx="60" cy="20" r="9.5" stroke={c} strokeWidth="2.5" />
+        <circle cx="77" cy="34" r="9" stroke={c} strokeWidth="2.5" />
+        <path d="M22 61c0-13 12-23 26-23s26 10 26 23c0 11-11 19-26 19S22 72 22 61Z" stroke={c} strokeWidth="2.8" />
+        <text x="48" y="65" textAnchor="middle" fill={c} fontSize="12" fontWeight="900">{option.text}</text>
+      </svg>
+    );
+  }
+  if (option.shape === 'pet_bone') {
+    return (
+      <svg width={size * 1.32} height={size * 0.72} viewBox="0 0 124 66" fill="none">
+        <path
+          d="M28 21a10 10 0 1 1-9-15 10 10 0 0 1 13 10h60a10 10 0 1 1 13-10 10 10 0 1 1-9 15v24a10 10 0 1 1 9 15 10 10 0 0 1-13-10H32a10 10 0 1 1-13 10 10 10 0 1 1 9-15V21Z"
+          stroke={c}
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+        />
+        <text x="62" y="38" textAnchor="middle" fill={c} fontSize="14" fontWeight="900" letterSpacing="1">{option.text}</text>
+      </svg>
+    );
+  }
+  if (option.shape === 'pet_fish') {
+    return (
+      <svg width={size * 1.32} height={size * 0.72} viewBox="0 0 124 66" fill="none">
+        <path
+          d="M12 33C26 12 68 10 92 27L112 14L107 33L112 52L92 39C68 56 26 54 12 33Z"
+          stroke={c}
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+        />
+        <circle cx="27" cy="29" r="2.6" fill={c} />
+        <text x="60" y="38" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900">{option.text}</text>
+      </svg>
+    );
+  }
+  if (option.shape === 'scifi_hex') {
+    return (
+      <svg width={size * 1.1} height={size * 0.96} viewBox="0 0 104 90" fill="none">
+        <polygon points="26,4 78,4 100,45 78,86 26,86 4,45" stroke={c} strokeWidth="2.8" />
+        <polygon points="30,10 74,10 93,45 74,80 30,80 11,45" stroke={c} strokeWidth="1.1" strokeDasharray="4 2" />
+        <text x="52" y="45" textAnchor="middle" fill={c} fontSize="14.5" fontWeight="900" letterSpacing="1">{option.text}</text>
+        {option.sub && <text x="52" y="61" textAnchor="middle" fill={c} fontSize="7.5" fontWeight="700" fontFamily="monospace" letterSpacing="1.2">{option.sub}</text>}
+      </svg>
+    );
+  }
+  if (option.shape === 'scifi_hud') {
+    return (
+      <svg width={size * 1.24} height={size * 0.68} viewBox="0 0 118 64" fill="none">
+        <path d="M14 4H104L114 14V50L104 60H14L4 50V14L14 4Z" stroke={c} strokeWidth="2.6" />
+        <path d="M14 12H26M92 12H104M14 52H26M92 52H104" stroke={c} strokeWidth="2" strokeLinecap="round" />
+        <text x="59" y="34" textAnchor="middle" fill={c} fontSize="16" fontWeight="900" letterSpacing="1.5">{option.text}</text>
+        {option.sub && <text x="59" y="49" textAnchor="middle" fill={c} fontSize="8" fontWeight="700" fontFamily="monospace" letterSpacing="1.4">{option.sub}</text>}
+      </svg>
+    );
+  }
+  if (option.shape === 'fantasy_magic') {
+    return (
+      <svg width={size * 1.05} height={size * 1.05} viewBox="0 0 96 96" fill="none">
+        <circle cx="48" cy="48" r="43" stroke={c} strokeWidth="2.4" />
+        <circle cx="48" cy="48" r="35" stroke={c} strokeWidth="1.2" strokeDasharray="3 3" />
+        <polygon points="48,7 84,48 48,89 12,48" stroke={c} strokeWidth="1.1" opacity="0.7" />
+        <text x="48" y="48" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="1">{option.text}</text>
+        {option.sub && <text x="48" y="62" textAnchor="middle" fill={c} fontSize="7" fontWeight="700" letterSpacing="1.2">{option.sub}</text>}
+        <circle cx="48" cy="18" r="2" fill={c} />
+        <circle cx="48" cy="78" r="2" fill={c} />
+      </svg>
+    );
+  }
+  if (option.shape === 'basic_pill') {
+    return (
+      <svg width={size * 1.2} height={size * 0.64} viewBox="0 0 112 60" fill="none">
+        <rect x="3" y="3" width="106" height="54" rx="27" stroke={c} strokeWidth="3.2" />
+        <rect x="8" y="8" width="96" height="44" rx="22" stroke={c} strokeWidth="1.2" strokeDasharray="3 2" />
+        <text x="56" y="34" textAnchor="middle" fill={c} fontSize="19" fontWeight="900" letterSpacing="2">{option.text}</text>
+        {option.sub && <text x="56" y="47" textAnchor="middle" fill={c} fontSize="7.5" fontWeight="700" letterSpacing="1.4">{option.sub}</text>}
+      </svg>
+    );
+  }
+  if (option.shape === 'basic_circle') {
+    return (
+      <svg width={size * 0.94} height={size * 0.94} viewBox="0 0 88 88" fill="none">
+        <circle cx="44" cy="44" r="39" stroke={c} strokeWidth="3.2" />
+        <circle cx="44" cy="44" r="32" stroke={c} strokeWidth="1.3" strokeDasharray="3 2" />
+        <text x="44" y="48" textAnchor="middle" fill={c} fontSize={option.text.length === 1 ? '30' : '21'} fontWeight="900" letterSpacing="1">{option.text}</text>
+        {option.sub && <text x="44" y="66" textAnchor="middle" fill={c} fontSize="7.2" fontWeight="700" letterSpacing="1.2">{option.sub}</text>}
+      </svg>
+    );
+  }
+  if (option.shape === 'rect') {
     return (
       <svg width={size * 1.18} height={size * 0.66} viewBox="0 0 112 62" fill="none">
         <rect x="3" y="3" width="106" height="56" rx="8" stroke={c} strokeWidth="3.2" />
         <rect x="8" y="8" width="96" height="46" rx="5" stroke={c} strokeWidth="1.2" strokeDasharray="3 2" />
-        <text x="56" y="33" textAnchor="middle" fill={c} fontSize="18" fontWeight="900" letterSpacing="2">
-          {option.stampText}
-        </text>
-        <text x="56" y="48" textAnchor="middle" fill={c} fontSize="8.5" fontWeight="700" letterSpacing="1.6">
-          {option.stampSub}
-        </text>
+        <text x="56" y="34" textAnchor="middle" fill={c} fontSize="18" fontWeight="900" letterSpacing="2">{option.text}</text>
+        {option.sub && <text x="56" y="48" textAnchor="middle" fill={c} fontSize="8.2" fontWeight="700" letterSpacing="1.5">{option.sub}</text>}
       </svg>
     );
   }
-  if (option.stampShape === 'ticket') {
+  if (option.shape === 'ticket') {
     return (
       <svg width={size * 1.18} height={size * 0.68} viewBox="0 0 112 64" fill="none">
-        <path
-          d="M6 10a4 4 0 0 1 4-4h92a4 4 0 0 1 4 4v14a8 8 0 0 0 0 16v14a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V40a8 8 0 0 0 0-16V10Z"
-          stroke={c}
-          strokeWidth="2.8"
-        />
-        <text x="56" y="33" textAnchor="middle" fill={c} fontSize="17" fontWeight="900" letterSpacing="1.8">
-          {option.stampText}
-        </text>
-        <text x="56" y="49" textAnchor="middle" fill={c} fontSize="8.5" fontWeight="700" letterSpacing="1.5">
-          {option.stampSub}
-        </text>
+        <path d="M6 10a4 4 0 0 1 4-4h92a4 4 0 0 1 4 4v14a8 8 0 0 0 0 16v14a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V40a8 8 0 0 0 0-16V10Z" stroke={c} strokeWidth="2.8" />
+        <text x="56" y="33" textAnchor="middle" fill={c} fontSize="17" fontWeight="900" letterSpacing="1.8">{option.text}</text>
+        {option.sub && <text x="56" y="49" textAnchor="middle" fill={c} fontSize="8.5" fontWeight="700" letterSpacing="1.5">{option.sub}</text>}
       </svg>
     );
   }
-  if (option.stampShape === 'postmark') {
+  if (option.shape === 'postmark') {
     return (
       <svg width={size * 1.24} height={size * 0.92} viewBox="0 0 116 86" fill="none">
         <circle cx="42" cy="43" r="36" stroke={c} strokeWidth="2.6" />
         <circle cx="42" cy="43" r="29" stroke={c} strokeWidth="1.2" strokeDasharray="3 2" />
         <path d="M78 30C88 26 98 34 110 30M78 43C88 39 98 47 110 43M78 56C88 52 98 60 110 56" stroke={c} strokeWidth="2" strokeLinecap="round" />
-        <text x="42" y="43" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="0.8">
-          {option.stampText}
-        </text>
-        <text x="42" y="57" textAnchor="middle" fill={c} fontSize="7.2" fontWeight="700" letterSpacing="1">
-          {option.stampSub}
-        </text>
+        <text x="42" y="43" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="0.8">{option.text}</text>
+        {option.sub && <text x="42" y="57" textAnchor="middle" fill={c} fontSize="7.2" fontWeight="700" letterSpacing="1">{option.sub}</text>}
       </svg>
     );
   }
@@ -235,12 +504,8 @@ function StampSvg({ option, size = 74 }: { option: DecorOption; size?: number })
     <svg width={size} height={size} viewBox="0 0 88 88" fill="none">
       <circle cx="44" cy="44" r="39" stroke={c} strokeWidth="3" />
       <circle cx="44" cy="44" r="32" stroke={c} strokeWidth="1.3" strokeDasharray="3 2" />
-      <text x="44" y="43" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="0.8">
-        {option.stampText}
-      </text>
-      <text x="44" y="58" textAnchor="middle" fill={c} fontSize="7.4" fontWeight="700" letterSpacing="1">
-        {option.stampSub}
-      </text>
+      <text x="44" y="43" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="0.8">{option.text}</text>
+      {option.sub && <text x="44" y="58" textAnchor="middle" fill={c} fontSize="7.4" fontWeight="700" letterSpacing="1">{option.sub}</text>}
       <circle cx="44" cy="21" r="1.8" fill={c} />
       <circle cx="44" cy="67" r="1.8" fill={c} />
     </svg>
@@ -251,7 +516,8 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
   const d = cleanDecor(decor);
   if (!d) return null;
   const tape = d.tape ? TAPE_OPTIONS.find((t) => t.id === d.tape) : undefined;
-  const sticker = d.sticker ? STICKER_OPTIONS.find((s) => s.id === d.sticker) : undefined;
+  const mappedStickerId = d.sticker ? (LEGACY_STICKER_MAP[d.sticker] || d.sticker) : undefined;
+  const sticker = mappedStickerId ? STICKER_OPTIONS.find((s) => s.id === mappedStickerId) : undefined;
   const stamp = d.stamp ? STAMP_OPTIONS.find((s) => s.id === d.stamp) : undefined;
 
   return (
@@ -260,20 +526,24 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
         <div
           className="absolute -top-3 left-1/2 -translate-x-1/2 w-36 sm:w-44 h-6 -rotate-[1.2deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.08)] opacity-90"
           style={{
-            ...tape.tapeStyle,
+            ...tape.style,
             clipPath:
               'polygon(0% 0%, 98% 0%, 100% 16%, 97.5% 34%, 100% 50%, 97.5% 68%, 100% 84%, 98% 100%, 2% 100%, 0% 84%, 2.5% 68%, 0% 50%, 2.5% 34%, 0% 16%)',
           }}
         />
       )}
       {sticker && (
-        <div className="absolute -top-5 -right-3 rotate-12">
-          <StickerSvg id={sticker.id} size={52} />
-        </div>
+        <img
+          src={sticker.img}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute -top-6 -right-3.5 w-[58px] h-[58px] object-contain rotate-12 drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)]"
+        />
       )}
       {stamp && (
         <div className="absolute right-3 bottom-3 -rotate-12 opacity-30">
-          <StampSvg option={stamp} size={72} />
+          <StampSvg option={stamp} size={74} />
         </div>
       )}
     </div>
@@ -297,7 +567,8 @@ export function RecordDecorPicker({
   value?: RecordDecor;
   onChange: (next: RecordDecor | undefined) => void;
 }) {
-  const [tab, setTab] = useState<'tape' | 'sticker' | 'stamp'>('tape');
+  const [tab, setTab] = useState<'tape' | 'sticker' | 'stamp'>('stamp');
+  const [theme, setTheme] = useState<ThemeId>('alibi');
   const current = cleanDecor(value) || {};
 
   const update = (key: keyof RecordDecor, id?: string) => {
@@ -306,6 +577,20 @@ export function RecordDecorPicker({
     else next[key] = id;
     onChange(cleanDecor(next));
   };
+
+  const availableThemes = DECOR_THEMES.filter((t) => {
+    if (tab === 'tape') return TAPE_OPTIONS.some((x) => x.theme === t.id);
+    if (tab === 'sticker') return STICKER_OPTIONS.some((x) => x.theme === t.id);
+    return STAMP_OPTIONS.some((x) => x.theme === t.id);
+  });
+
+  const activeTheme = availableThemes.some((t) => t.id === theme)
+    ? theme
+    : availableThemes[0]?.id || 'alibi';
+
+  const tapes = TAPE_OPTIONS.filter((x) => x.theme === activeTheme);
+  const stickers = STICKER_OPTIONS.filter((x) => x.theme === activeTheme);
+  const stamps = STAMP_OPTIONS.filter((x) => x.theme === activeTheme);
 
   return (
     <div className="space-y-3 pt-2">
@@ -342,14 +627,31 @@ export function RecordDecorPicker({
         )}
       </div>
 
-      <div className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
-        <span>🔍</span>
-        <span>不在场证明 · 推理主题</span>
+      {/* Theme pills */}
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        {availableThemes.map((t) => {
+          const active = activeTheme === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTheme(t.id)}
+              className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                active
+                  ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
+                  : 'bg-white text-slate-500 border-slate-200/80 hover:border-slate-300'
+              }`}
+            >
+              <span>{t.emoji}</span>
+              <span>{t.name}</span>
+            </button>
+          );
+        })}
       </div>
 
       {tab === 'tape' && (
-        <div className="grid grid-cols-3 gap-2">
-          {TAPE_OPTIONS.map((t) => {
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {tapes.map((t) => {
             const active = current.tape === t.id;
             return (
               <button
@@ -362,7 +664,7 @@ export function RecordDecorPicker({
                     : 'border-slate-200/80 bg-white hover:border-slate-300'
                 }`}
               >
-                <span className="w-full h-5 rounded-[3px] block" style={t.tapeStyle} />
+                <span className="w-full h-5 rounded-[3px] block" style={t.style} />
                 <span className="text-[11px] font-semibold text-slate-600">{t.label}</span>
               </button>
             );
@@ -371,22 +673,22 @@ export function RecordDecorPicker({
       )}
 
       {tab === 'sticker' && (
-        <div className="grid grid-cols-3 gap-2">
-          {STICKER_OPTIONS.map((s) => {
+        <div className="grid grid-cols-4 gap-2">
+          {stickers.map((s) => {
             const active = current.sticker === s.id;
             return (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => update('sticker', s.id)}
-                className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
+                className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border transition-all ${
                   active
                     ? 'border-indigo-400 bg-indigo-50/60 shadow-sm'
                     : 'border-slate-200/80 bg-white hover:border-slate-300'
                 }`}
               >
-                <StickerSvg id={s.id} size={36} />
-                <span className="text-[11px] font-semibold text-slate-600">{s.label}</span>
+                <img src={s.img} alt={s.label} className="w-11 h-11 object-contain" />
+                <span className="text-[10px] font-semibold text-slate-600 truncate w-full text-center">{s.label}</span>
               </button>
             );
           })}
@@ -394,8 +696,8 @@ export function RecordDecorPicker({
       )}
 
       {tab === 'stamp' && (
-        <div className="grid grid-cols-3 gap-2">
-          {STAMP_OPTIONS.map((s) => {
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {stamps.map((s) => {
             const active = current.stamp === s.id;
             return (
               <button
