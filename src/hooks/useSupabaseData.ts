@@ -545,7 +545,6 @@ export const useSupabaseData = (userId: string | null | undefined) => {
         ? aggregateDailyRows([inserted])[0]
         : enrichEventRecord(inserted, dbTags);
       setRecords(prev => prev.map(r => r.id === tempId ? enriched : r));
-      return String(inserted.id);
     }
   }, [userId, allAvailableTags]);
 

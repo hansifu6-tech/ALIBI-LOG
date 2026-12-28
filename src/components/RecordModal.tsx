@@ -1,5 +1,3 @@
-import { StampSelect, recordStampKey, usePaper } from './Paper'
-import type { StampChoice } from './Paper'
 import {showNotice,askUser} from './Feedback'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
@@ -48,7 +46,7 @@ interface RecordModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedDate: Date | null;
-  onAddRecord: (record: CalendarRecord) => Promise<void | string>;
+  onAddRecord: (record: CalendarRecord) => Promise<void>;
   onUpdateRecord: (record: CalendarRecord) => void;
   onDeleteRecord: (id: string, type: 'daily' | 'special', content?: string) => void;
   editingRecord: { record: CalendarRecord, dateStr: string } | null;
@@ -1153,12 +1151,6 @@ export function RecordModal({
   }, [dailyContent, selectedColor, repeatDays, habitStartDate, habitEndDate, reflection, onAddRecord, onClose]);
 
   const scope=useAudience(sharing,editingRecord?.record.id)
-  const paper=usePaper()
-  const [stampChoice,setStampChoice]=useState<StampChoice>(()=>editingRecord ? paper.get(recordStampKey(editingRecord.record.id)) : "auto")
-  const [stampEdited,setStampEdited]=useState(false)
-  function rememberStamp(id?: string) {
-    if(id && paper.enabled && stampEdited) paper.set(recordStampKey(id),stampChoice)
-  }
   const savingSpecial=useRef(false)
   const handleSaveSpecial = useCallback(async () => {
     if (!specialTitle.trim()) return;
@@ -1347,7 +1339,6 @@ export function RecordModal({
             title:specialTitle.trim(),dateStr,tagIds:finalTagIds,tag_names:[],parent_tag:parentTagName,
             color:specialColor,imageUrls,reflection:reflection.trim(),extra_data
           },scope.entry,scope.audience,scope.visible,sharedFiles,convertingPersonalRecord?editingRecord.record.id:undefined,!scope.personal)
-          if(scope.entry) rememberStamp(editingRecord?.record.id)
           if(convertingPersonalRecord)void onConverted?.().catch(()=>showNotice('已保存，个人记录刷新失败，请刷新页面'))
         }else if (editingRecord && editingRecord.record.type === 'special') {
           await onUpdateRecord({
@@ -1383,7 +1374,7 @@ export function RecordModal({
       savingSpecial.current=false
       setIsUploading(false);
     }
-  }, [rememberStamp, sharing, scope, specialTitle, selYear, selMonth, selDay, activeTab, tags, selectedTagIds, newImageFiles, existingImageUrls, reflection, editingRecord, specialColor, theaterProvince, theaterCity, theaterClub, theaterVenue, theaterType, theaterPrice, theaterScore, theaterActors, theaterUnit, theaterSeat, theaterPoiId, theaterLat, theaterLng, theaterAddress, foodAddress, foodRating, foodPrice, foodLat, foodLng, foodCity, foodProvince, foodDishes, normalProvince, normalCity, normalLocationName, normalLocationAddress, normalPoiId, normalLat, normalLng, travelDestinations, travelExpenses, travelExpenseExpanded, travelSimpleTotal, travelEndDate, travelAttractions, travelLinkedRecordIds, travelRailways, travelFlights, travelHotels, travelDestType, onUpdateRecord, onAddRecord, onClose]);
+  }, [sharing, scope, specialTitle, selYear, selMonth, selDay, activeTab, tags, selectedTagIds, newImageFiles, existingImageUrls, reflection, editingRecord, specialColor, theaterProvince, theaterCity, theaterClub, theaterVenue, theaterType, theaterPrice, theaterScore, theaterActors, theaterUnit, theaterSeat, theaterPoiId, theaterLat, theaterLng, theaterAddress, foodAddress, foodRating, foodPrice, foodLat, foodLng, foodCity, foodProvince, foodDishes, normalProvince, normalCity, normalLocationName, normalLocationAddress, normalPoiId, normalLat, normalLng, travelDestinations, travelExpenses, travelExpenseExpanded, travelSimpleTotal, travelEndDate, travelAttractions, travelLinkedRecordIds, travelRailways, travelFlights, travelHotels, travelDestType, onUpdateRecord, onAddRecord, onClose]);
 
   const handleAddNewTag = useCallback(async () => {
     if (newTagName.trim()) {
@@ -1593,10 +1584,6 @@ export function RecordModal({
 
         {/* Content */}
         <div key={activeTab} className={editorBody}>
-          {paper.enabled && activeTab!=="habit" && (!scope.active || scope.entry) && <details className="mb-3 rounded-xl border border-stone-200 px-3 py-2">
-            <summary className="cursor-pointer text-sm">卡片压印</summary>
-            <div className="mt-2"><StampSelect value={stampChoice} onChange={value=>{setStampChoice(value);setStampEdited(true)}}/></div>
-          </details>}
           {activeTab !== 'habit' && scope.panel(activeTab)}
           {activeTab === 'habit' ? (
             <div className="space-y-5">

@@ -1,4 +1,3 @@
-import { PaperMark } from './Paper'
 import {FavoriteButton} from './Favorites'
 import {RecordShortcut} from './QuickShare'
 import {sharedFacts,SharedFacts,MemberNotes,visibleParticipants,MemberTags,MemberThought,Rating} from './SharedDetails'
@@ -476,8 +475,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
         return (
           <div key={section.key} className={`rounded-xl border ${section.borderColor} shadow-sm bg-white `}>
             {/* Section Header */}
-            <div className={`relative flex items-center justify-between px-4 py-3 rounded-t-xl ${section.bgHeader} transition-colors`}>
-              <PaperMark surface="table" type={section.key}/>
+            <div className={`flex items-center justify-between px-4 py-3 rounded-t-xl ${section.bgHeader} transition-colors`}>
               <button onClick={() => toggleCollapse(section.key)} className="flex items-center gap-2 flex-1">
                 <div className={`flex items-center gap-2 font-black text-sm uppercase tracking-widest ${section.textColor}`}>
                   {section.icon} {section.label}

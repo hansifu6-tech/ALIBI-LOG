@@ -1,4 +1,3 @@
-import { PaperToggle } from './components/Paper'
 import {makeSelection} from './components/spaceFilter'
 import {FUNCTION_MAP} from './types'
 import {useSharedJournal} from './components/sharedJournal'
@@ -344,7 +343,6 @@ function App() {
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
                     <button data-tone="purple" onClick={()=>openSpaces('profile')}><UserIcon size={18}/>个人资料</button>
                     <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
-                    <PaperToggle/>
                     {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
                     <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
                   </>}

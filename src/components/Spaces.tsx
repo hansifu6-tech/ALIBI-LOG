@@ -1,4 +1,3 @@
-import { PaperProvider, PaperToggle } from './Paper'
 import {askUser} from './Feedback'
 import {QuickActions} from './QuickShare'
 import {FloatingPanel} from './FloatingPanel'
@@ -175,7 +174,7 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
  }
  const invite=space?.invite
  const tone=page==='create'||page==='edit'?draft.color:space?.color||colors[5]
- return <Favorites switchSpace={button=>open('switch',button)} me={userId} journal={journal} space={space}>{openFavorites=><PaperProvider key={space?.id ?? "personal"} user={userId} space={space?.id}><div className="space-shell" style={{'--space':tone} as CSSProperties}>
+ return <Favorites switchSpace={button=>open('switch',button)} me={userId} journal={journal} space={space}>{openFavorites=><div className="space-shell" style={{'--space':tone} as CSSProperties}>
    <QuickActions journal={journal} space={space} converted={converted}>
    {journal.modal(space,enabled)}
    {!space?children(open,openFavorites):memories?<SharedMemories key={space.id} space={space} events={spaceEvents} enabled={enabled}
@@ -232,7 +231,6 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
        {!data&&journal.error&&<button className="space-row" onClick={()=>journal.refresh()}>重试</button>}
        <fieldset disabled={busy} className="grid gap-3 min-w-0">
        {page==='settings'&&space&&<>
-       <PaperToggle/>
          <div className="flex items-center gap-2 text-sm min-w-0"><span>{space.icon}</span><strong className="truncate">{space.name}</strong><small className="ml-auto shrink-0">{space.members.length} 人</small></div>
          <div className="journal-options grid gap-2.5">
            {owner&&<button data-tone="rose" onClick={editSpace}><Settings/>空间设置</button>}
@@ -286,5 +284,5 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
    </dialog>}
    </QuickActions>
  </div>
-</PaperProvider>}</Favorites>
+}</Favorites>
 }

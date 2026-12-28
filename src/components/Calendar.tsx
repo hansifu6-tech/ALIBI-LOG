@@ -1,4 +1,3 @@
-import { DayStamp } from './Paper'
 import { memo, useCallback, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
 import { useCalendarData } from '../hooks/useCalendarData';
@@ -154,7 +153,6 @@ const DesktopDayCell = memo(({
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
-        <DayStamp date={dateStr} type={dayEvents[0]?.parent_tag || (completedHabits ? "habit" : undefined)} hasContent={Boolean(dayEvents.length || completedHabits)}/>
       </div>
 
       <div className="habit-container flex flex-wrap md:grid md:grid-cols-4 gap-0.5 md:gap-1 p-0.5 md:p-1 w-full shrink-0 content-start">
@@ -248,7 +246,6 @@ const MobileDayCell = memo(({
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
-        <DayStamp date={dateStr} type={dayEvents[0]?.parent_tag || (completedHabits ? "habit" : undefined)} hasContent={Boolean(dayEvents.length || completedHabits)}/>
         <span className={`text-[10px] font-bold mt-1 uppercase tracking-widest`}
               style={isToday ? { color: 'var(--today-weekday-text)' } : { color: 'var(--weekday-text)' }}>
           {shortWeekday}
