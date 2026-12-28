@@ -477,7 +477,10 @@ function TimelineViewInner({
                   </div>
 
                   {/* Travel Card Container */}
-                  <div className="relative bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                  <div
+                    className="relative bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]"
+                    style={record.color?.bg ? { borderColor: `color-mix(in srgb, ${record.color.bg} 70%, transparent)` } : undefined}
+                  >
                     <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="top" />
                     <div className="p-4 sm:p-6">
                       <div className="flex gap-4">
@@ -615,18 +618,30 @@ function TimelineViewInner({
                           {record.participants&&<MemberNotes record={record} edit={()=>onEditRecord(record,record.dateStr)}/>}
                           {/* ── Nested Sub-Timeline: Linked Records ── */}
                           {linkedDateGroups.length > 0 && (
-                            <div className="mt-6 pt-4 border-t border-emerald-100/50">
-                              <div className="text-xs text-emerald-600/70  font-bold mb-3 flex items-center gap-1.5">
+                            <div
+                              className="mt-6 pt-4 border-t border-emerald-100/50"
+                              style={record.color?.bg ? { borderColor: `color-mix(in srgb, ${record.color.bg} 55%, transparent)` } : undefined}
+                            >
+                              <div
+                                className="text-xs text-emerald-600/70  font-bold mb-3 flex items-center gap-1.5"
+                                style={record.color?.text ? { color: record.color.text } : undefined}
+                              >
                                 🗂️ 关联记录 ({entry.linkedRecords.length})
                               </div>
-                              <div className="relative pl-4 border-l-2 border-emerald-200/50  space-y-4">
+                              <div
+                                className="relative pl-4 border-l-2 border-emerald-200/50  space-y-4"
+                                style={record.color?.bg ? { borderColor: `color-mix(in srgb, ${record.color.bg} 75%, transparent)` } : undefined}
+                              >
                                 {linkedDateGroups.map(([subDate, subItems]) => {
                                   const subFmt = formatDate(subDate);
                                   return (
                                     <div key={subDate}>
                                       {/* Sub-date header */}
                                       <div className="flex items-baseline gap-2 mb-2 -ml-[21px]">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/60  shrink-0 ring-2 ring-white" />
+                                        <div
+                                          className="w-2.5 h-2.5 rounded-full bg-emerald-400/60  shrink-0 ring-2 ring-white"
+                                          style={record.color?.bg ? { backgroundColor: record.color.bg } : undefined}
+                                        />
                                         <span className="text-sm font-bold text-slate-700">{subFmt.day}</span>
                                         <span className="text-xs text-slate-400 italic">{subFmt.monthName}</span>
                                         <span className="text-[10px] text-slate-300">{subFmt.weekday}</span>
