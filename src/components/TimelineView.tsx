@@ -1,4 +1,5 @@
 import {RecordShortcut} from './QuickShare'
+import {RecordDecorOverlay} from './RecordDecor'
 import {FavoriteButton} from './Favorites'
 import {MemberNotes,sharedFacts} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
@@ -458,7 +459,8 @@ function TimelineViewInner({
                   </div>
 
                   {/* Travel Card Container */}
-                  <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                  <div className="relative bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                    <RecordDecorOverlay decor={(record.extra_data as any)?.decor} />
                     <div className="p-4 sm:p-6">
                       <div className="flex gap-4">
                         {/* Accent Line */}
@@ -628,8 +630,9 @@ function TimelineViewInner({
                                           return (
                                             <div
                                               key={lr.id}
-                                              className="bg-white  rounded-lg border border-gray-100  overflow-hidden shadow-sm"
+                                              className="relative bg-white  rounded-lg border border-gray-100 shadow-sm"
                                             >
+                                              <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} />
                                               <div className="p-3 sm:p-4">
                                                 <div className="flex gap-3">
                                                   <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: lr.color?.bg || '#cbd5e1' }} />
@@ -876,14 +879,15 @@ function TimelineViewInner({
                 </div>
 
                 {/* Card Container */}
-                <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
                   {items.map((record: EventRecord, index: number) => (
                     <div 
                       key={record.id} 
-                      className={`p-4 sm:p-6 transition-colors ${
+                      className={`relative p-4 sm:p-6 transition-colors ${
                         index > 0 ? 'border-t border-gray-50 ' : ''
                       }`}
                     >
+                      <RecordDecorOverlay decor={(record.extra_data as any)?.decor} />
                       <div className="flex gap-4">
                         {/* Accent Line */}
                         <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#cbd5e1' }} />

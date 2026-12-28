@@ -1,3 +1,4 @@
+import {RecordDecorPicker, RecordDecorSummary, cleanDecor, type RecordDecor} from './RecordDecor'
 import {showNotice,askUser} from './Feedback'
 import {EditorFrame,editorBody,editorLabel,editorInput,editorDeleteButton} from './EditorFrame'
 import {FavoriteButton,FavoriteContext} from './Favorites'
@@ -15,7 +16,7 @@ function DetailGroup({name, label, hint, children}: {
 }) {
   const key = 'alibi.details.' + name
   const [expanded,setExpanded] = useState(() => localStorage.getItem(key)==='1')
-  const icons: Record<string,string> = {dates:'📅',habitColor:'🎨',dishes:'🍜',place:'📍',actors:'🎭',color:'🎨'}
+  const icons: Record<string,string> = {dates:'📅',habitColor:'🎨',dishes:'🍜',place:'📍',actors:'🎭',color:'🎨',decor:'🔍'}
   const tone = name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'gray':'blue'
   return <section className="journal-detail col-span-full min-w-0" data-tone={tone}>
     <button type="button" aria-expanded={expanded} onClick={()=>{
@@ -193,6 +194,7 @@ export function RecordModal({
   const theaterAcRef = useRef<any>(null);
   const [editHabitStartDate, setEditHabitStartDate] = useState('');
   const [editHabitEndDate, setEditHabitEndDate] = useState('');
+  const [recordDecor, setRecordDecor] = useState<RecordDecor | undefined>(undefined);
 
   // Normal Mode Location State
   const [normalProvince, setNormalProvince] = useState('');
@@ -335,6 +337,7 @@ export function RecordModal({
           }
           setSelectedTagIds(spec.tagIds || []);
           setSpecialColor(spec.color || defaultColor);
+          setRecordDecor(cleanDecor((spec.extra_data as any)?.decor));
           setExistingImageUrls(spec.imageUrls || []);
           setNewImageFiles([]);
           setReflection(spec.reflection || '');
@@ -395,6 +398,7 @@ export function RecordModal({
         setSelectedTagIds([]);
         const initialSpecialColor = (defaultColors.length > 10) ? defaultColors[10] : defaultColor;
         setSpecialColor(initialSpecialColor);
+        setRecordDecor(undefined);
         setExistingImageUrls([]);
         setNewImageFiles([]);
         
@@ -1298,6 +1302,12 @@ export function RecordModal({
             hotels: travelHotels.length > 0 ? travelHotels : undefined,
             destType: travelDestType,
           };
+        }
+
+        // Attach optional journal decor as shared fact
+        const cleanedDecor = cleanDecor(recordDecor);
+        if (cleanedDecor) {
+          extra_data.decor = cleanedDecor;
         }
 
         if(!scope.active){
@@ -3705,6 +3715,10 @@ export function RecordModal({
                       </button>
                     ))}
                   </div>
+                </DetailGroup>
+
+                <DetailGroup name="decor" label="手账装饰" hint={<RecordDecorSummary decor={recordDecor} />}>
+                  <RecordDecorPicker value={recordDecor} onChange={setRecordDecor} />
                 </DetailGroup>
 
                 {editingRecord && editingRecord.record.type === 'special' && (
