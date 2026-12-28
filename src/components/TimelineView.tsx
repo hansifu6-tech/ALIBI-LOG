@@ -658,25 +658,15 @@ function TimelineViewInner({
                                                   <div className="flex-1 min-w-0">
                                                     <div className="relative flex justify-between items-start gap-3">
                                                       <div className="flex-1 min-w-0">
-                                                        {/* Title */}
+                                                        {/* Title & 3 Shortcuts */}
                                                         <div className="flex items-center gap-1.5">
                                                           {getCategoryIcon(lr.parent_tag || '', lr.color?.text || lr.color?.bg)}
                                                           <h4 className="min-w-0 [overflow-wrap:anywhere] text-sm font-bold text-slate-800  leading-tight">
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
-                                                          <div className={`ml-auto flex shrink-0 items-center gap-1.5 ${(lr.extra_data as any)?.decor?.sticker ? 'pr-4 sm:pr-5' : ''}`}>
-                                                            {!lr.participants && score && (
-                                                              <div
-                                                                className={`shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
-                                                                  lrIsFoodTag
-                                                                    ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                                                    : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                                                }`}
-                                                                style={getScoreBadgeStyle(lr.color)}
-                                                              >
-                                                                <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
-                                                              </div>
-                                                            )}
+                                                          <div className={`ml-auto flex shrink-0 items-center gap-0.5 ${(lr.extra_data as any)?.decor?.sticker ? 'pr-3 sm:pr-4' : ''}`}>
+                                                            <FavoriteButton record={lr} />
+                                                            <RecordShortcut record={lr} />
                                                             <button
                                                               onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
                                                               className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
@@ -687,6 +677,9 @@ function TimelineViewInner({
                                                           </div>
                                                         </div>
 
+                                                        {/* Metadata + Score Badge on Same Row */}
+                                                        <div className="flex items-start gap-3">
+                                                          <div className="flex-1 min-w-0">
                                                         {/* Theater Metadata */}
                                                         {(() => {
                                                           if (!isTheaterMode || !lrIsTheaterTag) return null;
@@ -771,6 +764,24 @@ function TimelineViewInner({
                                                             </div>
                                                           );
                                                         })()}
+
+                                                        {/* Food Comment */}
+                                                          </div>
+                                                          {!lr.participants && score && (
+                                                            <div className="mt-2 shrink-0 flex flex-col items-end">
+                                                              <div
+                                                                className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center border shadow-sm ${
+                                                                  lrIsFoodTag
+                                                                    ? 'bg-amber-50 border-amber-100/50 text-amber-600'
+                                                                    : 'bg-purple-50 border-purple-100/50 text-purple-600'
+                                                                }`}
+                                                                style={getScoreBadgeStyle(lr.color)}
+                                                              >
+                                                                <span className="text-sm font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
+                                                              </div>
+                                                            </div>
+                                                          )}
+                                                        </div>
 
                                                         {/* Food Comment */}
                                                         {!lr.participants && lrIsFoodTag && lrFoodExtra?.comment && (
