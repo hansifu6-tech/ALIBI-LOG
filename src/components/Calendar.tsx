@@ -1,10 +1,11 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
 import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
 import type { CalendarRecord, RecordTag, EventRecord, DailyRecord, TravelMetadata } from '../types';
 
 interface CalendarProps {
+  spaceId?: string;
   onOpenModal: (date: Date | null, recordToEdit?: {record: CalendarRecord, dateStr: string}) => void;
   records: CalendarRecord[];
   tags: RecordTag[];
@@ -332,19 +333,35 @@ function CalendarInner({
   onUpdateRecord,
   hideAllSpecialEvents,
   showRainbowBorder,
-  isHabitMode
+  isHabitMode,
+  spaceId = 'personal'
 }: CalendarProps) {
   const { currentMonth, weeks, setCurrentMonth, prevMonth, nextMonth } = useCalendarData();
 
-  const [dayStamps, setDayStamps] = useState<Record<string, string>>(() => {
+  const stampStorageKey = `alibi.calendarDayStamps.${spaceId}`;
+  const loadDayStamps = useCallback((key: string, sid: string): Record<string, string> => {
     try {
-      const raw = localStorage.getItem('alibi.calendarDayStamps');
-      return raw ? JSON.parse(raw) : {};
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+      if (sid === 'personal') {
+        const legacy = localStorage.getItem('alibi.calendarDayStamps');
+        if (legacy) return JSON.parse(legacy);
+      }
+      return {};
     } catch {
       return {};
     }
-  });
+  }, []);
+
+  const [dayStamps, setDayStamps] = useState<Record<string, string>>(() =>
+    loadDayStamps(stampStorageKey, spaceId),
+  );
   const [stampDate, setStampDate] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDayStamps(loadDayStamps(stampStorageKey, spaceId));
+    setStampDate(null);
+  }, [stampStorageKey, spaceId, loadDayStamps]);
 
   const handleSelectDayStamp = useCallback((dateStr: string, stampId?: string) => {
     setDayStamps((prev) => {
@@ -352,11 +369,11 @@ function CalendarInner({
       if (stampId) next[dateStr] = stampId;
       else delete next[dateStr];
       try {
-        localStorage.setItem('alibi.calendarDayStamps', JSON.stringify(next));
+        localStorage.setItem(stampStorageKey, JSON.stringify(next));
       } catch {}
       return next;
     });
-  }, []);
+  }, [stampStorageKey]);
 
   if (!weeks || weeks.length === 0) {
     return (

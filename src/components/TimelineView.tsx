@@ -474,7 +474,7 @@ function TimelineViewInner({
                                 <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
-                                <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
+                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-6 sm:pr-8' : ''}`}>
                               <FavoriteButton record={record}/>
                               <RecordShortcut record={record}/>
                               <button 
@@ -901,7 +901,7 @@ function TimelineViewInner({
                                 <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
-                                <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
+                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-6 sm:pr-8' : ''}`}>
                               {/* Edit Button */}
                               <FavoriteButton record={record}/>
                               <RecordShortcut record={record}/>

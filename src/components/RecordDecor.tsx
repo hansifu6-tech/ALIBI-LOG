@@ -504,11 +504,11 @@ export function RecordDecorOverlay({
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute -top-5 -right-3 w-[54px] h-[54px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+          className="absolute -top-5 -right-4 w-[54px] h-[54px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
         />
       )}
       {stamp && (
-        <div className={`absolute -rotate-12 opacity-30 ${mode === 'stamp' ? 'right-1 bottom-0' : 'right-3 bottom-3'}`}>
+        <div className={`absolute -rotate-12 opacity-[0.24] mix-blend-multiply ${mode === 'stamp' ? 'right-1 bottom-0' : 'right-3 bottom-3'}`}>
           <StampSvg option={stamp} size={74} />
         </div>
       )}
