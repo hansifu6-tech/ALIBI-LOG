@@ -16,9 +16,10 @@ export function cleanDecor(decor?: RecordDecor | null): RecordDecor | undefined 
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export type ThemeId = 'basic' | 'alibi' | 'pet' | 'guofeng' | 'scifi' | 'fantasy';
+export type ThemeId = 'all' | 'basic' | 'alibi' | 'pet' | 'guofeng' | 'scifi' | 'fantasy';
 
 export const DECOR_THEMES: { id: ThemeId; name: string; emoji: string }[] = [
+  { id: 'all', name: '全部', emoji: '🗂️' },
   { id: 'basic', name: '基础', emoji: '🏷️' },
   { id: 'alibi', name: '推理', emoji: '🔍' },
   { id: 'pet', name: '猫狗', emoji: '🐾' },
@@ -318,13 +319,13 @@ export const STAMP_OPTIONS: StampOption[] = [
   { id: 'alibi-stamp-closed', label: '已结案', theme: 'alibi', color: '#059669', text: '已结案', sub: 'CASE CLOSED', shape: 'circle' },
   { id: 'alibi-stamp-scene', label: '现场直击', theme: 'alibi', color: '#9333ea', text: '现场直击', sub: 'ON SCENE', shape: 'ticket' },
   { id: 'alibi-stamp-escape', label: '完美逃离', theme: 'alibi', color: '#ea580c', text: '完美逃离', sub: 'ESCAPED', shape: 'postmark' },
-  // ── 猫狗主题（6 枚：肉垫/骨头/小鱼轮廓） ──
-  { id: 'pet-stamp-double', label: '双倍快乐', theme: 'pet', color: '#f97316', text: '双倍快乐', shape: 'pet_paw' },
-  { id: 'pet-stamp-stick', label: '黏在一起', theme: 'pet', color: '#ec4899', text: '黏在一起', shape: 'pet_paw' },
-  { id: 'pet-stamp-bone', label: '快乐小狗', theme: 'pet', color: '#d97706', text: '快乐小狗', shape: 'pet_bone' },
-  { id: 'pet-stamp-eat', label: '一起干饭', theme: 'pet', color: '#ea580c', text: '一起干饭', shape: 'pet_bone' },
-  { id: 'pet-stamp-fish', label: '贴贴认证', theme: 'pet', color: '#0284c7', text: '贴贴认证', shape: 'pet_fish' },
-  { id: 'pet-stamp-meow', label: '今日撒娇', theme: 'pet', color: '#9333ea', text: '今日撒娇', shape: 'pet_fish' },
+  // ── 猫狗主题（6 枚：肉垫/骨头/小鱼精致双线轮廓 + 英文副标） ──
+  { id: 'pet-stamp-double', label: '双倍快乐', theme: 'pet', color: '#f97316', text: '双倍快乐', sub: 'DOUBLE JOY', shape: 'pet_paw' },
+  { id: 'pet-stamp-stick', label: '黏在一起', theme: 'pet', color: '#ec4899', text: '黏在一起', sub: 'WITH YOU', shape: 'pet_paw' },
+  { id: 'pet-stamp-bone', label: '快乐小狗', theme: 'pet', color: '#d97706', text: '快乐小狗', sub: 'HAPPY PUPPY', shape: 'pet_bone' },
+  { id: 'pet-stamp-eat', label: '一起干饭', theme: 'pet', color: '#ea580c', text: '一起干饭', sub: 'YUMMY TIME', shape: 'pet_bone' },
+  { id: 'pet-stamp-fish', label: '贴贴认证', theme: 'pet', color: '#0284c7', text: '贴贴认证', sub: 'CUDDLE OK', shape: 'pet_fish' },
+  { id: 'pet-stamp-meow', label: '今日撒娇', theme: 'pet', color: '#9333ea', text: '今日撒娇', sub: 'MEOW TIME', shape: 'pet_fish' },
   // ── 古风主题（6 枚：方形书法小印章） ──
   { id: 'guofeng-stamp-fire', label: '人间烟火', theme: 'guofeng', color: '#be123c', text: '人间烟火', shape: 'guofeng_square' },
   { id: 'guofeng-stamp-half', label: '浮生半日', theme: 'guofeng', color: '#0d9488', text: '浮生半日', shape: 'guofeng_square' },
@@ -357,22 +358,22 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
   const c = option.color;
   if (option.shape === 'guofeng_square') {
     const chars = [...option.text];
-    const serif = '"KaiTi","STKaiti","Kaiti SC","Songti SC",serif';
+    const sealFont = '"FZXiaoZhuanTi-S13T","方正小篆体","HanYiZhuanTi","LiSu","STXingkai","STKaiti","KaiTi","Noto Serif SC",serif';
     return (
-      <svg width={size * 0.84} height={size * 0.84} viewBox="0 0 76 76" fill="none">
-        <rect x="4" y="4" width="68" height="68" rx="6" stroke={c} strokeWidth="3.2" />
-        <rect x="9" y="9" width="58" height="58" rx="3" stroke={c} strokeWidth="1.1" />
+      <svg width={size * 0.94} height={size * 0.94} viewBox="0 0 84 84" fill="none">
+        <rect x="3.5" y="3.5" width="77" height="77" rx="7" stroke={c} strokeWidth="3.8" />
+        <rect x="8.5" y="8.5" width="67" height="67" rx="3.5" stroke={c} strokeWidth="1.2" />
         {chars.length === 2 ? (
           <>
-            <text x="38" y="33" textAnchor="middle" fill={c} fontSize="22" fontWeight="700" fontFamily={serif}>{chars[0]}</text>
-            <text x="38" y="59" textAnchor="middle" fill={c} fontSize="22" fontWeight="700" fontFamily={serif}>{chars[1]}</text>
+            <text x="42" y="38" textAnchor="middle" fill={c} fontSize="29" fontWeight="700" fontFamily={sealFont} style={{ letterSpacing: '1px' }}>{chars[0]}</text>
+            <text x="42" y="69" textAnchor="middle" fill={c} fontSize="29" fontWeight="700" fontFamily={sealFont} style={{ letterSpacing: '1px' }}>{chars[1]}</text>
           </>
         ) : (
           <>
-            <text x="51" y="32" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[0]}</text>
-            <text x="51" y="57" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[1]}</text>
-            <text x="25" y="32" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[2]}</text>
-            <text x="25" y="57" textAnchor="middle" fill={c} fontSize="19" fontWeight="700" fontFamily={serif}>{chars[3]}</text>
+            <text x="56.5" y="36.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[0]}</text>
+            <text x="56.5" y="66.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[1]}</text>
+            <text x="27.5" y="36.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[2]}</text>
+            <text x="27.5" y="66.5" textAnchor="middle" fill={c} fontSize="25" fontWeight="700" fontFamily={sealFont}>{chars[3]}</text>
           </>
         )}
       </svg>
@@ -380,40 +381,55 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
   }
   if (option.shape === 'pet_paw') {
     return (
-      <svg width={size * 1.06} height={size} viewBox="0 0 96 90" fill="none">
-        <circle cx="22" cy="34" r="9" stroke={c} strokeWidth="2.5" />
-        <circle cx="40" cy="20" r="9.5" stroke={c} strokeWidth="2.5" />
-        <circle cx="60" cy="20" r="9.5" stroke={c} strokeWidth="2.5" />
-        <circle cx="77" cy="34" r="9" stroke={c} strokeWidth="2.5" />
-        <path d="M22 61c0-13 12-23 26-23s26 10 26 23c0 11-11 19-26 19S22 72 22 61Z" stroke={c} strokeWidth="2.8" />
-        <text x="48" y="65" textAnchor="middle" fill={c} fontSize="12" fontWeight="900">{option.text}</text>
+      <svg width={size * 1.12} height={size * 1.04} viewBox="0 0 104 96" fill="none">
+        <circle cx="21" cy="34" r="9.5" stroke={c} strokeWidth="2.6" />
+        <circle cx="21" cy="34" r="5.5" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
+        <circle cx="40" cy="19" r="10" stroke={c} strokeWidth="2.6" />
+        <circle cx="40" cy="19" r="6" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
+        <circle cx="64" cy="19" r="10" stroke={c} strokeWidth="2.6" />
+        <circle cx="64" cy="19" r="6" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
+        <circle cx="83" cy="34" r="9.5" stroke={c} strokeWidth="2.6" />
+        <circle cx="83" cy="34" r="5.5" stroke={c} strokeWidth="1" strokeDasharray="2 2" />
+        <path d="M20 64c0-15 14-26 32-26s32 11 32 26c0 13-13 23-32 23S20 77 20 64Z" stroke={c} strokeWidth="3" />
+        <path d="M26 64c0-11 11-20 26-20s26 9 26 20c0 9-10 17-26 17S26 73 26 64Z" stroke={c} strokeWidth="1.2" strokeDasharray="3 2" />
+        <text x="52" y="64" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900" letterSpacing="1">{option.text}</text>
+        {option.sub && <text x="52" y="76" textAnchor="middle" fill={c} fontSize="6.8" fontWeight="800" letterSpacing="1.1">{option.sub}</text>}
       </svg>
     );
   }
   if (option.shape === 'pet_bone') {
     return (
-      <svg width={size * 1.32} height={size * 0.72} viewBox="0 0 124 66" fill="none">
+      <svg width={size * 1.38} height={size * 0.78} viewBox="0 0 134 74" fill="none">
         <path
-          d="M28 21a10 10 0 1 1-9-15 10 10 0 0 1 13 10h60a10 10 0 1 1 13-10 10 10 0 1 1-9 15v24a10 10 0 1 1 9 15 10 10 0 0 1-13-10H32a10 10 0 1 1-13 10 10 10 0 1 1 9-15V21Z"
+          d="M28 22a11 11 0 1 1-9-16 11 11 0 0 1 14 11h68a11 11 0 1 1 14-11 11 11 0 1 1-9 16v30a11 11 0 1 1 9 16 11 11 0 0 1-14-11H33a11 11 0 1 1-14 11 11 11 0 1 1 9-16V22Z"
           stroke={c}
-          strokeWidth="2.6"
+          strokeWidth="2.8"
           strokeLinejoin="round"
         />
-        <text x="62" y="38" textAnchor="middle" fill={c} fontSize="14" fontWeight="900" letterSpacing="1">{option.text}</text>
+        <rect x="31" y="23" width="72" height="28" rx="6" stroke={c} strokeWidth="1.1" strokeDasharray="3 2" />
+        <text x="67" y="38" textAnchor="middle" fill={c} fontSize="14" fontWeight="900" letterSpacing="1">{option.text}</text>
+        {option.sub && <text x="67" y="48.5" textAnchor="middle" fill={c} fontSize="6.6" fontWeight="800" letterSpacing="1">{option.sub}</text>}
       </svg>
     );
   }
   if (option.shape === 'pet_fish') {
     return (
-      <svg width={size * 1.32} height={size * 0.72} viewBox="0 0 124 66" fill="none">
+      <svg width={size * 1.38} height={size * 0.8} viewBox="0 0 136 76" fill="none">
         <path
-          d="M12 33C26 12 68 10 92 27L112 14L107 33L112 52L92 39C68 56 26 54 12 33Z"
+          d="M12 38C28 13 74 11 100 31L122 15L116 38L122 61L100 45C74 65 28 63 12 38Z"
           stroke={c}
-          strokeWidth="2.6"
+          strokeWidth="2.8"
           strokeLinejoin="round"
         />
-        <circle cx="27" cy="29" r="2.6" fill={c} />
-        <text x="60" y="38" textAnchor="middle" fill={c} fontSize="13.5" fontWeight="900">{option.text}</text>
+        <path
+          d="M21 38C34 19 71 18 93 34M21 38C34 57 71 58 93 42"
+          stroke={c}
+          strokeWidth="1.1"
+          strokeDasharray="3 2"
+        />
+        <circle cx="28" cy="34" r="2.6" fill={c} />
+        <text x="64" y="39" textAnchor="middle" fill={c} fontSize="14" fontWeight="900" letterSpacing="1">{option.text}</text>
+        {option.sub && <text x="64" y="50.5" textAnchor="middle" fill={c} fontSize="6.8" fontWeight="800" letterSpacing="1">{option.sub}</text>}
       </svg>
     );
   }
@@ -568,7 +584,7 @@ export function RecordDecorPicker({
   onChange: (next: RecordDecor | undefined) => void;
 }) {
   const [tab, setTab] = useState<'tape' | 'sticker' | 'stamp'>('stamp');
-  const [theme, setTheme] = useState<ThemeId>('alibi');
+  const [theme, setTheme] = useState<ThemeId>('all');
   const current = cleanDecor(value) || {};
 
   const update = (key: keyof RecordDecor, id?: string) => {
@@ -579,6 +595,7 @@ export function RecordDecorPicker({
   };
 
   const availableThemes = DECOR_THEMES.filter((t) => {
+    if (t.id === 'all') return true;
     if (tab === 'tape') return TAPE_OPTIONS.some((x) => x.theme === t.id);
     if (tab === 'sticker') return STICKER_OPTIONS.some((x) => x.theme === t.id);
     return STAMP_OPTIONS.some((x) => x.theme === t.id);
@@ -586,11 +603,11 @@ export function RecordDecorPicker({
 
   const activeTheme = availableThemes.some((t) => t.id === theme)
     ? theme
-    : availableThemes[0]?.id || 'alibi';
+    : 'all';
 
-  const tapes = TAPE_OPTIONS.filter((x) => x.theme === activeTheme);
-  const stickers = STICKER_OPTIONS.filter((x) => x.theme === activeTheme);
-  const stamps = STAMP_OPTIONS.filter((x) => x.theme === activeTheme);
+  const tapes = activeTheme === 'all' ? TAPE_OPTIONS : TAPE_OPTIONS.filter((x) => x.theme === activeTheme);
+  const stickers = activeTheme === 'all' ? STICKER_OPTIONS : STICKER_OPTIONS.filter((x) => x.theme === activeTheme);
+  const stamps = activeTheme === 'all' ? STAMP_OPTIONS : STAMP_OPTIONS.filter((x) => x.theme === activeTheme);
 
   return (
     <div className="space-y-3 pt-2">
