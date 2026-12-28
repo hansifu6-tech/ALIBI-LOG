@@ -733,7 +733,7 @@ function TimelineViewInner({
                                                           const hasInfo = !!(ex.address || ex.price || (ex.dishes && ex.dishes.length > 0));
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40 rounded-lg border border-amber-100/50 [&>div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(lr.color)}>
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40 rounded-lg border border-amber-100/50 [&_div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(lr.color)}>
                                                               {ex.address && (
                                                                 <div className="flex items-start gap-3 text-xs text-amber-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
@@ -1053,7 +1053,7 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40 rounded-lg border border-amber-100/50 [&>div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40 rounded-lg border border-amber-100/50 [&_div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
                                   {extra.address && (
                                     <div className="flex items-start gap-4 text-xs text-amber-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
