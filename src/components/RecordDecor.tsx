@@ -258,13 +258,17 @@ export function RecordDecorOverlay({ decor }: { decor?: RecordDecor | null }) {
     <div className="pointer-events-none select-none absolute inset-0 z-20" aria-hidden="true">
       {tape && (
         <div
-          className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-24 sm:w-28 h-5 rounded-[3px] -rotate-1 shadow-[0_1px_3px_rgba(15,23,42,0.08)] opacity-90"
-          style={tape.tapeStyle}
+          className="absolute -top-3 left-1/2 -translate-x-1/2 w-36 sm:w-44 h-6 -rotate-[1.2deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.08)] opacity-90"
+          style={{
+            ...tape.tapeStyle,
+            clipPath:
+              'polygon(0% 0%, 98% 0%, 100% 16%, 97.5% 34%, 100% 50%, 97.5% 68%, 100% 84%, 98% 100%, 2% 100%, 0% 84%, 2.5% 68%, 0% 50%, 2.5% 34%, 0% 16%)',
+          }}
         />
       )}
       {sticker && (
-        <div className="absolute -top-3.5 -right-2.5 rotate-12">
-          <StickerSvg id={sticker.id} size={38} />
+        <div className="absolute -top-5 -right-3 rotate-12">
+          <StickerSvg id={sticker.id} size={52} />
         </div>
       )}
       {stamp && (
