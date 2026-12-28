@@ -474,7 +474,7 @@ function TimelineViewInner({
                                 <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
-                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-6 sm:pr-8' : ''}`}>
+                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-3 sm:pr-4' : ''}`}>
                               <FavoriteButton record={record}/>
                               <RecordShortcut record={record}/>
                               <button 
@@ -780,7 +780,7 @@ function TimelineViewInner({
                                                         })()}
                                                       </div>
 
-                                                      <div className="flex flex-col items-end gap-2 shrink-0">
+                                                      <div className={`flex flex-col items-end gap-2 shrink-0 ${(lr.extra_data as any)?.decor?.sticker ? 'pr-4 sm:pr-5' : ''}`}>
                                                         <button
                                                           onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
                                                           className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
@@ -901,7 +901,7 @@ function TimelineViewInner({
                                 <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
-                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-6 sm:pr-8' : ''}`}>
+                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-3 sm:pr-4' : ''}`}>
                               {/* Edit Button */}
                               <FavoriteButton record={record}/>
                               <RecordShortcut record={record}/>
