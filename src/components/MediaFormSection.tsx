@@ -169,12 +169,12 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
     if (detailed.title) onTitleChange(detailed.title);
     onChange({
       ...value,
-      creators: detailed.creators?.length ? detailed.creators : value.creators,
-      year: detailed.year ?? value.year,
-      genres: detailed.genres?.length ? detailed.genres : value.genres,
-      regions: detailed.regions?.length ? detailed.regions : value.regions,
-      coverUrl: detailed.coverUrl || value.coverUrl,
-      externalUrl: detailed.externalUrl || value.externalUrl,
+      creators: detailed.creators || [],
+      year: detailed.year,
+      genres: detailed.genres || [],
+      regions: detailed.regions || [],
+      coverUrl: detailed.coverUrl || undefined,
+      externalUrl: detailed.externalUrl || undefined,
     });
   };
 

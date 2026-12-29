@@ -48,6 +48,61 @@ function extractYear(item: any): number | undefined {
   return undefined;
 }
 
+const COUNTRY_ABBR_MAP: Record<string, string> = {
+  中: '中国',
+  美: '美国',
+  英: '英国',
+  日: '日本',
+  法: '法国',
+  德: '德国',
+  俄: '俄罗斯',
+  苏: '苏联',
+  意: '意大利',
+  西: '西班牙',
+  韩: '韩国',
+  加: '加拿大',
+  澳: '澳大利亚',
+  奥: '奥地利',
+  荷: '荷兰',
+  瑞: '瑞士',
+  葡: '葡萄牙',
+  印: '印度',
+  哥: '哥伦比亚',
+  阿: '阿根廷',
+  智: '智利',
+  捷: '捷克',
+  波: '波兰',
+  希: '希腊',
+  以: '以色列',
+  挪: '挪威',
+  丹: '丹麦',
+  芬: '芬兰',
+};
+
+function parseCreatorsAndRegions(rawCreators: string[], rawRegions: string[]) {
+  const creators: string[] = [];
+  const regionSet = new Set<string>(rawRegions);
+  const prefixRe = /^[\[【(（]\s*([^\]】)）]{1,10})\s*[\]】)）]\s*(.+)$/;
+
+  for (const entry of rawCreators) {
+    const m = entry.match(prefixRe);
+    if (m) {
+      const rawCountry = m[1].trim();
+      const cleanName = m[2].trim();
+      if (rawCountry) {
+        regionSet.add(COUNTRY_ABBR_MAP[rawCountry] || rawCountry);
+      }
+      if (cleanName) creators.push(cleanName);
+    } else {
+      creators.push(entry);
+    }
+  }
+  return {
+    creators: creators.slice(0, 5),
+    regions: Array.from(regionSet).slice(0, 6),
+  };
+}
+
 function normalizeItem(item: any) {
   const category = pickText(item?.category) || 'book';
   const apiUrl = pickText(item?.api_url);
@@ -57,14 +112,18 @@ function normalizeItem(item: any) {
       ? rawUrl
       : `${NEODB_BASE}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
     : '';
+  const { creators, regions } = parseCreatorsAndRegions(
+    extractCreators(item),
+    normalizeList(item?.area || item?.region || item?.country),
+  );
   return {
     uuid: pickText(item?.uuid) || pickText(item?.id),
     category,
     title: pickLocalizedTitle(item),
-    creators: extractCreators(item),
+    creators,
     year: extractYear(item),
     genres: normalizeList(item?.genre || item?.tags),
-    regions: normalizeList(item?.area || item?.region || item?.country),
+    regions,
     coverUrl: pickText(item?.cover_image_url),
     externalUrl,
     apiUrl,
