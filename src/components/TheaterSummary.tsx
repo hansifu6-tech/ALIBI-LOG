@@ -70,7 +70,6 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
   const [exportResult, setExportResult] = useState<{ url: string; note: string }>();
   const summaryAreaRef = useRef<HTMLDivElement>(null);
   const echartsRef = useRef<any>(null);
-  const pieChartRef = useRef<any>(null);
 
   // Load China Map Data
   useEffect(() => {
@@ -353,8 +352,8 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           }
         }
       ],
-      layoutCenter: ['50%', '53%'],
-      layoutSize: '83%'
+      layoutCenter: ['50%', '51%'],
+      layoutSize: '96%'
     };
   }, [filteredRecords, chinaGeo]);
 
@@ -369,7 +368,6 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       // Replace live ECharts canvases with crisp PNG snapshots
       snapshotECharts(clone, [
         { selector: '[data-export-chart="map"]', instance: echartsRef.current?.getEchartsInstance?.(), alt: '各省足迹分布' },
-        { selector: '[data-export-chart="pie"]', instance: pieChartRef.current?.getEchartsInstance?.(), alt: '观看类别构成' },
       ]);
 
       const tagText = selectedTagNames.length === theaterTags.length
@@ -400,6 +398,14 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
         }
         .theater-export-page [data-export-stats="true"] > div {
           grid-column: span 1 / span 1 !important;
+        }
+        .theater-export-page [data-export-chart="map"] {
+          height: 250px !important;
+        }
+        .theater-export-page [data-export-chart="map"] img {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: contain !important;
         }
         .theater-export-footer {
           text-align: center;
@@ -433,38 +439,6 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
       setIsExporting(false);
     }
   };
-
-  const pieOption = useMemo(() => {
-    const data = Object.entries(stats.categoryCount)
-      .filter(([_, count]) => count > 0)
-      .map(([name, value]) => ({ name, value }));
-
-    return {
-      tooltip: { trigger: 'item' },
-      legend: { bottom: '5%', left: 'center', textStyle: { color: 'inherit' } },
-      series: [
-        {
-          name: '类别占比',
-          type: 'pie',
-          radius: ['40%', '70%'],
-          avoidLabelOverlap: false,
-          itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-          label: { show: false },
-          emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
-          labelLine: { show: false },
-          data: data,
-          color: [
-            '#9333ea', '#3b82f6', '#10b981', '#f59e0b', 
-            '#ef4444', '#ec4899', '#06b6d4', '#f97316',
-            '#6366f1', '#14b8a6', '#e11d48', '#84cc16',
-            '#a855f7', '#0ea5e9', '#f43f5e', '#22c55e',
-            '#d946ef', '#0891b2', '#fb7185', '#65a30d',
-            '#7c3aed', '#2dd4bf', '#be123c', '#facc15',
-          ]
-        }
-      ]
-    };
-  }, [stats]);
 
   return (
     <main
@@ -601,7 +575,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm col-span-2 lg:col-span-1">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-green-100 rounded-lg">
                 <TrendingUp size={18} className="text-green-600" />
@@ -616,7 +590,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-purple-600 p-5 rounded-2xl shadow-xl shadow-purple-500/20 text-white col-span-2 lg:col-span-1">
+          <div className="bg-purple-600 p-5 rounded-2xl shadow-xl shadow-purple-500/20 text-white">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-white/20 rounded-lg">
                 <Ticket size={18} className="text-white" />
@@ -633,14 +607,12 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
         {/* Charts Middle Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Map Chart */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col transition-all">
-            <div className="absolute top-4 left-4 z-10 px-2 py-1">
-              <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
-                <MapPin size={22} className="text-purple-600" />
-                各省足迹分布
-              </h3>
-            </div>
-            <div className="w-full h-full min-h-[420px]" data-export-chart="map">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 relative overflow-hidden flex flex-col transition-all">
+            <h3 className="text-lg font-black flex items-center gap-2 text-slate-800 mb-2">
+              <MapPin size={20} className="text-purple-600" />
+              各省足迹分布
+            </h3>
+            <div className="w-full h-[260px] overflow-hidden" data-export-chart="map">
               {chinaGeo ? (
                 <ReactECharts 
                   ref={echartsRef}
@@ -656,21 +628,35 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
                 </div>
               )}
             </div>
+            {(() => {
+              const provList = [...((mapOption.series?.[0]?.data || []) as { name: string; value: number }[])]
+                .filter((d) => d.value > 0)
+                .sort((a, b) => b.value - a.value);
+              if (!provList.length) return null;
+              return (
+                <div className="flex flex-wrap gap-1.5 pt-3 mt-1 border-t border-slate-100">
+                  {provList.map((p) => (
+                    <span key={p.name} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-100/80">
+                      <span>{p.name.replace(/省$|市$|自治区$|特别行政区$|壮族|回族|维吾尔/g, '')}</span>
+                      <span className="text-purple-400 font-black">{p.value}次</span>
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Loyalty Section */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col transition-all">
-            <div className="absolute top-4 left-4 z-10 px-2 py-1">
-              <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="red" stroke="red" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                演出忠诚度
-              </h3>
-            </div>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 relative overflow-hidden flex flex-col transition-all">
+            <h3 className="text-lg font-black flex items-center gap-2 text-slate-800 mb-4">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="red" stroke="red" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              演出忠诚度
+            </h3>
 
-            <div className="flex-1 flex flex-col justify-center space-y-6 px-6 pt-12 pb-6">
-              <div className="bg-purple-50 p-5 rounded-2xl border border-purple-100">
-                <div className="text-sm font-black text-purple-700 uppercase tracking-widest mb-3 flex items-center gap-2">
-                  <Users size={16} className="text-purple-600" /> 最爱演员
+            <div className="flex-1 flex flex-col justify-center space-y-3.5">
+              <div className="bg-purple-50 p-4 rounded-2xl border border-purple-100">
+                <div className="text-xs font-black text-purple-700 uppercase tracking-widest mb-2 flex items-center gap-2">
+                  <Users size={15} className="text-purple-600" /> 最爱演员
                 </div>
                 <div className="flex flex-wrap items-center gap-y-1">
                   {stats.loyalty.actors.length > 0 ? (
@@ -686,36 +672,63 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
                 </div>
               </div>
 
-              <div className="bg-purple-50 p-5 rounded-2xl border border-purple-100">
-                <div className="text-sm font-black text-purple-700 uppercase tracking-widest mb-3 flex items-center gap-2">
-                  <Theater size={16} className="text-purple-600" /> 精神老家
+              <div className="bg-purple-50 p-4 rounded-2xl border border-purple-100">
+                <div className="text-xs font-black text-purple-700 uppercase tracking-widest mb-2 flex items-center gap-2">
+                  <Theater size={15} className="text-purple-600" /> 精神老家
                 </div>
                 <div className="flex items-baseline justify-between overflow-hidden">
-                  <span className="text-xl font-black text-slate-800 truncate pr-2" title={stats.loyalty.theater.name}>{stats.loyalty.theater.name}</span>
+                  <span className="text-lg font-black text-slate-800 truncate pr-2" title={stats.loyalty.theater.name}>{stats.loyalty.theater.name}</span>
                   <span className="text-sm font-bold text-slate-500 shrink-0"><span className="text-slate-900 text-lg mr-1 font-black">{stats.loyalty.theater.count}</span>次</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Pie Chart */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden transition-all">
-            <div className="absolute top-4 left-4 z-10 px-2 py-1">
-              <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
-                <Calendar size={22} className="text-blue-500" />
-                观看类别构成
-              </h3>
-            </div>
-            <div className="w-full h-full min-h-[420px] pt-12 flex items-center" data-export-chart="pie">
-              <ReactECharts 
-                ref={pieChartRef}
-                option={pieOption} 
-                style={{ height: '100%', width: '100%' }}
-                echarts={echarts}
-                notMerge={true}
-                theme="light"
-              />
-            </div>
+          {/* Category Horizontal Progress Bars */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 relative overflow-hidden flex flex-col transition-all">
+            <h3 className="text-lg font-black flex items-center gap-2 text-slate-800 mb-4">
+              <Calendar size={20} className="text-purple-600" />
+              观看类别构成
+            </h3>
+            {(() => {
+              const items = Object.entries(stats.categoryCount)
+                .filter(([, count]) => count > 0)
+                .sort((a, b) => b[1] - a[1]);
+              const totalCount = items.reduce((acc, [, c]) => acc + c, 0);
+              const maxCount = items[0]?.[1] || 1;
+              const palette = ['#9333ea', '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4'];
+              if (!items.length) {
+                return <div className="text-sm text-slate-400 italic py-6 text-center">暂无类别统计</div>;
+              }
+              return (
+                <div className="space-y-3">
+                  {items.map(([name, count], idx) => {
+                    const pct = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0;
+                    const barW = Math.max(6, Math.round((count / maxCount) * 100));
+                    const color = palette[idx % palette.length];
+                    return (
+                      <div key={name} className="space-y-1.5">
+                        <div className="flex items-baseline justify-between gap-2 text-sm">
+                          <span className="font-bold text-slate-700 truncate">
+                            <span className="text-slate-400 font-black mr-1.5">{idx + 1}.</span>
+                            {name}
+                          </span>
+                          <span className="shrink-0 text-xs font-bold text-slate-500">
+                            <span className="font-black" style={{ color }}>{count}</span> 场 · {pct}%
+                          </span>
+                        </div>
+                        <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ width: `${barW}%`, backgroundColor: color }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

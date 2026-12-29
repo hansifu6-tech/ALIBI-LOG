@@ -1,9 +1,12 @@
-import { memo, useCallback, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
+import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
+import { supabase } from '../supabase';
 import type { CalendarRecord, RecordTag, EventRecord, DailyRecord, TravelMetadata } from '../types';
 
 interface CalendarProps {
+  spaceId?: string;
   onOpenModal: (date: Date | null, recordToEdit?: {record: CalendarRecord, dateStr: string}) => void;
   records: CalendarRecord[];
   tags: RecordTag[];
@@ -103,6 +106,8 @@ interface DayCellProps {
   travelColor?: string;
   travelIsFirst?: boolean;
   travelIsLast?: boolean;
+  dayStamp?: string;
+  onOpenStamp: (dateStr: string) => void;
   onOpenModal: (date: Date | null, recordToEdit?: { record: CalendarRecord, dateStr: string }) => void;
   onUpdateRecord: (record: CalendarRecord) => void;
   getRecordTagsString: (record: EventRecord) => string;
@@ -117,6 +122,8 @@ const DesktopDayCell = memo(({
   dayEvents, 
   showRainbowBorder, 
   isHabitMode,
+  dayStamp,
+  onOpenStamp,
   onOpenModal, 
   onUpdateRecord,
   getRecordTagsString,
@@ -148,14 +155,31 @@ const DesktopDayCell = memo(({
         ${isToday ? 'bg-indigo-50/40' : (progress === 0 || !isHabitMode ? 'bg-[var(--cell-bg)] hover:bg-white/10' : 'bg-[var(--cell-bg)]')}
         hover:scale-105 hover:z-20 hover:shadow-lg active:scale-95 hover:ring-2 ring-blue-400 ring-offset-2 `}
     >
+      <CalendarDayStamp stampId={dayStamp} size={68} />
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
         <span className="text-[11px] md:text-lg font-bold leading-none"
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
         </span>
+        <button
+          type="button"
+          title={dayStamp ? '更换或清除今日印章' : '给这一天盖个章'}
+          aria-label="每日印章"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenStamp(dateStr);
+          }}
+          className={`p-1 rounded-md opacity-0 group-hover:opacity-100 transition-all ${
+            dayStamp
+              ? 'text-indigo-500 hover:bg-indigo-50'
+              : 'text-slate-300 hover:text-indigo-500 hover:bg-indigo-50'
+          }`}
+        >
+          <Stamp size={13} />
+        </button>
       </div>
 
-      <div className="habit-container flex flex-wrap md:grid md:grid-cols-4 gap-0.5 md:gap-1 p-0.5 md:p-1 w-full shrink-0 content-start">
+      <div className="habit-container relative z-10 flex flex-wrap md:grid md:grid-cols-4 gap-0.5 md:gap-1 p-0.5 md:p-1 w-full shrink-0 content-start">
         {isHabitMode && dailyRecords.map(record => (
           <HabitSquare
             key={`habit-${record.id}`}
@@ -170,7 +194,7 @@ const DesktopDayCell = memo(({
         <div className="w-[85%] mx-auto border-t border-gray-100  my-2" />
       )}
 
-      <div className="event-container flex flex-col gap-2 p-0.5 md:p-1">
+      <div className="event-container relative z-10 flex flex-col gap-2 p-0.5 md:p-1">
         {dayEvents.map(record => (
           <div
             key={`special-${record.id}`}
@@ -202,6 +226,8 @@ const MobileDayCell = memo(({
   travelColor,
   travelIsFirst = true,
   travelIsLast = true,
+  dayStamp,
+  onOpenStamp,
   onOpenModal, 
   onUpdateRecord,
   getRecordTagsString,
@@ -241,7 +267,16 @@ const MobileDayCell = memo(({
           ${isCompletedAll && showRainbowBorder ? 'rainbow-card-complete' : ''}
         `}
       >
-      <div className={`w-16 shrink-0 flex flex-col items-center justify-center border-r border-[var(--cell-border)] ${isToday ? 'bg-indigo-50/60' : 'bg-[var(--cell-bg)]'}`}>
+      <div
+        role="button"
+        tabIndex={0}
+        title={dayStamp ? '点击更换或清除今日印章' : '点击给这一天盖个章'}
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenStamp(dateStr);
+        }}
+        className={`w-16 shrink-0 flex flex-col items-center justify-center border-r border-[var(--cell-border)] cursor-pointer active:bg-indigo-50/70 transition-colors ${isToday ? 'bg-indigo-50/60' : 'bg-[var(--cell-bg)]'}`}
+      >
         <span className="text-2xl font-black leading-none tracking-tight"
               style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
           {date.getDate()}
@@ -252,8 +287,9 @@ const MobileDayCell = memo(({
         </span>
       </div>
 
-      <div className="flex-1 flex flex-col min-w-0 bg-[var(--cell-bg)]">
-        <div className={`px-2.5 py-1.5 flex-1 flex flex-wrap gap-1 items-center content-center bg-[var(--cell-bg)]
+      <div className="relative flex-1 flex flex-col min-w-0 bg-[var(--cell-bg)] overflow-hidden rounded-r-xl">
+        <CalendarDayStamp stampId={dayStamp} size={72} />
+        <div className={`relative z-10 px-2.5 py-1.5 flex-1 flex flex-wrap gap-1 items-center content-center
           ${(isHabitMode && dailyRecords.length > 0 && dayEvents.length > 0) ? 'border-b border-[var(--cell-border)]' : ''}`}>
           {isHabitMode && dailyRecords.map(record => (
             <MobileHabitSquare
@@ -267,7 +303,7 @@ const MobileDayCell = memo(({
         </div>
 
         {dayEvents.length > 0 && (
-          <div className="px-2.5 py-1.5 flex flex-col gap-2 justify-center bg-[var(--cell-bg)]">
+          <div className="relative z-10 px-2.5 py-1.5 flex flex-col gap-2 justify-center">
             {dayEvents.map(record => (
               <div
                 key={`mobile-special-${record.id}`}
@@ -298,9 +334,101 @@ function CalendarInner({
   onUpdateRecord,
   hideAllSpecialEvents,
   showRainbowBorder,
-  isHabitMode
+  isHabitMode,
+  spaceId = 'personal'
 }: CalendarProps) {
   const { currentMonth, weeks, setCurrentMonth, prevMonth, nextMonth } = useCalendarData();
+
+  const stampStorageKey = `alibi.calendarDayStamps.${spaceId}`;
+  const stampMigratedKey = `alibi.calendarDayStamps.migrated.${spaceId}`;
+  const loadDayStamps = useCallback((key: string, sid: string): Record<string, string> => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+      if (sid === 'personal') {
+        const legacy = localStorage.getItem('alibi.calendarDayStamps');
+        if (legacy) return JSON.parse(legacy);
+      }
+      return {};
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const [dayStamps, setDayStamps] = useState<Record<string, string>>(() =>
+    loadDayStamps(stampStorageKey, spaceId),
+  );
+  const [stampDate, setStampDate] = useState<string | null>(null);
+
+  useEffect(() => {
+    const localStamps = loadDayStamps(stampStorageKey, spaceId);
+    setDayStamps(localStamps);
+    setStampDate(null);
+
+    let cancelled = false;
+    const rpcSpace = spaceId === 'personal' ? null : spaceId;
+
+    (async () => {
+      try {
+        const alreadyMigrated = localStorage.getItem(stampMigratedKey) === '1';
+        const hasLocal = Object.keys(localStamps).length > 0;
+        const { data, error } = !alreadyMigrated && hasLocal
+          ? await supabase.rpc('alibi_calendar_stamps', {
+              action: 'merge',
+              payload: { space: rpcSpace, stamps: localStamps },
+            })
+          : await supabase.rpc('alibi_calendar_stamps', {
+              action: 'list',
+              payload: { space: rpcSpace },
+            });
+
+        if (cancelled || error || !data?.stamps) return;
+        const cloudStamps = data.stamps as Record<string, string>;
+        setDayStamps(cloudStamps);
+        try {
+          localStorage.setItem(stampStorageKey, JSON.stringify(cloudStamps));
+          localStorage.setItem(stampMigratedKey, '1');
+        } catch {}
+      } catch {
+        // Fallback silently to localStorage cache if offline or SQL not yet applied
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stampStorageKey, stampMigratedKey, spaceId, loadDayStamps]);
+
+  const handleSelectDayStamp = useCallback((dateStr: string, stampId?: string) => {
+    setDayStamps((prev) => {
+      const next = { ...prev };
+      if (stampId) next[dateStr] = stampId;
+      else delete next[dateStr];
+      try {
+        localStorage.setItem(stampStorageKey, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+
+    const rpcSpace = spaceId === 'personal' ? null : spaceId;
+    supabase
+      .rpc('alibi_calendar_stamps', {
+        action: 'set',
+        payload: { space: rpcSpace, date: dateStr, stamp: stampId ?? null },
+      })
+      .then(({ data, error }) => {
+        if (error) {
+          console.warn('[Calendar] Failed to sync day stamp:', error.message);
+          return;
+        }
+        if (data?.stamps) {
+          try {
+            localStorage.setItem(stampStorageKey, JSON.stringify(data.stamps));
+            localStorage.setItem(stampMigratedKey, '1');
+          } catch {}
+        }
+      });
+  }, [stampStorageKey, stampMigratedKey, spaceId]);
 
   if (!weeks || weeks.length === 0) {
     return (
@@ -559,6 +687,8 @@ function CalendarInner({
                       dayEvents={dayData.special}
                       showRainbowBorder={showRainbowBorder}
                       isHabitMode={isHabitMode}
+                      dayStamp={dayStamps[dateStr]}
+                      onOpenStamp={setStampDate}
                       onOpenModal={onOpenModal}
                       onUpdateRecord={onUpdateRecord}
                       getRecordTagsString={stableGetTagsString}
@@ -616,6 +746,8 @@ function CalendarInner({
                   travelColor={travelCov?.color}
                   travelIsFirst={travelIsFirst}
                   travelIsLast={travelIsLast}
+                  dayStamp={dayStamps[dateStr]}
+                  onOpenStamp={setStampDate}
                   onOpenModal={onOpenModal}
                   onUpdateRecord={onUpdateRecord}
                   getRecordTagsString={stableGetTagsString}
@@ -626,6 +758,14 @@ function CalendarInner({
           })()}
         </div>
       </div>
+      {stampDate && (
+        <DayStampModal
+          dateStr={stampDate}
+          value={dayStamps[stampDate]}
+          onSelect={(id) => handleSelectDayStamp(stampDate, id)}
+          onClose={() => setStampDate(null)}
+        />
+      )}
     </div>
   );
 }

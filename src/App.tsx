@@ -367,6 +367,7 @@ function App() {
               />
               {viewMode === 'calendar' ? (
                 <CalendarView
+                  spaceId="personal"
                   onOpenModal={handleOpenModal}
                   records={filteredRecords}
                   tags={tags}

@@ -1,9 +1,28 @@
 import {RecordShortcut} from './QuickShare'
+import {RecordDecorOverlay} from './RecordDecor'
 import {FavoriteButton} from './Favorites'
 import {MemberNotes,sharedFacts} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
 import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
 import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
+
+const getCardBoxStyle = (color?: { bg?: string; text?: string }): React.CSSProperties | undefined =>
+  color?.bg
+    ? {
+        backgroundColor: `color-mix(in srgb, ${color.bg} 32%, white)`,
+        borderColor: `color-mix(in srgb, ${color.bg} 70%, transparent)`,
+        color: color.text || '#475569',
+      }
+    : undefined;
+
+const getScoreBadgeStyle = (color?: { bg?: string; text?: string }): React.CSSProperties | undefined =>
+  color?.bg
+    ? {
+        backgroundColor: `color-mix(in srgb, ${color.bg} 55%, white)`,
+        borderColor: `color-mix(in srgb, ${color.bg} 85%, transparent)`,
+        color: color.text || '#475569',
+      }
+    : undefined;
 
 interface TimelineViewProps {
   records: EventRecord[];
@@ -458,21 +477,25 @@ function TimelineViewInner({
                   </div>
 
                   {/* Travel Card Container */}
-                  <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
+                  <div
+                    className="relative bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-emerald-200/50 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]"
+                    style={record.color?.bg ? { borderColor: `color-mix(in srgb, ${record.color.bg} 70%, transparent)` } : undefined}
+                  >
+                    <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="top" />
                     <div className="p-4 sm:p-6">
                       <div className="flex gap-4">
                         {/* Accent Line */}
                         <div className="w-1.5 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#10b981' }} />
                         
                         <div className="flex-1 min-w-0">
-                          <div className="flex justify-between items-start gap-4">
+                          <div className="relative flex justify-between items-start gap-4">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 sm:gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
                                 <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
-                                <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
+                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-3 sm:pr-4' : ''}`}>
                               <FavoriteButton record={record}/>
                               <RecordShortcut record={record}/>
                               <button 
@@ -488,7 +511,7 @@ function TimelineViewInner({
                               {<>
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
-                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50  overflow-hidden">
+                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 rounded-lg border border-emerald-100/50 overflow-hidden [&>div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
                                 {/* Railway rows */}
                                 {extra.railways && extra.railways.filter(r => r.trainNo).length > 0 && (
                                   <div className="flex items-start gap-4 text-xs text-emerald-700/80">
@@ -557,6 +580,7 @@ function TimelineViewInner({
                             </div>
 
                             {/* Edit Button */}
+                            <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="stamp" />
                           </div>
 
                           {/* Images */}
@@ -594,24 +618,36 @@ function TimelineViewInner({
                           {record.participants&&<MemberNotes record={record} edit={()=>onEditRecord(record,record.dateStr)}/>}
                           {/* ── Nested Sub-Timeline: Linked Records ── */}
                           {linkedDateGroups.length > 0 && (
-                            <div className="mt-6 pt-4 border-t border-emerald-100/50">
-                              <div className="text-xs text-emerald-600/70  font-bold mb-3 flex items-center gap-1.5">
+                            <div
+                              className="mt-6 pt-4 border-t border-emerald-100/50"
+                              style={record.color?.bg ? { borderColor: `color-mix(in srgb, ${record.color.bg} 55%, transparent)` } : undefined}
+                            >
+                              <div
+                                className="text-xs text-emerald-600/70  font-bold mb-3 flex items-center gap-1.5"
+                                style={record.color?.text ? { color: record.color.text } : undefined}
+                              >
                                 🗂️ 关联记录 ({entry.linkedRecords.length})
                               </div>
-                              <div className="relative pl-4 border-l-2 border-emerald-200/50  space-y-4">
+                              <div
+                                className="relative pl-4 border-l-2 border-emerald-200/50  space-y-4"
+                                style={record.color?.bg ? { borderColor: `color-mix(in srgb, ${record.color.bg} 75%, transparent)` } : undefined}
+                              >
                                 {linkedDateGroups.map(([subDate, subItems]) => {
                                   const subFmt = formatDate(subDate);
                                   return (
                                     <div key={subDate}>
                                       {/* Sub-date header */}
-                                      <div className="flex items-baseline gap-2 mb-2 -ml-[21px]">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/60  shrink-0 ring-2 ring-white" />
+                                      <div className="flex items-baseline gap-2 mb-3.5 -ml-[21px]">
+                                        <div
+                                          className="w-2.5 h-2.5 rounded-full bg-emerald-400/60  shrink-0 ring-2 ring-white"
+                                          style={record.color?.bg ? { backgroundColor: record.color.bg } : undefined}
+                                        />
                                         <span className="text-sm font-bold text-slate-700">{subFmt.day}</span>
                                         <span className="text-xs text-slate-400 italic">{subFmt.monthName}</span>
                                         <span className="text-[10px] text-slate-300">{subFmt.weekday}</span>
                                       </div>
                                       {/* Sub-record cards — full card style matching main timeline */}
-                                      <div className="space-y-3">
+                                      <div className="space-y-5">
                                         {subItems.map(lr => {
                                           const lrTheaterExtra = lr.extra_data as TheaterMetadata | undefined;
                                           const lrFoodExtra = lr.extra_data as FoodMetadata | undefined;
@@ -628,31 +664,37 @@ function TimelineViewInner({
                                           return (
                                             <div
                                               key={lr.id}
-                                              className="bg-white  rounded-lg border border-gray-100  overflow-hidden shadow-sm"
+                                              className="relative bg-white  rounded-lg border border-gray-100 shadow-sm"
                                             >
+                                              <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} mode="top" />
                                               <div className="p-3 sm:p-4">
                                                 <div className="flex gap-3">
                                                   <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: lr.color?.bg || '#cbd5e1' }} />
                                                   <div className="flex-1 min-w-0">
-                                                    <div className="flex justify-between items-start gap-3">
+                                                    <div className="relative flex justify-between items-start gap-3">
                                                       <div className="flex-1 min-w-0">
-                                                        {/* Title */}
+                                                        {/* Title & 3 Shortcuts */}
                                                         <div className="flex items-center gap-1.5">
                                                           {getCategoryIcon(lr.parent_tag || '', lr.color?.text || lr.color?.bg)}
-                                                          <h4 className="text-sm font-bold text-slate-800  leading-tight">
+                                                          <h4 className="min-w-0 [overflow-wrap:anywhere] text-sm font-bold text-slate-800  leading-tight">
                                                             <HighlightText text={lr.title} keyword={kw} />
                                                           </h4>
-                                                        {!lr.participants && score && (
-                                                          <div className={`ml-auto shrink-0 w-10 h-10 rounded-lg flex flex-col items-center justify-center border shadow-sm ${
-                                                            lrIsFoodTag
-                                                              ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                                              : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                                          }`}>
-                                                            <span className="text-xs font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
+                                                          <div className={`ml-auto flex shrink-0 items-center gap-0.5 ${(lr.extra_data as any)?.decor?.sticker ? 'pr-3 sm:pr-4' : ''}`}>
+                                                            <FavoriteButton record={lr} />
+                                                            <RecordShortcut record={lr} />
+                                                            <button
+                                                              onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
+                                                              className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
+                                                              title="编辑记录"
+                                                            >
+                                                              <Edit3 size={14} />
+                                                            </button>
                                                           </div>
-                                                        )}
                                                         </div>
 
+                                                        {/* Metadata + Score Badge on Same Row */}
+                                                        <div className="flex items-start gap-3">
+                                                          <div className="flex-1 min-w-0">
                                                         {/* Theater Metadata */}
                                                         {(() => {
                                                           if (!isTheaterMode || !lrIsTheaterTag) return null;
@@ -662,7 +704,7 @@ function TimelineViewInner({
                                                           const hasInfo = !!(cityVal || ex.theater || ex.price || ex.club || ex.unit || ex.type || ex.seat || ex.actors);
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40  rounded-lg border border-purple-100/50">
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40 rounded-lg border border-purple-100/50 [&>div]:!text-current [&>div_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(lr.color)}>
                                                               {(cityVal || ex.theater) && (
                                                                 <div className="flex items-start gap-3 text-xs text-purple-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
@@ -706,7 +748,7 @@ function TimelineViewInner({
                                                           const hasInfo = !!(ex.address || ex.price || (ex.dishes && ex.dishes.length > 0));
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40  rounded-lg border border-amber-100/50">
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-amber-50/40 rounded-lg border border-amber-100/50 [&_div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(lr.color)}>
                                                               {ex.address && (
                                                                 <div className="flex items-start gap-3 text-xs text-amber-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
@@ -737,6 +779,24 @@ function TimelineViewInner({
                                                             </div>
                                                           );
                                                         })()}
+
+                                                        {/* Food Comment */}
+                                                          </div>
+                                                          {!lr.participants && score && (
+                                                            <div className="mt-2 shrink-0 flex flex-col items-end">
+                                                              <div
+                                                                className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center border shadow-sm ${
+                                                                  lrIsFoodTag
+                                                                    ? 'bg-amber-50 border-amber-100/50 text-amber-600'
+                                                                    : 'bg-purple-50 border-purple-100/50 text-purple-600'
+                                                                }`}
+                                                                style={getScoreBadgeStyle(lr.color)}
+                                                              >
+                                                                <span className="text-sm font-black italic tabular-nums leading-none">{score.toFixed(1)}</span>
+                                                              </div>
+                                                            </div>
+                                                          )}
+                                                        </div>
 
                                                         {/* Food Comment */}
                                                         {!lr.participants && lrIsFoodTag && lrFoodExtra?.comment && (
@@ -775,15 +835,7 @@ function TimelineViewInner({
                                                           );
                                                         })()}
                                                       </div>
-
-                                                      <div className="flex flex-col items-end gap-2 shrink-0">
-                                                        <button
-                                                          onClick={(e) => { e.stopPropagation(); onEditRecord(lr, lr.dateStr); }}
-                                                          className="p-1.5 hover:bg-gray-100  rounded-full text-slate-400 hover:text-blue-500 transition-all active:scale-90"
-                                                        >
-                                                          <Edit3 size={14} />
-                                                        </button>
-                                                      </div>
+                                                    <RecordDecorOverlay decor={(lr.extra_data as any)?.decor} mode="stamp" />
                                                     </div>
 
                                                     {/* Full-width image grid */}
@@ -875,29 +927,28 @@ function TimelineViewInner({
                   <span className="text-xs font-bold text-slate-300  uppercase letter-spacing-[0.1em]">{weekday}</span>
                 </div>
 
-                {/* Card Container */}
-                <div className="bg-white  rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100  overflow-hidden transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
-                  {items.map((record: EventRecord, index: number) => (
+                {/* Card Container — each record as an independent card with breathing room */}
+                <div className="space-y-5">
+                  {items.map((record: EventRecord) => (
                     <div 
                       key={record.id} 
-                      className={`p-4 sm:p-6 transition-colors ${
-                        index > 0 ? 'border-t border-gray-50 ' : ''
-                      }`}
+                      className="relative bg-white rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-gray-100 p-4 sm:p-6 transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)]"
                     >
+                      <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="top" />
                       <div className="flex gap-4">
                         {/* Accent Line */}
                         <div className="w-1 rounded-full shrink-0" style={{ backgroundColor: record.color?.bg || '#cbd5e1' }} />
                         
                         <div className="flex-1 min-w-0">
                           {/* Title & Tags */}
-                          <div className="flex justify-between items-start gap-4">
+                          <div className="relative flex justify-between items-start gap-4">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 sm:gap-2">
                                 {getCategoryIcon(record.parent_tag || "", record.color?.text || record.color?.bg)}
                                 <h3 className="min-w-0 [overflow-wrap:anywhere] text-lg font-bold text-slate-800  leading-tight">
                                   <HighlightText text={record.title} keyword={kw} />
                                 </h3>
-                                <div className="ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1">
+                                <div className={`ml-auto flex shrink-0 flex-row items-center gap-0.5 sm:gap-1 ${(record.extra_data as any)?.decor?.sticker ? 'pr-3 sm:pr-4' : ''}`}>
                               {/* Edit Button */}
                               <FavoriteButton record={record}/>
                               <RecordShortcut record={record}/>
@@ -938,7 +989,7 @@ function TimelineViewInner({
                                 if (!isTheaterMode || !isTheaterTag || !hasVisibleExtraInfo()) return null;
 
                                 return (
-                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40  rounded-lg border border-purple-100/50">
+                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40 rounded-lg border border-purple-100/50 [&>div]:!text-current [&>div_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
 
                                     {/* Location: Province City Venue */}
                                     {(extra!.city || extra!.theater) && (
@@ -1017,7 +1068,7 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40  rounded-lg border border-amber-100/50">
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-amber-50/40 rounded-lg border border-amber-100/50 [&_div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
                                   {extra.address && (
                                     <div className="flex items-start gap-4 text-xs text-amber-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
@@ -1080,11 +1131,14 @@ function TimelineViewInner({
 
                                   return (
                                     <div className="mt-3 shrink-0 flex flex-col items-end">
-                                      <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
-                                        isFood 
-                                          ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                          : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                      }`}>
+                                      <div
+                                        className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
+                                          isFood 
+                                            ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                            : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                        }`}
+                                        style={getScoreBadgeStyle(record.color)}
+                                      >
                                         <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
                                           {score.toFixed(1)}
                                         </span>
@@ -1113,7 +1167,7 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40  rounded-lg border border-emerald-100/50">
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 rounded-lg border border-emerald-100/50 [&>div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
                                   {extra.endDate && (
                                     <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
@@ -1227,7 +1281,7 @@ function TimelineViewInner({
                               })()}
                               </>}
                             </div>
-                            
+                            <RecordDecorOverlay decor={(record.extra_data as any)?.decor} mode="stamp" />
                           </div>
 
 
