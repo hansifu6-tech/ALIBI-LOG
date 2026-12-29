@@ -39,11 +39,6 @@ export type StampShape =
   | 'basic_pill'
   | 'basic_circle'
   | 'basic_char'
-  | 'mood_laugh'
-  | 'mood_angry'
-  | 'mood_confused'
-  | 'mood_sigh'
-  | 'mood_drained'
   | 'pet_paw'
   | 'pet_bone'
   | 'pet_fish'
@@ -335,12 +330,6 @@ export const STAMP_OPTIONS: StampOption[] = [
   { id: 'basic-char-done', label: '完', theme: 'basic', color: '#10b981', text: '完', shape: 'basic_char' },
   { id: 'basic-char-todo', label: '待', theme: 'basic', color: '#64748b', text: '待', shape: 'basic_char' },
   { id: 'basic-char-moyu', label: '摸', theme: 'basic', color: '#0891b2', text: '摸', shape: 'basic_char' },
-  // ── 基础心情表情印章（5 枚） ──
-  { id: 'basic-mood-laugh', label: '开心大笑', theme: 'basic', color: '#f59e0b', text: '开心', shape: 'mood_laugh' },
-  { id: 'basic-mood-angry', label: '生气冒烟', theme: 'basic', color: '#ef4444', text: '生气', shape: 'mood_angry' },
-  { id: 'basic-mood-confused', label: '疑惑', theme: 'basic', color: '#8b5cf6', text: '疑惑', shape: 'mood_confused' },
-  { id: 'basic-mood-sigh', label: '躺平叹气', theme: 'basic', color: '#64748b', text: '躺平', shape: 'mood_sigh' },
-  { id: 'basic-mood-drained', label: '电量耗尽', theme: 'basic', color: '#334155', text: '耗尽', shape: 'mood_drained' },
   // ── 推理主题（6 枚） ──
   { id: 'alibi-stamp-proof', label: '不在场证明', theme: 'alibi', color: '#6366f1', text: '不在场证明', sub: 'ALIBI LOG', shape: 'circle' },
   { id: 'alibi-stamp-joy', label: '快乐无罪', theme: 'alibi', color: '#d97706', text: '快乐无罪', sub: 'JOYFUL', shape: 'circle' },
@@ -497,60 +486,6 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
         <circle cx="44" cy="44" r="38" stroke={c} strokeWidth="3.4" />
         <circle cx="44" cy="44" r="31.5" stroke={c} strokeWidth="1.2" strokeDasharray="3 2.2" />
         <text x="44" y="56" textAnchor="middle" fill={c} fontSize="34" fontWeight="900">{option.text}</text>
-      </svg>
-    );
-  }
-  if (option.shape === 'mood_laugh') {
-    return (
-      <svg width={size * 0.92} height={size * 0.92} viewBox="0 0 88 88" fill="none">
-        <circle cx="44" cy="46" r="33" stroke={c} strokeWidth="3.4" />
-        <path d="M29 40c2-4 6-4 8 0M51 40c2-4 6-4 8 0" stroke={c} strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M28 50c3 11 29 11 32 0Z" stroke={c} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M68 18l4-5M74 26l6-2" stroke={c} strokeWidth="2.6" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (option.shape === 'mood_angry') {
-    return (
-      <svg width={size * 0.92} height={size * 0.92} viewBox="0 0 88 88" fill="none">
-        <circle cx="44" cy="48" r="32" stroke={c} strokeWidth="3.4" />
-        <path d="M29 38l10 5M59 38l-10 5" stroke={c} strokeWidth="3.2" strokeLinecap="round" />
-        <circle cx="34" cy="46" r="2.6" fill={c} />
-        <circle cx="54" cy="46" r="2.6" fill={c} />
-        <path d="M33 61c4-5 18-5 22 0" stroke={c} strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M22 18c-3-4 2-9 6-5 2-3 7-1 6 3 4 1 3 6-1 6h-9c-3 0-4-2-2-4Z" stroke={c} strokeWidth="2.4" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (option.shape === 'mood_confused') {
-    return (
-      <svg width={size * 0.92} height={size * 0.92} viewBox="0 0 88 88" fill="none">
-        <circle cx="46" cy="48" r="32" stroke={c} strokeWidth="3.4" />
-        <circle cx="36" cy="44" r="2.8" fill={c} />
-        <circle cx="56" cy="44" r="2.8" fill={c} />
-        <path d="M38 58c4-2 8 2 14-1" stroke={c} strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M16 20c0-5 8-5 8 0 0 3-4 4-4 7" stroke={c} strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="20" cy="32" r="1.8" fill={c} />
-      </svg>
-    );
-  }
-  if (option.shape === 'mood_sigh') {
-    return (
-      <svg width={size * 0.96} height={size * 0.92} viewBox="0 0 92 88" fill="none">
-        <ellipse cx="44" cy="44" rx="34" ry="23" stroke={c} strokeWidth="3.4" />
-        <path d="M30 42h9M51 42h9" stroke={c} strokeWidth="3.2" strokeLinecap="round" />
-        <circle cx="45" cy="52" r="3" stroke={c} strokeWidth="2.6" />
-        <path d="M58 66c3 2 7 1 8-2 3 1 5-2 3-5" stroke={c} strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (option.shape === 'mood_drained') {
-    return (
-      <svg width={size * 0.92} height={size * 0.92} viewBox="0 0 88 88" fill="none">
-        <path d="M16 44c0-16 12-28 28-28s28 12 28 28c0 10-5 18-12 22v7a4 4 0 0 1-4 4H32a4 4 0 0 1-4-4v-7c-7-4-12-12-12-22Z" stroke={c} strokeWidth="3.4" strokeLinejoin="round" />
-        <circle cx="33" cy="44" r="5" fill={c} />
-        <circle cx="55" cy="44" r="5" fill={c} />
-        <path d="M38 77v-8M44 77v-8M50 77v-8" stroke={c} strokeWidth="3" strokeLinecap="round" />
       </svg>
     );
   }
