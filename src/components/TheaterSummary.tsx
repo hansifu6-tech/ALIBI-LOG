@@ -575,7 +575,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm col-span-2 lg:col-span-1">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-green-100 rounded-lg">
                 <TrendingUp size={18} className="text-green-600" />
@@ -590,7 +590,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
 
-          <div className="bg-purple-600 p-5 rounded-2xl shadow-xl shadow-purple-500/20 text-white col-span-2 lg:col-span-1">
+          <div className="bg-purple-600 p-5 rounded-2xl shadow-xl shadow-purple-500/20 text-white">
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 bg-white/20 rounded-lg">
                 <Ticket size={18} className="text-white" />
