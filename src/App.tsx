@@ -175,6 +175,16 @@ function App() {
     localStorage.setItem('alibi_travel_mode', isTravelMode.toString());
   }, [isTravelMode]);
 
+  // -- Media Mode Global Toggle (default ON so new feature is ready to use) --
+  const [isMediaMode, setIsMediaMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem('alibi_media_mode');
+    return saved === null ? true : saved === 'true';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('alibi_media_mode', isMediaMode.toString());
+  }, [isMediaMode]);
+
   // -- Automated Tag Completion for Theater Mode --
   useEffect(() => {
     if (isTheaterMode && userId) {
@@ -183,11 +193,11 @@ function App() {
   }, [isTheaterMode, userId, ensureTheaterTags]);
 
   const filterTags=useMemo(()=>{
-    const enabled=['普通模式',...(isTheaterMode?['演出模式']:[]),...(isFoodMode?['美食模式']:[]),...(isTravelMode?['旅行模式']:[])]
+    const enabled=['普通模式',...(isTheaterMode?['演出模式']:[]),...(isFoodMode?['美食模式']:[]),...(isTravelMode?['旅行模式']:[]),...(isMediaMode?['书影音模式']:[])]
     for(const record of shared.personal)if(record.parent_tag&&!enabled.includes(record.parent_tag))enabled.push(record.parent_tag)
     return allAvailableTags.filter(t=>t.tag_type==='general'||enabled.some(name=>
       t.tag_type==='function'?t.name===name:t.tag_type===FUNCTION_MAP[name]))
-  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode,shared.personal])
+  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode,isMediaMode,shared.personal])
   const selection=useMemo(()=>makeSelection(filterTags,[...selectedFunctionIds,...selectedSubTagIds]),[filterTags,selectedFunctionIds,selectedSubTagIds])
   const filteredRecords = useMemo(() => {
     // 1. Module Level Gatekeeping (Safety Gates)
@@ -200,6 +210,7 @@ function App() {
         if (ev.parent_tag === '演出模式' && !isTheaterMode) return false;
         if (ev.parent_tag === '美食模式' && !isFoodMode) return false;
         if (ev.parent_tag === '旅行模式' && !isTravelMode) return false;
+        if (ev.parent_tag === '书影音模式' && !isMediaMode) return false;
       }
       return true;
     });
@@ -210,7 +221,7 @@ function App() {
       return selection.matches(event.parent_tag||'普通模式',(id,name)=>
         event.tagIds?.includes(id)||(!event.tagIds?.length&&event.tag_names?.includes(name)))
     })
-  },[records,selection,isTheaterMode,isHabitMode,isFoodMode,isTravelMode])
+  },[records,selection,isTheaterMode,isHabitMode,isFoodMode,isTravelMode,isMediaMode])
 
   const handleOpenModal = (date: Date | null, recordToEdit?: { record: CalendarRecord; dateStr: string }) => {
     setSelectedDate(date);
@@ -302,6 +313,7 @@ function App() {
               isHabitMode={!space && isHabitMode}
               isFoodMode={space ? enabled('美食模式') : isFoodMode}
               isTravelMode={space ? enabled('旅行模式') : isTravelMode}
+              isMediaMode={space ? enabled('书影音模式') : isMediaMode}
               records={records}
               onPreviewImage={setPreviewImage}
               showRainbowBorder={showRainbowBorder}
@@ -364,6 +376,7 @@ function App() {
                 isHabitMode={isHabitMode}
                 isFoodMode={isFoodMode}
                 isTravelMode={isTravelMode}
+                isMediaMode={isMediaMode}
               />
               {viewMode === 'calendar' ? (
                 <CalendarView
@@ -408,6 +421,8 @@ function App() {
                 setIsFoodMode={setIsFoodMode}
                 isTravelMode={isTravelMode}
                 setIsTravelMode={setIsTravelMode}
+                isMediaMode={isMediaMode}
+                setIsMediaMode={setIsMediaMode}
                 onClose={() => setIsFunctionHubOpen(false)}
               />
             )}

@@ -23,8 +23,9 @@ export function GlobalFilter({
   isTheaterMode,
   isHabitMode,
   isFoodMode,
-  isTravelMode
-}: GlobalFilterProps & { isOpen: boolean; onClose: () => void; isTheaterMode: boolean; isHabitMode: boolean; isFoodMode: boolean; isTravelMode: boolean }) {
+  isTravelMode,
+  isMediaMode = true
+}: GlobalFilterProps & { isOpen: boolean; onClose: () => void; isTheaterMode: boolean; isHabitMode: boolean; isFoodMode: boolean; isTravelMode: boolean; isMediaMode?: boolean }) {
   
   // Use isHabitMode to potentially hide/show habit sections if those tags ever exist
   if (isHabitMode) { /* Placeholder for future habit tags */ }
@@ -55,7 +56,8 @@ export function GlobalFilter({
       (t.name === '演出模式' && type === 'theatre') || 
       (t.name === '普通模式' && type === 'default') ||
       (t.name === '美食模式' && type === 'food') ||
-      (t.name === '旅行模式' && type === 'travel')
+      (t.name === '旅行模式' && type === 'travel') ||
+      (t.name === '书影音模式' && type === 'media')
     );
     if (!parentTag) return;
     if (!selectedFunctionIds.includes(parentTag.id)) toggleFunction(parentTag.id);
@@ -67,7 +69,7 @@ export function GlobalFilter({
     }
   };
 
-  const renderSection = (parentName: string, type: 'default' | 'theatre' | 'food' | 'travel') => {
+  const renderSection = (parentName: string, type: 'default' | 'theatre' | 'food' | 'travel' | 'media') => {
     const parentTag = functionTags.find(t => t.name === parentName);
     if (!parentTag) return null;
     
@@ -75,6 +77,7 @@ export function GlobalFilter({
     if (parentName === '演出模式' && !isTheaterMode) return null;
     if (parentName === '美食模式' && !isFoodMode) return null;
     if (parentName === '旅行模式' && !isTravelMode) return null;
+    if (parentName === '书影音模式' && !isMediaMode) return null;
     
     const isParentSelected = selectedFunctionIds.includes(parentTag.id);
     const relatedSubTags = subTags.filter(t => t.tag_type === type);
@@ -88,6 +91,9 @@ export function GlobalFilter({
     }
     if (type === 'travel') {
       accentHex = '#10b981';
+    }
+    if (type === 'media') {
+      accentHex = '#b45309';
     }
 
     return (
@@ -203,6 +209,7 @@ export function GlobalFilter({
                {renderSection('演出模式', 'theatre')}
                {renderSection('美食模式', 'food')}
                {renderSection('旅行模式', 'travel')}
+               {renderSection('书影音模式', 'media')}
 
                {/* Phase 210: Global Tags Section */}
                {(() => {
@@ -266,7 +273,7 @@ export function GlobalFilter({
                  );
                })()}
 
-               {(!isTheaterMode || !isFoodMode || !isTravelMode) && (
+               {(!isTheaterMode || !isFoodMode || !isTravelMode || !isMediaMode) && (
                  <div className="mt-4 p-4 bg-blue-50/50  rounded-2xl border border-blue-100/50">
                     <p className="text-[10px] text-blue-500/70 font-bold text-center">
                       更多模式可在【功能实验室】中开启

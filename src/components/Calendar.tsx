@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp, Glasses } from 'lucide-react';
 import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
 import { supabase } from '../supabase';
@@ -549,6 +549,8 @@ function CalendarInner({
         return <Utensils size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor || '#ffa500' }} />;
       case '旅行模式':
         return <Palmtree size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor || '#10b981' }} />;
+      case '书影音模式':
+        return <Glasses size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor || '#b45309' }} />;
       default:
         return <Sticker size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor }} />;
     }

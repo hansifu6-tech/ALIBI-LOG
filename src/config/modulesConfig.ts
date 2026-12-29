@@ -1,4 +1,4 @@
-import { Sticker, CircleCheck, Theater, Utensils, Palmtree } from 'lucide-react';
+import { Sticker, CircleCheck, Theater, Utensils, Palmtree, Glasses } from 'lucide-react';
 
 export const modulesConfig = {
   general: {
@@ -51,6 +51,17 @@ export const modulesConfig = {
     stateKey: 'isTravelMode',
     parentTagName: '旅行模式',
     tagType: 'travel',
+  },
+  media: {
+    name: '书影音模式',
+    shortName: '书影音',
+    enName: 'Books, Film & Music',
+    icon: Glasses,
+    color: '#b45309', // Warm Caramel Book Brown
+    toggleKey: 'alibi_media_mode',
+    stateKey: 'isMediaMode',
+    parentTagName: '书影音模式',
+    tagType: 'media',
   }
 } as const;
 
