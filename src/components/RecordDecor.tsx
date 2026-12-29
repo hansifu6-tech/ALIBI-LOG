@@ -732,29 +732,31 @@ export function RecordDecorPicker({
         )}
       </div>
 
-      {/* Theme pills + tape position toggle */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 min-w-0">
-          {availableThemes.map((t) => {
-            const active = activeTheme === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTheme(t.id)}
-                className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
-                  active
-                    ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
-                    : 'bg-white text-slate-500 border-slate-200/80 hover:border-slate-300'
-                }`}
-              >
-                <span>{t.emoji}</span>
-                <span>{t.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        {tab === 'tape' && (
+      {/* Theme pills */}
+      <div className="flex gap-1.5 flex-wrap pb-0.5">
+        {availableThemes.map((t) => {
+          const active = activeTheme === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTheme(t.id)}
+              className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                active
+                  ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
+                  : 'bg-white text-slate-500 border-slate-200/80 hover:border-slate-300'
+              }`}
+            >
+              <span>{t.emoji}</span>
+              <span>{t.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === 'tape' && (
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <span className="text-[11px] font-bold text-slate-400">粘贴位置</span>
           <div className="inline-flex shrink-0 p-0.5 rounded-lg bg-slate-100/90 gap-0.5">
             {([
               ['corner', '左上角'],
@@ -766,7 +768,7 @@ export function RecordDecorPicker({
                   key={pos}
                   type="button"
                   onClick={() => onChange(cleanDecor({ ...current, tape: current.tape || tapes[0]?.id, tapePos: pos }))}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${
+                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all ${
                     active ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'
                   }`}
                 >
@@ -775,8 +777,8 @@ export function RecordDecorPicker({
               );
             })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {tab === 'tape' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
