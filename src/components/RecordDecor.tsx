@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 
 export interface RecordDecor {
   tape?: string;
+  tapePos?: 'corner' | 'top';
   sticker?: string;
   stamp?: string;
 }
@@ -10,7 +11,10 @@ export interface RecordDecor {
 export function cleanDecor(decor?: RecordDecor | null): RecordDecor | undefined {
   if (!decor || typeof decor !== 'object') return undefined;
   const out: RecordDecor = {};
-  if (typeof decor.tape === 'string' && decor.tape.trim()) out.tape = decor.tape.trim();
+  if (typeof decor.tape === 'string' && decor.tape.trim()) {
+    out.tape = decor.tape.trim();
+    if (decor.tapePos === 'top' || decor.tapePos === 'corner') out.tapePos = decor.tapePos;
+  }
   if (typeof decor.sticker === 'string' && decor.sticker.trim()) out.sticker = decor.sticker.trim();
   if (typeof decor.stamp === 'string' && decor.stamp.trim()) out.stamp = decor.stamp.trim();
   return Object.keys(out).length > 0 ? out : undefined;
@@ -490,7 +494,11 @@ export function RecordDecorOverlay({
     <div className="pointer-events-none select-none absolute inset-0 z-20" aria-hidden="true">
       {tape && (
         <div
-          className="absolute -top-1 -left-5 sm:-top-1.5 sm:-left-6 w-20 sm:w-24 h-5 sm:h-[22px] -rotate-[35deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.10)] opacity-95"
+          className={
+            d.tapePos === 'top'
+              ? 'absolute -top-2.5 sm:-top-3 left-1/2 -translate-x-1/2 w-32 sm:w-44 h-[22px] sm:h-6 -rotate-[1.2deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.10)] opacity-95'
+              : 'absolute top-0 -left-3.5 sm:-left-4 w-14 sm:w-16 h-[22px] sm:h-6 -rotate-[35deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.10)] opacity-95'
+          }
           style={{
             ...tape.style,
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
@@ -667,7 +675,7 @@ export function RecordDecorPicker({
   const [theme, setTheme] = useState<ThemeId>('all');
   const current = cleanDecor(value) || {};
 
-  const update = (key: keyof RecordDecor, id?: string) => {
+  const update = (key: 'tape' | 'sticker' | 'stamp', id?: string) => {
     const next: RecordDecor = { ...current };
     if (next[key] === id || !id) delete next[key];
     else next[key] = id;
@@ -724,26 +732,50 @@ export function RecordDecorPicker({
         )}
       </div>
 
-      {/* Theme pills */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-        {availableThemes.map((t) => {
-          const active = activeTheme === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTheme(t.id)}
-              className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
-                active
-                  ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
-                  : 'bg-white text-slate-500 border-slate-200/80 hover:border-slate-300'
-              }`}
-            >
-              <span>{t.emoji}</span>
-              <span>{t.name}</span>
-            </button>
-          );
-        })}
+      {/* Theme pills + tape position toggle */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 min-w-0">
+          {availableThemes.map((t) => {
+            const active = activeTheme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTheme(t.id)}
+                className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                  active
+                    ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
+                    : 'bg-white text-slate-500 border-slate-200/80 hover:border-slate-300'
+                }`}
+              >
+                <span>{t.emoji}</span>
+                <span>{t.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        {tab === 'tape' && (
+          <div className="inline-flex shrink-0 p-0.5 rounded-lg bg-slate-100/90 gap-0.5">
+            {([
+              ['corner', '左上角'],
+              ['top', '顶边'],
+            ] as const).map(([pos, label]) => {
+              const active = (current.tapePos || 'corner') === pos;
+              return (
+                <button
+                  key={pos}
+                  type="button"
+                  onClick={() => onChange(cleanDecor({ ...current, tape: current.tape || tapes[0]?.id, tapePos: pos }))}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${
+                    active ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {tab === 'tape' && (
