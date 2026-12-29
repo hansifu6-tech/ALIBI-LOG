@@ -189,7 +189,6 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
   // ECharts refs for getDataURL()
   const chinaMapRef = useRef<any>(null);
   const worldMapRef = useRef<any>(null);
-  const expensePieRef = useRef<any>(null);
   const singlePieRef = useRef<any>(null);
   const wordCloudRef = useRef<any>(null);
 
@@ -247,11 +246,6 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
           selector: '[data-export-chart="travel-map"]',
           instance: activeMapRef.current?.getEchartsInstance?.(),
           alt: mapScope === 'china' ? '中国足迹' : '全球足迹',
-        },
-        {
-          selector: '[data-export-chart="expense-pie"]',
-          instance: expensePieRef.current?.getEchartsInstance?.(),
-          alt: '支出类目占比',
         },
         {
           selector: '[data-export-chart="single-pie"]',
@@ -527,7 +521,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         data,
         itemStyle: { borderColor: 'rgba(16,185,129,0.2)', areaColor: 'rgba(209,213,219,0.3)' }
       }],
-      layoutCenter: ['50%', '53%'], layoutSize: '83%'
+      layoutCenter: ['50%', '54%'], layoutSize: '108%'
     };
   }, [filteredRecords, chinaGeo]);
 
@@ -568,24 +562,6 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
     };
   }, [filteredRecords, worldGeo]);
 
-  // Expense pie
-  const expensePieOption = useMemo(() => {
-    const data = EXPENSE_CATS.map(c => ({ name: c.label, value: stats.expenseSums[c.key] || 0 })).filter(d => d.value > 0);
-    return {
-      tooltip: { trigger: 'item' as const },
-      legend: { bottom: '0%', left: 'center', textStyle: { color: 'inherit', fontSize: 11 }, itemGap: 10, itemWidth: 10, itemHeight: 10 },
-      series: [{
-        name: '支出占比', type: 'pie' as const, radius: ['35%', '60%'], center: ['50%', '42%'],
-        avoidLabelOverlap: false,
-        itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
-        label: { show: false },
-        emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' as const } },
-        labelLine: { show: false },
-        data,
-        color: EXPENSE_CATS.map(c => c.color),
-      }]
-    };
-  }, [stats]);
   // Single trip data (defaults to showing all trips, newest first)
   const singleTripOptions = useMemo(() => {
     const filtered = travelRecords.filter(r => {
@@ -749,16 +725,46 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               // Collect sidebar cards into array
               const sideCards: React.ReactNode[] = [];
               if (stats.totalSpend > 0) {
-                sideCards.push(
-                  <div key="expense" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-                    <h3 className="text-lg font-black text-slate-800  flex items-center gap-2 mb-2">
-                      <Ticket size={18} className="text-emerald-600" /> 支出类目占比
-                    </h3>
-                    <div data-export-chart="expense-pie">
-                      <ReactECharts ref={expensePieRef} option={expensePieOption} style={{ height: '220px' }} />
+                const expenseItems = EXPENSE_CATS
+                  .map((c) => ({ label: c.label, color: c.color, value: stats.expenseSums[c.key] || 0 }))
+                  .filter((d) => d.value > 0)
+                  .sort((a, b) => b.value - a.value);
+                const expTotal = expenseItems.reduce((acc, d) => acc + d.value, 0);
+                const expMax = expenseItems[0]?.value || 1;
+                if (expenseItems.length > 0) {
+                  sideCards.push(
+                    <div key="expense" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+                      <h3 className="text-lg font-black text-slate-800 flex items-center gap-2 mb-3.5">
+                        <Ticket size={18} className="text-emerald-600" /> 支出类目占比
+                      </h3>
+                      <div className="space-y-3">
+                        {expenseItems.map((item, idx) => {
+                          const pct = expTotal > 0 ? Math.round((item.value / expTotal) * 100) : 0;
+                          const barW = Math.max(6, Math.round((item.value / expMax) * 100));
+                          return (
+                            <div key={item.label} className="space-y-1.5">
+                              <div className="flex items-baseline justify-between gap-2 text-sm">
+                                <span className="font-bold text-slate-700">
+                                  <span className="text-slate-400 font-black mr-1.5">{idx + 1}.</span>
+                                  {item.label}
+                                </span>
+                                <span className="shrink-0 text-xs font-bold text-slate-500">
+                                  <span className="font-black" style={{ color: item.color }}>¥{Math.round(item.value).toLocaleString()}</span> · {pct}%
+                                </span>
+                              </div>
+                              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-all duration-500"
+                                  style={{ width: `${barW}%`, backgroundColor: item.color }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
+                  );
+                }
               }
               if (stats.favoriteRegion) {
                 sideCards.push(
@@ -823,10 +829,10 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               const hasSide = sideCards.length > 0;
               return (
                 <div className={`grid gap-6 ${hasSide ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
-                  <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm min-h-[420px] relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
-                    <div className="flex items-center justify-between p-4">
-                      <h3 className="text-xl font-black flex items-center gap-2 text-slate-800">
-                        <MapPin size={22} className="text-emerald-600" /> 旅行足迹
+                  <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-lg font-black flex items-center gap-2 text-slate-800">
+                        <MapPin size={20} className="text-emerald-600" /> 旅行足迹
                       </h3>
                       <div className="flex bg-gray-100  rounded-lg p-0.5 export-hide">
                         <button onClick={() => setMapScope('china')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'china' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
@@ -837,7 +843,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                         </button>
                       </div>
                     </div>
-                    <div className="w-full flex-1 min-h-[360px]" data-export-chart="travel-map">
+                    <div className="w-full h-[260px]" data-export-chart="travel-map">
                       {mapScope === 'china' && chinaGeo ? (
                         <ReactECharts ref={chinaMapRef} option={chinaMapOption} style={{ height: '100%', width: '100%' }} echarts={echarts} notMerge={true} />
                       ) : mapScope === 'world' && worldGeo ? (
@@ -846,6 +852,23 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                         <div className="w-full h-full flex items-center justify-center text-gray-400 animate-pulse">地图加载中...</div>
                       )}
                     </div>
+                    {(() => {
+                      const activeOption = mapScope === 'china' ? chinaMapOption : worldMapOption;
+                      const regionList = [...((activeOption.series?.[0]?.data || []) as { name: string; value: number }[])]
+                        .filter((d) => d.value > 0)
+                        .sort((a, b) => b.value - a.value);
+                      if (!regionList.length) return null;
+                      return (
+                        <div className="flex flex-wrap gap-1.5 pt-3 mt-1 border-t border-slate-100">
+                          {regionList.map((p) => (
+                            <span key={p.name} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100/80">
+                              <span>{p.name.replace(/省$|市$|自治区$|特别行政区$|壮族|回族|维吾尔/g, '')}</span>
+                              <span className="text-emerald-500 font-black">{p.value}次</span>
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                   {hasSide && <div className="space-y-6">{sideCards}</div>}
                 </div>
