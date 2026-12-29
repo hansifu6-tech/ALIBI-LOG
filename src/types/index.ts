@@ -84,21 +84,6 @@ export interface TravelExpenses {
   other?: TravelExpenseItem[];          // 其他
 }
 
-export type MediaCategory = 'book' | 'movie' | 'tv' | 'music' | 'podcast' | 'game';
-
-export interface MediaMetadata {
-  category: MediaCategory;
-  creators?: string[];
-  year?: number;
-  genres?: string[];
-  regions?: string[];
-  coverUrl?: string;
-  externalUrl?: string;
-  watchMode?: 'cinema' | 'home';
-  score?: number;
-  thought?: string;
-}
-
 export interface TravelMetadata {
   startDate: string;
   endDate: string;
@@ -157,7 +142,7 @@ export interface EventRecord extends BaseRecord {
   parent_tag?: string;  // Synthesized parent mode name (Phase 153)
   color: CalendarColor;
   imageUrls: string[];
-  extra_data?: TheaterMetadata | TravelMetadata | MediaMetadata | any;
+  extra_data?: TheaterMetadata | TravelMetadata | any;
 }
 
 export type CalendarRecord = DailyRecord | EventRecord;
@@ -172,6 +157,5 @@ export const FUNCTION_MAP: Record<string, string> = {
   '演出模式': 'theatre',
   '美食模式': 'food',
   '普通模式': 'default',
-  '旅行模式': 'travel',
-  '书影音模式': 'media'
+  '旅行模式': 'travel'
 };

@@ -71,7 +71,6 @@ function enrichEventRecord(row: any, localTags: RecordTag[]): EventRecord {
   else if (tagNames.includes('普通模式')) parentTag = '普通模式';
   else if (tagNames.includes('美食模式')) parentTag = '美食模式';
   else if (tagNames.includes('旅行模式')) parentTag = '旅行模式';
-  else if (tagNames.includes('书影音模式')) parentTag = '书影音模式';
 
   const tagIds = storedTags
     .map(tag => {
@@ -329,16 +328,14 @@ export const useSupabaseData = (userId: string | null | undefined) => {
     const hasTheatre = cloudTags.some(t => t.name === '演出模式' && t.tag_type === 'function');
     const hasFood = cloudTags.some(t => t.name === '美食模式' && t.tag_type === 'function');
     const hasTravel = cloudTags.some(t => t.name === '旅行模式' && t.tag_type === 'function');
-    const hasMedia = cloudTags.some(t => t.name === '书影音模式' && t.tag_type === 'function');
 
-    if (hasGeneral && hasTheatre && hasFood && hasTravel && hasMedia) {
+    if (hasGeneral && hasTheatre && hasFood && hasTravel) {
     } else {
       const toInsert = [
         ...(hasGeneral ? [] : [{ name: '普通模式', tag_type: 'function' }]),
         ...(hasTheatre ? [] : [{ name: '演出模式', tag_type: 'function' }]),
         ...(hasFood ? [] : [{ name: '美食模式', tag_type: 'function' }]),
         ...(hasTravel ? [] : [{ name: '旅行模式', tag_type: 'function' }]),
-        ...(hasMedia ? [] : [{ name: '书影音模式', tag_type: 'function' }]),
       ];
 
       let anyInserted = false;
@@ -963,7 +960,6 @@ export const useSupabaseData = (userId: string | null | undefined) => {
         else if (nextNames.includes('普通模式')) parentTag = '普通模式';
         else if (nextNames.includes('美食模式')) parentTag = '美食模式';
         else if (nextNames.includes('旅行模式')) parentTag = '旅行模式';
-        else if (nextNames.includes('书影音模式')) parentTag = '书影音模式';
       }
       return { ...ev, tag_names: nextNames, tagIds: Array.from(nextIds), parent_tag: parentTag };
     });

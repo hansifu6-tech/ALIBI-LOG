@@ -30,8 +30,7 @@ function DetailGroup({name, label, hint, children}: {
     <div hidden={!expanded} className="p-3 space-y-3">{children}</div>
   </section>
 }
-import type { CalendarRecord, RecordTag, DailyRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, TravelAttraction, MediaMetadata } from '../types';
-import { MediaFormSection, localizeMediaCover } from './MediaFormSection';
+import type { CalendarRecord, RecordTag, DailyRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, TravelAttraction } from '../types';
 import { uploadImages } from '../hooks/useSupabaseData';
 import { modulesConfig } from '../config/modulesConfig';
 
@@ -66,7 +65,6 @@ interface RecordModalProps {
   isHabitMode: boolean;
   isFoodMode: boolean;
   isTravelMode: boolean;
-  isMediaMode?: boolean;
 }
 
 const WEEKDAYS = [
@@ -102,11 +100,10 @@ export function RecordModal({
   isHabitMode,
   isFoodMode,
   isTravelMode,
-  isMediaMode = true,
   isTheaterMode
 }: RecordModalProps) {
   // Map modes for dynamic lookup
-  const modes = { isHabitMode, isTheaterMode, isFoodMode, isTravelMode, isMediaMode };
+  const modes = { isHabitMode, isTheaterMode, isFoodMode, isTravelMode };
 
   // Tag rename state
   const [renamingTagId, setRenamingTagId] = useState<string | null>(null);
@@ -125,10 +122,7 @@ export function RecordModal({
     if (stateKey && !isModeEnabled) {
       setActiveTab('general');
     }
-  }, [isHabitMode, isTheaterMode, isFoodMode, isTravelMode, isMediaMode, activeTab]);
-
-  // Media Metadata State
-  const [mediaMeta, setMediaMeta] = useState<MediaMetadata>({ category: 'book' });
+  }, [isHabitMode, isTheaterMode, isFoodMode, isTravelMode, activeTab]);
 
   // Default color fallback
   const defaultColors = presetColors && presetColors.length > 0 ? presetColors : [{ bg: '#3b82f6', text: '#ffffff' }];
@@ -383,23 +377,6 @@ export function RecordModal({
             setTravelAttractions([]);
             setTravelLinkedRecordIds([]);
           }
-
-          if (spec.parent_tag === '书影音模式') {
-            const mExtra = spec.extra_data as MediaMetadata | undefined;
-            setMediaMeta({
-              category: mExtra?.category || 'book',
-              creators: mExtra?.creators || [],
-              year: mExtra?.year,
-              genres: mExtra?.genres || [],
-              regions: mExtra?.regions || [],
-              coverUrl: mExtra?.coverUrl,
-              externalUrl: mExtra?.externalUrl,
-              watchMode: mExtra?.watchMode,
-              score: mExtra?.score,
-            });
-          } else {
-            setMediaMeta({ category: 'book' });
-          }
         }
       } else {
         setDailyContent('');
@@ -462,7 +439,6 @@ export function RecordModal({
 
         // Reset Travel States
         setTravelEndDate('');
-        setMediaMeta({ category: 'book' });
         setTravelDestinations([]);
         setTravelDestProvince('');
         setTravelDestType('domestic');
@@ -1328,23 +1304,6 @@ export function RecordModal({
           };
         }
 
-        // Media mode: build extra_data & localize cover to Supabase Storage
-        if (activeTab === 'media') {
-          const localizedCover = await localizeMediaCover(mediaMeta.coverUrl);
-          extra_data = {
-            category: mediaMeta.category || 'book',
-            creators: mediaMeta.creators?.length ? mediaMeta.creators : undefined,
-            year: mediaMeta.year || undefined,
-            genres: mediaMeta.genres?.length ? mediaMeta.genres : undefined,
-            regions: mediaMeta.regions?.length ? mediaMeta.regions : undefined,
-            coverUrl: localizedCover || undefined,
-            externalUrl: mediaMeta.externalUrl || undefined,
-            watchMode: mediaMeta.category === 'movie' ? mediaMeta.watchMode : undefined,
-            score: mediaMeta.score || undefined,
-            thought: reflection.trim() || undefined,
-          };
-        }
-
         // Attach optional journal decor as shared fact
         const cleanedDecor = cleanDecor(recordDecor);
         if (cleanedDecor) {
@@ -1931,7 +1890,7 @@ export function RecordModal({
               <div className="space-y-4 border-b border-gray-100  pb-4">
                 <div className="space-y-3">
                   <label className={editorLabel}>
-                    {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : activeTab === 'media' ? '👓 作品名称' : '📝 事件名称'}
+                    {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : '📝 事件名称'}
                   </label>
                   
                   {activeTab === 'food' && (
@@ -2038,7 +1997,7 @@ export function RecordModal({
                       }}
                       className={editorInput}
                       style={{ '--tw-ring-color': themeColor } as any}
-                      placeholder={activeTab === 'food' ? "搜索店名或手动输入" : activeTab === 'theatre' ? "请输入演出名称" : activeTab === 'travel' ? "请输入旅行主题，如“春游江南”" : activeTab === 'media' ? "请输入书名 / 片名 / 专辑名（或在下方搜索自动填充）" : "请输入事件名称"}
+                      placeholder={activeTab === 'food' ? "搜索店名或手动输入" : activeTab === 'theatre' ? "请输入演出名称" : activeTab === 'travel' ? "请输入旅行主题，如“春游江南”" : "请输入事件名称"}
                       maxLength={30}
                     />
                     
@@ -2544,18 +2503,6 @@ export function RecordModal({
                     );
                   })()}
                 </div>
-
-                {/* --- MEDIA MODE DYNAMIC FORM --- */}
-                {activeTab === 'media' && (
-                  <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                    <MediaFormSection
-                      title={specialTitle}
-                      onTitleChange={setSpecialTitle}
-                      value={mediaMeta}
-                      onChange={setMediaMeta}
-                    />
-                  </div>
-                )}
 
                 {/* --- TRAVEL MODE DYNAMIC FORM --- */}
                 {activeTab === 'travel' && (
@@ -3751,7 +3698,7 @@ export function RecordModal({
                     value={reflection}
                     onChange={(e) => setReflection(e.target.value)}
                     className="w-full min-h-[120px] p-3.5 rounded-xl border border-gray-200  bg-white  focus:ring-1 focus:ring-purple-400 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900  resize-none"
-                    placeholder={activeTab === 'food' ? "例如：排了两小时终于吃上了…" : activeTab === 'theatre' ? "例如：今年看过最精彩的演出，舞台设计令人惊艳..." : activeTab === 'travel' ? "例如：在大自然中放松了身心…" : activeTab === 'media' ? "例如：看完久久不能平静，强烈推荐…" : "例如：今天天气很好，玩得很开心…"}
+                    placeholder={activeTab === 'food' ? "例如：排了两小时终于吃上了…" : activeTab === 'theatre' ? "例如：今年看过最精彩的演出，舞台设计令人惊艳..." : activeTab === 'travel' ? "例如：在大自然中放松了身心…" : "例如：今天天气很好，玩得很开心…"}
                   />
                 </div>
 

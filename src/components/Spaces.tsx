@@ -194,12 +194,11 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
    {space&&page==='filter'&&<GlobalFilter isOpen onClose={()=>go(null)} tags={tags} counts={counts}
       selectedFunctionIds={parents.filter(shown)} setSelectedFunctionIds={updateSelection(parents)}
       selectedSubTagIds={sub.filter(id=>picked.includes(id))} setSelectedSubTagIds={updateSelection(sub)}
-      isHabitMode={false} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} isMediaMode={enabled('书影音模式')}/>}
+      isHabitMode={false} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')}/>}
    {space&&page==='modes'&&<FunctionHub shared onClose={()=>go('settings')} isHabitMode={false} setIsHabitMode={()=>{}}
       isTheaterMode={enabled('演出模式')} setIsTheaterMode={toggleMode('演出模式')}
       isFoodMode={enabled('美食模式')} setIsFoodMode={toggleMode('美食模式')}
-      isTravelMode={enabled('旅行模式')} setIsTravelMode={toggleMode('旅行模式')}
-      isMediaMode={enabled('书影音模式')} setIsMediaMode={toggleMode('书影音模式')}/>}
+      isTravelMode={enabled('旅行模式')} setIsTravelMode={toggleMode('旅行模式')}/>}
    {page==='switch'&&anchor&&<FloatingPanel kind="spaces" label="切换空间" anchor={anchor} dismiss={()=>go(null)}>
      <div className="grid gap-2 text-sm font-semibold">
        <div className="flex items-center gap-2 px-2 py-1 text-slate-600"><Layers size={16}/>切换空间
