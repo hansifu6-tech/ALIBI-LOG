@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
 import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
+import { supabase } from '../supabase';
 import type { CalendarRecord, RecordTag, EventRecord, DailyRecord, TravelMetadata } from '../types';
 
 interface CalendarProps {
@@ -339,6 +340,7 @@ function CalendarInner({
   const { currentMonth, weeks, setCurrentMonth, prevMonth, nextMonth } = useCalendarData();
 
   const stampStorageKey = `alibi.calendarDayStamps.${spaceId}`;
+  const stampMigratedKey = `alibi.calendarDayStamps.migrated.${spaceId}`;
   const loadDayStamps = useCallback((key: string, sid: string): Record<string, string> => {
     try {
       const raw = localStorage.getItem(key);
@@ -359,9 +361,43 @@ function CalendarInner({
   const [stampDate, setStampDate] = useState<string | null>(null);
 
   useEffect(() => {
-    setDayStamps(loadDayStamps(stampStorageKey, spaceId));
+    const localStamps = loadDayStamps(stampStorageKey, spaceId);
+    setDayStamps(localStamps);
     setStampDate(null);
-  }, [stampStorageKey, spaceId, loadDayStamps]);
+
+    let cancelled = false;
+    const rpcSpace = spaceId === 'personal' ? null : spaceId;
+
+    (async () => {
+      try {
+        const alreadyMigrated = localStorage.getItem(stampMigratedKey) === '1';
+        const hasLocal = Object.keys(localStamps).length > 0;
+        const { data, error } = !alreadyMigrated && hasLocal
+          ? await supabase.rpc('alibi_calendar_stamps', {
+              action: 'merge',
+              payload: { space: rpcSpace, stamps: localStamps },
+            })
+          : await supabase.rpc('alibi_calendar_stamps', {
+              action: 'list',
+              payload: { space: rpcSpace },
+            });
+
+        if (cancelled || error || !data?.stamps) return;
+        const cloudStamps = data.stamps as Record<string, string>;
+        setDayStamps(cloudStamps);
+        try {
+          localStorage.setItem(stampStorageKey, JSON.stringify(cloudStamps));
+          localStorage.setItem(stampMigratedKey, '1');
+        } catch {}
+      } catch {
+        // Fallback silently to localStorage cache if offline or SQL not yet applied
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stampStorageKey, stampMigratedKey, spaceId, loadDayStamps]);
 
   const handleSelectDayStamp = useCallback((dateStr: string, stampId?: string) => {
     setDayStamps((prev) => {
@@ -373,7 +409,26 @@ function CalendarInner({
       } catch {}
       return next;
     });
-  }, [stampStorageKey]);
+
+    const rpcSpace = spaceId === 'personal' ? null : spaceId;
+    supabase
+      .rpc('alibi_calendar_stamps', {
+        action: 'set',
+        payload: { space: rpcSpace, date: dateStr, stamp: stampId ?? null },
+      })
+      .then(({ data, error }) => {
+        if (error) {
+          console.warn('[Calendar] Failed to sync day stamp:', error.message);
+          return;
+        }
+        if (data?.stamps) {
+          try {
+            localStorage.setItem(stampStorageKey, JSON.stringify(data.stamps));
+            localStorage.setItem(stampMigratedKey, '1');
+          } catch {}
+        }
+      });
+  }, [stampStorageKey, stampMigratedKey, spaceId]);
 
   if (!weeks || weeks.length === 0) {
     return (
