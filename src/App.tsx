@@ -11,7 +11,7 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, Palmtree } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { FunctionHub } from './components/FunctionHub';
@@ -323,10 +323,18 @@ function App() {
               className="journal-panel m-auto w-[min(90vw,380px)] rounded-[30px] bg-white  text-slate-800  shadow-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-sm">
               <div className="p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center gap-3 text-xl font-black">
-                  <span className="grid place-items-center size-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-400 text-white shadow-md shadow-indigo-400/20">
-                    {panel==='reports'?<Sparkles size={21}/>:<Settings size={21}/>}
+                  <span
+                    className={`grid place-items-center size-11 rounded-2xl text-white shadow-md ${
+                      panel === 'reports'
+                        ? 'bg-gradient-to-br from-rose-400 to-amber-400 shadow-rose-300/35'
+                        : 'bg-gradient-to-br from-indigo-500 to-violet-400 shadow-indigo-400/20'
+                    }`}
+                  >
+                    {panel==='reports'?<CalendarHeart size={21}/>:<Settings size={21}/>}
                   </span>
-                  {panel==='reports'?'回忆':'设置'}
+                  <span className={panel === 'reports' ? 'text-rose-700' : ''}>
+                    {panel==='reports'?'回忆':'设置'}
+                  </span>
                   <button aria-label="关闭" onClick={()=>setPanel(null)} className="ml-auto rounded-full bg-slate-400/10 text-slate-500 p-2"><X size={18}/></button>
                 </div>
                 <div className="journal-options grid gap-2.5 text-sm font-bold">
