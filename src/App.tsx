@@ -333,7 +333,7 @@ function App() {
                 <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
                   {panel==='reports' ? <>
-                    <button data-tone="purple" onClick={()=>{setPanel(null);navigate('/personal-summary')}}><Sparkles className="text-violet-500"/>个人总结</button>
+                    <button data-tone="rose" onClick={()=>{setPanel(null);navigate('/personal-summary')}}><Sparkles className="text-rose-500"/>个人总结</button>
                     {isHabitMode && <button data-tone="blue" onClick={()=>navigate('/habit-summary')}><CalendarCheck className="text-blue-500"/>打卡总结</button>}
                     {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
