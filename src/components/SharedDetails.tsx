@@ -53,8 +53,9 @@ export function MemberThought({person,compact=false}:{person:ParticipantView;com
 export function SharedFacts({record,preview,photos=true}:{record:EventRecord;preview?:(url:string)=>void;photos?:boolean}){
  const theme=record.parent_tag==='旅行模式'?'bg-emerald-50/60 text-emerald-800':record.parent_tag==='演出模式'?'bg-purple-50/60 text-purple-800':record.parent_tag==='美食模式'?'bg-orange-50/60 text-orange-800':'bg-slate-50 text-slate-600'
  const iconFor=(k:string)=>k==='日期'?CalendarDays:k==='菜品'?Utensils:k==='航班'?Plane:k==='火车'?TrainFront:k==='酒店'?Hotel:k==='景点'?Landmark:k.includes('支出')||k==='餐费'||k==='票价'?Ticket:['城市','地点','地址','目的地'].includes(k)?MapPin:Info
+ const boxStyle=record.color?.bg?{backgroundColor:`color-mix(in srgb, ${record.color.bg} 32%, white)`,borderColor:`color-mix(in srgb, ${record.color.bg} 70%, transparent)`,color:record.color.text||'#475569'}:undefined
  return <div className="mt-3 space-y-2 text-xs leading-5 break-words">
- <div className={theme+' rounded-xl p-3 space-y-1.5'}>{sharedFacts(record).map(([key,value])=>{const Icon=iconFor(key);return <div key={key} className="flex items-start gap-2"><Icon size={14} className="shrink-0 mt-0.5 opacity-70"/><span className="shrink-0 opacity-70">{key}</span><span className="min-w-0">{value}</span></div>})}</div>
+ <div className={theme+' rounded-xl border border-transparent p-3 space-y-1.5'} style={boxStyle}>{sharedFacts(record).map(([key,value])=>{const Icon=iconFor(key);return <div key={key} className="flex items-start gap-2"><Icon size={14} className="shrink-0 mt-0.5 opacity-70"/><span className="shrink-0 opacity-70">{key}</span><span className="min-w-0">{value}</span></div>})}</div>
  {photos&&!!record.imageUrls.length&&<div className="flex flex-wrap gap-2">{record.imageUrls.map((url,i)=><button key={i} type="button" onClick={()=>preview?.(url)}><img className="size-16 object-cover rounded-xl" loading="lazy" src={url} alt={'共同照片 '+(i+1)}/></button>)}</div>}
  </div>
 }

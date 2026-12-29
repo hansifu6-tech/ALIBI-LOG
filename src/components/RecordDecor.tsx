@@ -38,6 +38,7 @@ export type StampShape =
   | 'postmark'
   | 'basic_pill'
   | 'basic_circle'
+  | 'basic_char'
   | 'pet_paw'
   | 'pet_bone'
   | 'pet_fish'
@@ -243,6 +244,31 @@ export const TAPE_OPTIONS: TapeOption[] = [
 ];
 
 export const STICKER_OPTIONS: StickerOption[] = [
+  // ── 基础日常贴纸（24 枚透明底 WebP） ──
+  { id: 'basic-sticker-tv', label: '复古电视', theme: 'basic', img: '/decor/basic/tv.webp' },
+  { id: 'basic-sticker-clapperboard', label: '场记板', theme: 'basic', img: '/decor/basic/clapperboard.webp' },
+  { id: 'basic-sticker-headphones', label: '头戴耳机', theme: 'basic', img: '/decor/basic/headphones.webp' },
+  { id: 'basic-sticker-gamepad', label: '游戏手柄', theme: 'basic', img: '/decor/basic/gamepad.webp' },
+  { id: 'basic-sticker-tote', label: '购物袋', theme: 'basic', img: '/decor/basic/tote.webp' },
+  { id: 'basic-sticker-suitcase', label: '行李箱', theme: 'basic', img: '/decor/basic/suitcase.webp' },
+  { id: 'basic-sticker-shop', label: '探店小铺', theme: 'basic', img: '/decor/basic/shop.webp' },
+  { id: 'basic-sticker-camera', label: '复古相机', theme: 'basic', img: '/decor/basic/camera.webp' },
+  { id: 'basic-sticker-ticket', label: '演出票根', theme: 'basic', img: '/decor/basic/ticket.webp' },
+  { id: 'basic-sticker-sneakers', label: '运动鞋', theme: 'basic', img: '/decor/basic/sneakers.webp' },
+  { id: 'basic-sticker-tree', label: '小树花草', theme: 'basic', img: '/decor/basic/tree.webp' },
+  { id: 'basic-sticker-mountain', label: '迷你雪山', theme: 'basic', img: '/decor/basic/mountain.webp' },
+  { id: 'basic-sticker-dumbbell', label: '小哑铃', theme: 'basic', img: '/decor/basic/dumbbell.webp' },
+  { id: 'basic-sticker-yoga', label: '瑜伽垫', theme: 'basic', img: '/decor/basic/yoga.webp' },
+  { id: 'basic-sticker-badminton', label: '羽毛球', theme: 'basic', img: '/decor/basic/badminton.webp' },
+  { id: 'basic-sticker-fruit-tea', label: '冰果茶', theme: 'basic', img: '/decor/basic/fruit_tea.webp' },
+  { id: 'basic-sticker-coffee', label: '外带咖啡', theme: 'basic', img: '/decor/basic/coffee.webp' },
+  { id: 'basic-sticker-wine', label: '小酌干杯', theme: 'basic', img: '/decor/basic/wine.webp' },
+  { id: 'basic-sticker-notebook', label: '读书笔记', theme: 'basic', img: '/decor/basic/notebook.webp' },
+  { id: 'basic-sticker-laptop', label: '笔记本电脑', theme: 'basic', img: '/decor/basic/laptop.webp' },
+  { id: 'basic-sticker-calendar', label: '桌面台历', theme: 'basic', img: '/decor/basic/calendar.webp' },
+  { id: 'basic-sticker-moyu', label: '摸鱼', theme: 'basic', img: '/decor/basic/moyu.webp' },
+  { id: 'basic-sticker-shower', label: '泡泡浴', theme: 'basic', img: '/decor/basic/shower.webp' },
+  { id: 'basic-sticker-sleep-cloud', label: '瞌睡云朵', theme: 'basic', img: '/decor/basic/sleep_cloud.webp' },
   // ── 推理主题（8 枚透明底 WebP） ──
   { id: 'alibi-sticker-magnifier', label: '放大镜', theme: 'alibi', img: '/decor/alibi/magnifier.webp' },
   { id: 'alibi-sticker-cat', label: '侦探小猫', theme: 'alibi', img: '/decor/alibi/cat.webp' },
@@ -291,6 +317,19 @@ export const STAMP_OPTIONS: StampOption[] = [
   { id: 'basic-stamp-great', label: '伟大', theme: 'basic', color: '#4f46e5', text: '伟大', sub: 'GREAT', shape: 'basic_circle' },
   { id: 'basic-stamp-guilty', label: '有罪', theme: 'basic', color: '#be123c', text: '有罪', sub: 'GUILTY', shape: 'rect' },
   { id: 'basic-stamp-innocent', label: '无罪', theme: 'basic', color: '#059669', text: '无罪', sub: 'NOT GUILTY', shape: 'rect' },
+  // ── 基础日常单字印章（12 枚） ──
+  { id: 'basic-char-rest', label: '休', theme: 'basic', color: '#0284c7', text: '休', shape: 'basic_char' },
+  { id: 'basic-char-work', label: '班', theme: 'basic', color: '#b45309', text: '班', shape: 'basic_char' },
+  { id: 'basic-char-holiday', label: '假', theme: 'basic', color: '#059669', text: '假', shape: 'basic_char' },
+  { id: 'basic-char-busy', label: '忙', theme: 'basic', color: '#7c3aed', text: '忙', shape: 'basic_char' },
+  { id: 'basic-char-home', label: '宅', theme: 'basic', color: '#d97706', text: '宅', shape: 'basic_char' },
+  { id: 'basic-char-date', label: '约', theme: 'basic', color: '#db2777', text: '约', shape: 'basic_char' },
+  { id: 'basic-char-play', label: '玩', theme: 'basic', color: '#9333ea', text: '玩', shape: 'basic_char' },
+  { id: 'basic-char-buy', label: '买', theme: 'basic', color: '#e11d48', text: '买', shape: 'basic_char' },
+  { id: 'basic-char-out', label: '出', theme: 'basic', color: '#ea580c', text: '出', shape: 'basic_char' },
+  { id: 'basic-char-done', label: '完', theme: 'basic', color: '#10b981', text: '完', shape: 'basic_char' },
+  { id: 'basic-char-todo', label: '待', theme: 'basic', color: '#64748b', text: '待', shape: 'basic_char' },
+  { id: 'basic-char-moyu', label: '摸', theme: 'basic', color: '#0891b2', text: '摸', shape: 'basic_char' },
   // ── 推理主题（6 枚） ──
   { id: 'alibi-stamp-proof', label: '不在场证明', theme: 'alibi', color: '#6366f1', text: '不在场证明', sub: 'ALIBI LOG', shape: 'circle' },
   { id: 'alibi-stamp-joy', label: '快乐无罪', theme: 'alibi', color: '#d97706', text: '快乐无罪', sub: 'JOYFUL', shape: 'circle' },
@@ -438,6 +477,15 @@ function StampSvg({ option, size = 74 }: { option: StampOption; size?: number })
         <rect x="8" y="8" width="96" height="46" rx="5" stroke={c} strokeWidth="1.2" strokeDasharray="3 2" />
         <text x="56" y="34" textAnchor="middle" fill={c} fontSize="18" fontWeight="900" letterSpacing="2">{option.text}</text>
         {option.sub && <text x="56" y="48" textAnchor="middle" fill={c} fontSize="8.2" fontWeight="700" letterSpacing="1.5">{option.sub}</text>}
+      </svg>
+    );
+  }
+  if (option.shape === 'basic_char') {
+    return (
+      <svg width={size * 0.92} height={size * 0.92} viewBox="0 0 88 88" fill="none">
+        <circle cx="44" cy="44" r="38" stroke={c} strokeWidth="3.4" />
+        <circle cx="44" cy="44" r="31.5" stroke={c} strokeWidth="1.2" strokeDasharray="3 2.2" />
+        <text x="44" y="56" textAnchor="middle" fill={c} fontSize="34" fontWeight="900">{option.text}</text>
       </svg>
     );
   }
@@ -603,7 +651,7 @@ export function DayStampModal({
           </div>
         </div>
 
-        <div className="px-4 pt-3 pb-2 flex gap-1.5 overflow-x-auto shrink-0">
+        <div className="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 shrink-0">
           {themes.map((t) => {
             const active = theme === t.id;
             return (

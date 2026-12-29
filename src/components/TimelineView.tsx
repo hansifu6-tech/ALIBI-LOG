@@ -511,7 +511,7 @@ function TimelineViewInner({
                               {<>
                               {/* Travel metadata panel — only show if there's content */}
                               {((extra.destinations && extra.destinations.length > 0) || extra.totalSpend || (extra.attractions && extra.attractions.length > 0) || (extra.railways && extra.railways.length > 0) || (extra.flights && extra.flights.length > 0) || (extra.hotels && extra.hotels.length > 0)) && (
-                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 rounded-lg border border-emerald-100/50 overflow-hidden [&>div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
+                              <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 rounded-lg border border-emerald-100/50 overflow-hidden [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
                                 {/* Railway rows */}
                                 {extra.railways && extra.railways.filter(r => r.trainNo).length > 0 && (
                                   <div className="flex items-start gap-4 text-xs text-emerald-700/80">
@@ -704,7 +704,7 @@ function TimelineViewInner({
                                                           const hasInfo = !!(cityVal || ex.theater || ex.price || ex.club || ex.unit || ex.type || ex.seat || ex.actors);
                                                           if (!hasInfo) return null;
                                                           return (
-                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40 rounded-lg border border-purple-100/50 [&>div]:!text-current [&>div_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(lr.color)}>
+                                                            <div className="mt-2 flex flex-col gap-1 py-2 px-3 bg-purple-50/40 rounded-lg border border-purple-100/50 [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(lr.color)}>
                                                               {(cityVal || ex.theater) && (
                                                                 <div className="flex items-start gap-3 text-xs text-purple-700/80">
                                                                   <div className="w-3 flex justify-center shrink-0 mt-0.5"><MapPin size={11} /></div>
@@ -717,7 +717,7 @@ function TimelineViewInner({
                                                                   <div className="flex-1 flex flex-wrap gap-2">
                                                                     {ex.club && <span><HighlightText text={ex.club} keyword={kw} /></span>}
                                                                     {ex.unit && <span><HighlightText text={ex.unit} keyword={kw} /></span>}
-                                                                    {ex.type && <span className="px-1 py-0.5 bg-purple-100  rounded text-[9px] uppercase font-bold"><HighlightText text={ex.type} keyword={kw} /></span>}
+                                                                    {ex.type && <span className="px-1 py-0.5 bg-white/65 border border-current/15 rounded text-[9px] uppercase font-bold"><HighlightText text={ex.type} keyword={kw} /></span>}
                                                                   </div>
                                                                 </div>
                                                               )}
@@ -989,7 +989,7 @@ function TimelineViewInner({
                                 if (!isTheaterMode || !isTheaterTag || !hasVisibleExtraInfo()) return null;
 
                                 return (
-                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40 rounded-lg border border-purple-100/50 [&>div]:!text-current [&>div_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
+                                  <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-purple-50/40 rounded-lg border border-purple-100/50 [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
 
                                     {/* Location: Province City Venue */}
                                     {(extra!.city || extra!.theater) && (
@@ -1016,7 +1016,7 @@ function TimelineViewInner({
                                         {extra!.club && <span><HighlightText text={extra!.club} keyword={kw} /></span>}
                                         {extra!.unit && <span><HighlightText text={extra!.unit} keyword={kw} /></span>}
                                         {extra!.type && (
-                                          <div className="px-1.5 py-0.5 bg-purple-100  rounded text-[10px] uppercase tracking-wider font-bold">
+                                          <div className="px-1.5 py-0.5 bg-white/65 border border-current/15 rounded text-[10px] uppercase tracking-wider font-bold">
                                             <HighlightText text={extra!.type} keyword={kw} />
                                           </div>
                                         )}
@@ -1167,7 +1167,7 @@ function TimelineViewInner({
                               if (!hasInfo) return null;
 
                               return (
-                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 rounded-lg border border-emerald-100/50 [&>div]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
+                                <div className="mt-3 flex flex-col gap-1.5 py-3 px-4 bg-emerald-50/40 rounded-lg border border-emerald-100/50 [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current" style={getCardBoxStyle(record.color)}>
                                   {extra.endDate && (
                                     <div className="flex items-start gap-4 text-xs text-emerald-700/80">
                                       <div className="w-3.5 flex justify-center shrink-0 mt-0.5">
