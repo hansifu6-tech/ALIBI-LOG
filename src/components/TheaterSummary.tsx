@@ -352,8 +352,8 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
           }
         }
       ],
-      layoutCenter: ['50%', '54%'],
-      layoutSize: '108%'
+      layoutCenter: ['50%', '51%'],
+      layoutSize: '96%'
     };
   }, [filteredRecords, chinaGeo]);
 
@@ -398,6 +398,14 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
         }
         .theater-export-page [data-export-stats="true"] > div {
           grid-column: span 1 / span 1 !important;
+        }
+        .theater-export-page [data-export-chart="map"] {
+          height: 250px !important;
+        }
+        .theater-export-page [data-export-chart="map"] img {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: contain !important;
         }
         .theater-export-footer {
           text-align: center;
@@ -604,7 +612,7 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
               <MapPin size={20} className="text-purple-600" />
               各省足迹分布
             </h3>
-            <div className="w-full h-[260px]" data-export-chart="map">
+            <div className="w-full h-[260px] overflow-hidden" data-export-chart="map">
               {chinaGeo ? (
                 <ReactECharts 
                   ref={echartsRef}

@@ -291,6 +291,15 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
           padding: 0;
           gap: 16px;
         }
+        .travel-export-page [data-export-chart="travel-map"] {
+          height: auto !important;
+          min-height: 0 !important;
+        }
+        .travel-export-page [data-export-chart="travel-map"] img {
+          width: 100% !important;
+          height: auto !important;
+          display: block !important;
+        }
         .travel-export-footer {
           text-align: center;
           color: #059669;
@@ -521,7 +530,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
         data,
         itemStyle: { borderColor: 'rgba(16,185,129,0.2)', areaColor: 'rgba(209,213,219,0.3)' }
       }],
-      layoutCenter: ['50%', '54%'], layoutSize: '108%'
+      layoutCenter: ['50%', '51%'], layoutSize: '98%'
     };
   }, [filteredRecords, chinaGeo]);
 
@@ -720,9 +729,8 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
               </div>
             </div>
 
-            {/* Charts Section - adaptive layout */}
+            {/* Charts Section - 2-row balanced layout: Row 1 (Map + Expense/Region), Row 2 (Linked Theater & Food) */}
             {(() => {
-              // Collect sidebar cards into array
               const sideCards: React.ReactNode[] = [];
               if (stats.totalSpend > 0) {
                 const expenseItems = EXPENSE_CATS
@@ -779,8 +787,10 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                   </div>
                 );
               }
+
+              const linkedCards: React.ReactNode[] = [];
               if (isTheaterMode && stats.linkedTheaterCount > 0) {
-                sideCards.push(
+                linkedCards.push(
                   <div key="theater" className="bg-purple-50  p-5 rounded-2xl border border-purple-100">
                     <div className="text-sm font-black text-purple-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                       <Theater size={16} className="text-purple-600" /> 关联观演记录
@@ -803,7 +813,7 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
                 );
               }
               if (isFoodMode && stats.linkedFoodCount > 0) {
-                sideCards.push(
+                linkedCards.push(
                   <div key="food" className="bg-orange-50  p-5 rounded-2xl border border-orange-100">
                     <div className="text-sm font-black text-orange-700  uppercase tracking-widest mb-3 flex items-center gap-2">
                       <Utensils size={16} className="text-orange-600" /> 关联美食记录
@@ -828,49 +838,56 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
 
               const hasSide = sideCards.length > 0;
               return (
-                <div className={`grid gap-6 ${hasSide ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
-                  <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-lg font-black flex items-center gap-2 text-slate-800">
-                        <MapPin size={20} className="text-emerald-600" /> 旅行足迹
-                      </h3>
-                      <div className="flex bg-gray-100  rounded-lg p-0.5 export-hide">
-                        <button onClick={() => setMapScope('china')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'china' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
-                          <Map size={12} /> 中国
-                        </button>
-                        <button onClick={() => setMapScope('world')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'world' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
-                          <Globe size={12} /> 世界
-                        </button>
-                      </div>
-                    </div>
-                    <div className="w-full h-[260px]" data-export-chart="travel-map">
-                      {mapScope === 'china' && chinaGeo ? (
-                        <ReactECharts ref={chinaMapRef} option={chinaMapOption} style={{ height: '100%', width: '100%' }} echarts={echarts} notMerge={true} />
-                      ) : mapScope === 'world' && worldGeo ? (
-                        <ReactECharts ref={worldMapRef} option={worldMapOption} style={{ height: '100%', width: '100%' }} echarts={echarts} notMerge={true} />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400 animate-pulse">地图加载中...</div>
-                      )}
-                    </div>
-                    {(() => {
-                      const activeOption = mapScope === 'china' ? chinaMapOption : worldMapOption;
-                      const regionList = [...((activeOption.series?.[0]?.data || []) as { name: string; value: number }[])]
-                        .filter((d) => d.value > 0)
-                        .sort((a, b) => b.value - a.value);
-                      if (!regionList.length) return null;
-                      return (
-                        <div className="flex flex-wrap gap-1.5 pt-3 mt-1 border-t border-slate-100">
-                          {regionList.map((p) => (
-                            <span key={p.name} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100/80">
-                              <span>{p.name.replace(/省$|市$|自治区$|特别行政区$|壮族|回族|维吾尔/g, '')}</span>
-                              <span className="text-emerald-500 font-black">{p.value}次</span>
-                            </span>
-                          ))}
+                <div className="space-y-6">
+                  <div className={`grid gap-6 items-start ${hasSide ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
+                    <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 relative overflow-hidden flex flex-col ${hasSide ? 'lg:col-span-2' : ''}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-lg font-black flex items-center gap-2 text-slate-800">
+                          <MapPin size={20} className="text-emerald-600" /> 旅行足迹
+                        </h3>
+                        <div className="flex bg-gray-100  rounded-lg p-0.5 export-hide">
+                          <button onClick={() => setMapScope('china')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'china' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
+                            <Map size={12} /> 中国
+                          </button>
+                          <button onClick={() => setMapScope('world')} className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1 ${mapScope === 'world' ? 'bg-emerald-500 text-white shadow-sm' : 'text-gray-500'}`}>
+                            <Globe size={12} /> 世界
+                          </button>
                         </div>
-                      );
-                    })()}
+                      </div>
+                      <div className="w-full h-[260px] overflow-hidden" data-export-chart="travel-map">
+                        {mapScope === 'china' && chinaGeo ? (
+                          <ReactECharts ref={chinaMapRef} option={chinaMapOption} style={{ height: '100%', width: '100%' }} echarts={echarts} notMerge={true} />
+                        ) : mapScope === 'world' && worldGeo ? (
+                          <ReactECharts ref={worldMapRef} option={worldMapOption} style={{ height: '100%', width: '100%' }} echarts={echarts} notMerge={true} />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-gray-400 animate-pulse">地图加载中...</div>
+                        )}
+                      </div>
+                      {(() => {
+                        const activeOption = mapScope === 'china' ? chinaMapOption : worldMapOption;
+                        const regionList = [...((activeOption.series?.[0]?.data || []) as { name: string; value: number }[])]
+                          .filter((d) => d.value > 0)
+                          .sort((a, b) => b.value - a.value);
+                        if (!regionList.length) return null;
+                        return (
+                          <div className="flex flex-wrap gap-1.5 pt-3 mt-1 border-t border-slate-100">
+                            {regionList.map((p) => (
+                              <span key={p.name} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100/80">
+                                <span>{p.name.replace(/省$|市$|自治区$|特别行政区$|壮族|回族|维吾尔/g, '')}</span>
+                                <span className="text-emerald-500 font-black">{p.value}次</span>
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                    {hasSide && <div className="space-y-6">{sideCards}</div>}
                   </div>
-                  {hasSide && <div className="space-y-6">{sideCards}</div>}
+                  {linkedCards.length > 0 && (
+                    <div className={`grid gap-6 ${linkedCards.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+                      {linkedCards}
+                    </div>
+                  )}
                 </div>
               );
             })()}
