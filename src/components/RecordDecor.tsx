@@ -490,9 +490,10 @@ export function RecordDecorOverlay({
     <div className="pointer-events-none select-none absolute inset-0 z-20" aria-hidden="true">
       {tape && (
         <div
-          className="absolute -top-2.5 sm:-top-3 left-1/2 -translate-x-1/2 w-28 sm:w-44 h-[18px] sm:h-6 -rotate-[1.2deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.08)] opacity-90"
+          className="absolute -top-1 -left-5 sm:-top-1.5 sm:-left-6 w-20 sm:w-24 h-5 sm:h-[22px] -rotate-[35deg] drop-shadow-[0_1px_2px_rgba(15,23,42,0.10)] opacity-95"
           style={{
             ...tape.style,
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
             clipPath:
               'polygon(0% 0%, 98% 0%, 100% 16%, 97.5% 34%, 100% 50%, 97.5% 68%, 100% 84%, 98% 100%, 2% 100%, 0% 84%, 2.5% 68%, 0% 50%, 2.5% 34%, 0% 16%)',
           }}
