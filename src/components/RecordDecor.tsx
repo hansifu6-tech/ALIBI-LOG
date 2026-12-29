@@ -651,7 +651,7 @@ export function DayStampModal({
           </div>
         </div>
 
-        <div className="px-4 pt-3 pb-2 flex gap-1.5 overflow-x-auto shrink-0">
+        <div className="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 shrink-0">
           {themes.map((t) => {
             const active = theme === t.id;
             return (
