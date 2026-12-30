@@ -1146,7 +1146,7 @@ function TimelineViewInner({
                                           {[1, 2, 3, 4, 5].map(s => (
                                             <span 
                                               key={s} 
-                                              style={{ fontSize: '10px', lineHeight: 1, color: s <= score ? (isFood ? '#f59e0b' : '#a855f7') : '#d1d5db' }}
+                                              style={{ fontSize: '10px', lineHeight: 1, color: s <= score ? '#f59e0b' : '#d1d5db' }}
                                             >★</span>
                                           ))}
                                         </div>
