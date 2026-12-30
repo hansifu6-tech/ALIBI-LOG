@@ -202,31 +202,7 @@ export function GlobalFilter({
         </div>
 
         {isExpanded && relatedSubTags.length > 0 && (
-          <div className="px-3.5 pb-3 pt-2.5 border-t border-dashed border-slate-200/80 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isParentSelected) setSelectedFunctionIds((prev) => [...prev, parentTag.id]);
-                  const ids = relatedSubTags.map((t) => t.id);
-                  setSelectedSubTagIds((prev) => [...new Set([...prev, ...ids])]);
-                }}
-                className="text-[11px] font-semibold text-slate-400 hover:text-blue-600 transition-colors"
-              >
-                全选
-              </button>
-              <span className="text-slate-200 text-[10px]">|</span>
-              <button
-                type="button"
-                onClick={() => {
-                  const ids = relatedSubTags.map((t) => t.id);
-                  setSelectedSubTagIds((prev) => prev.filter((id) => !ids.includes(id)));
-                }}
-                className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
-              >
-                清空
-              </button>
-            </div>
+          <div className="px-3.5 pb-3 pt-2.5 border-t border-dashed border-slate-200/80 animate-in fade-in slide-in-from-top-1 duration-150">
             <div className="flex flex-wrap gap-1.5">
               {relatedSubTags.map((tag) => {
                 const active = selectedSubTagIds.includes(tag.id);
@@ -339,30 +315,7 @@ export function GlobalFilter({
               </div>
 
               {globalExpanded && (
-                <div className="px-3.5 pb-3 pt-2.5 border-t border-dashed border-slate-200/80 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const ids = globalTags.map((t) => t.id);
-                        setSelectedSubTagIds((prev) => [...new Set([...prev, ...ids])]);
-                      }}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-blue-600 transition-colors"
-                    >
-                      全选
-                    </button>
-                    <span className="text-slate-200 text-[10px]">|</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const ids = globalTags.map((t) => t.id);
-                        setSelectedSubTagIds((prev) => prev.filter((tid) => !ids.includes(tid)));
-                      }}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
-                    >
-                      清空
-                    </button>
-                  </div>
+                <div className="px-3.5 pb-3 pt-2.5 border-t border-dashed border-slate-200/80 animate-in fade-in slide-in-from-top-1 duration-150">
                   <div className="flex flex-wrap gap-1.5">
                     {globalTags.map((tag) => {
                       const active = selectedSubTagIds.includes(tag.id);
