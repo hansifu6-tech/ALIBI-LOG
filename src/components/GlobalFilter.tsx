@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { FUNCTION_MAP } from '../types';
-import { X, SlidersHorizontal, CheckCircle2, ChevronDown } from 'lucide-react';
+import {
+  X,
+  SlidersHorizontal,
+  ChevronDown,
+  FileText,
+  Theater,
+  Utensils,
+  Luggage,
+  Glasses,
+  Globe,
+} from 'lucide-react';
 import type { RecordTag } from '../types';
 import { MEDIA_CATEGORIES } from './MediaFormSection';
 
@@ -14,6 +24,19 @@ interface GlobalFilterProps {
   selectedSubTagIds: string[];
   setSelectedSubTagIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
+
+type ModeKey = 'default' | 'theatre' | 'food' | 'travel' | 'media';
+
+const MODE_STYLE: Record<
+  ModeKey,
+  { color: string; tint: string; border: string; Icon: typeof FileText }
+> = {
+  default: { color: '#475569', tint: '#f1f5f9', border: '#cbd5e1', Icon: FileText },
+  theatre: { color: '#9333ea', tint: '#f3e8ff', border: '#d8b4fe', Icon: Theater },
+  food:    { color: '#ea580c', tint: '#ffedd5', border: '#fdba74', Icon: Utensils },
+  travel:  { color: '#059669', tint: '#d1fae5', border: '#6ee7b7', Icon: Luggage },
+  media:   { color: '#f43f5e', tint: '#ffe4e6', border: '#fda4af', Icon: Glasses },
+};
 
 export function GlobalFilter({
   counts,
@@ -68,7 +91,7 @@ export function GlobalFilter({
     }
   };
 
-  const toggleSubTag = (id: string, type: string) => {
+  const toggleSubTag = (id: string, type: ModeKey) => {
     const parentTag = functionTags.find(
       (t) =>
         (t.name === '演出模式' && type === 'theatre') ||
@@ -87,10 +110,7 @@ export function GlobalFilter({
     }
   };
 
-  const renderSection = (
-    parentName: string,
-    type: 'default' | 'theatre' | 'food' | 'travel' | 'media',
-  ) => {
+  const renderSection = (parentName: string, type: ModeKey) => {
     const parentTag = functionTags.find((t) => t.name === parentName);
     if (!parentTag) return null;
 
@@ -107,66 +127,83 @@ export function GlobalFilter({
 
     const selectedCount = relatedSubTags.filter((t) => selectedSubTagIds.includes(t.id)).length;
     const isExpanded = !!expanded[type];
-
-    let accentHex = '#6b7280';
-    if (type === 'theatre') accentHex = '#9333ea';
-    if (type === 'food') accentHex = '#ffa500';
-    if (type === 'travel') accentHex = '#10b981';
-    if (type === 'media') accentHex = '#f43f5e';
+    const { color, tint, border, Icon } = MODE_STYLE[type];
 
     return (
       <div
         key={parentTag.id}
-        className="section-container pb-4 mb-4 border-b border-gray-100 last:border-0 last:pb-0 last:mb-0"
+        className="rounded-2xl border transition-all overflow-hidden"
+        style={{
+          borderColor: isParentSelected ? border : '#e2e8f0',
+          backgroundColor: isParentSelected ? `${tint}55` : '#ffffff',
+        }}
       >
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => relatedSubTags.length > 0 && toggleExpand(type)}
-            className={`flex items-center gap-3 min-w-0 flex-1 text-left ${relatedSubTags.length > 0 ? 'cursor-pointer' : 'cursor-default'}`}
-          >
-            <div className="w-1.5 h-6 rounded-full shrink-0" style={{ backgroundColor: accentHex }} />
-            <h4 className="text-lg font-black text-gray-800 tracking-tight leading-none truncate">
-              {parentName}
-              {counts && <span className="ml-2 text-sm text-slate-400">{counts[parentTag.id]}</span>}
-            </h4>
-            {relatedSubTags.length > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 shrink-0">
-                {selectedCount > 0 ? (
-                  <span style={{ color: accentHex }}>已选 {selectedCount}</span>
-                ) : (
-                  <span>{relatedSubTags.length} 项</span>
-                )}
-                <ChevronDown
-                  size={15}
-                  className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-                />
-              </span>
-            )}
-          </button>
+        <div
+          onClick={() => relatedSubTags.length > 0 && toggleExpand(type)}
+          className={`px-3.5 py-2.5 flex items-center justify-between gap-2.5 select-none ${
+            relatedSubTags.length > 0 ? 'cursor-pointer' : 'cursor-default'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: tint, color }}
+            >
+              <Icon size={16} />
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[14px] font-bold text-slate-800 truncate">{parentName}</span>
+              {counts && counts[parentTag.id] != null && (
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {counts[parentTag.id]}
+                </span>
+              )}
+              {relatedSubTags.length > 0 && (
+                <span
+                  className="text-[11px] font-semibold shrink-0"
+                  style={{ color: selectedCount > 0 ? color : '#94a3b8' }}
+                >
+                  {selectedCount > 0
+                    ? `已选 ${selectedCount}/${relatedSubTags.length}`
+                    : `${relatedSubTags.length} 项`}
+                </span>
+              )}
+            </div>
+          </div>
 
-          <button
-            type="button"
-            aria-label={parentName}
-            aria-pressed={isParentSelected}
-            onClick={() => toggleFunction(parentTag.id)}
-            className={`p-2 rounded-xl transition-all border-2 flex items-center justify-center shrink-0 ${
-              isParentSelected
-                ? 'border-transparent text-white shadow-lg'
-                : 'bg-white border-slate-200 text-slate-300 hover:border-slate-300 hover:text-slate-400'
-            }`}
-            style={{
-              backgroundColor: isParentSelected ? accentHex : undefined,
-              boxShadow: isParentSelected ? `0 4px 12px ${accentHex}40` : undefined,
-            }}
-          >
-            <CheckCircle2 size={22} />
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            {relatedSubTags.length > 0 && (
+              <ChevronDown
+                size={15}
+                className={`text-slate-400 transition-transform duration-200 ${
+                  isExpanded ? 'rotate-180' : ''
+                }`}
+              />
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-label={parentName}
+              aria-checked={isParentSelected}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFunction(parentTag.id);
+              }}
+              className="relative w-9 h-5 rounded-full transition-colors duration-200 focus:outline-none shrink-0"
+              style={{ backgroundColor: isParentSelected ? color : '#e2e8f0' }}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                  isParentSelected ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         {isExpanded && relatedSubTags.length > 0 && (
-          <div className="mt-3 pl-4.5 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
-            <div className="flex gap-2">
+          <div className="px-3.5 pb-3 pt-2.5 border-t border-dashed border-slate-200/80 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -174,22 +211,23 @@ export function GlobalFilter({
                   const ids = relatedSubTags.map((t) => t.id);
                   setSelectedSubTagIds((prev) => [...new Set([...prev, ...ids])]);
                 }}
-                className="px-2 py-0.5 bg-gray-50 rounded-md text-[10px] font-bold text-gray-500/80 hover:text-blue-500 transition-colors border border-gray-100"
+                className="text-[11px] font-semibold text-slate-400 hover:text-blue-600 transition-colors"
               >
                 全选
               </button>
+              <span className="text-slate-200 text-[10px]">|</span>
               <button
                 type="button"
                 onClick={() => {
                   const ids = relatedSubTags.map((t) => t.id);
                   setSelectedSubTagIds((prev) => prev.filter((id) => !ids.includes(id)));
                 }}
-                className="px-2 py-0.5 bg-gray-50 rounded-md text-[10px] font-bold text-gray-500/80 hover:text-red-500 transition-colors border border-gray-100"
+                className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
               >
-                全不选
+                清空
               </button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {relatedSubTags.map((tag) => {
                 const active = selectedSubTagIds.includes(tag.id);
                 return (
@@ -197,20 +235,16 @@ export function GlobalFilter({
                     key={tag.id}
                     type="button"
                     onClick={() => toggleSubTag(tag.id, type)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all border flex items-center gap-1 ${
                       active
-                        ? 'text-white border-transparent shadow-md'
+                        ? 'text-white border-transparent shadow-sm'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                     }`}
-                    style={
-                      active
-                        ? { backgroundColor: accentHex, boxShadow: `0 2px 6px ${accentHex}40` }
-                        : undefined
-                    }
+                    style={active ? { backgroundColor: color } : undefined}
                   >
                     {tag.name}
                     {counts && counts[tag.id] != null && (
-                      <span className="opacity-70"> {counts[tag.id]}</span>
+                      <span className="opacity-70">{counts[tag.id]}</span>
                     )}
                   </button>
                 );
@@ -229,33 +263,38 @@ export function GlobalFilter({
   const globalExpanded = !!expanded.global;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
-        className="w-full max-w-md bg-white rounded-[32px] shadow-2xl border border-white/20 flex flex-col max-h-[85dvh] overflow-hidden animate-in zoom-in-95 duration-200"
+        className="w-full max-w-md bg-white rounded-[28px] shadow-2xl border border-slate-200/80 flex flex-col max-h-[85dvh] overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-6 border-b border-gray-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-50 text-blue-600 rounded-2xl">
-              <SlidersHorizontal size={20} />
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+              <SlidersHorizontal size={18} />
             </div>
             <div>
-              <h3 className="text-xl font-black text-gray-800 tracking-tight">标签筛选</h3>
-              <p className="text-xs font-medium text-gray-400">分模块查看记录</p>
+              <h3 className="text-[17px] font-extrabold text-slate-800 tracking-tight leading-tight">
+                标签筛选
+              </h3>
+              <p className="text-[11px] font-medium text-slate-400">分模块与标签查看记录</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"
+            className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-colors"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Content Area */}
-        <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
+        <div className="px-5 py-4 overflow-y-auto custom-scrollbar flex-1 space-y-2">
           {renderSection('普通模式', 'default')}
           {renderSection('演出模式', 'theatre')}
           {renderSection('美食模式', 'food')}
@@ -264,54 +303,67 @@ export function GlobalFilter({
 
           {/* Global Tags Section */}
           {globalTags.length > 0 && (
-            <div className="section-container pb-4 mb-4 border-b border-gray-100 last:border-0 last:pb-0 last:mb-0">
-              <button
-                type="button"
+            <div
+              className="rounded-2xl border transition-all overflow-hidden"
+              style={{
+                borderColor: globalSelectedCount > 0 ? '#93c5fd' : '#e2e8f0',
+                backgroundColor: globalSelectedCount > 0 ? '#eff6ff77' : '#ffffff',
+              }}
+            >
+              <div
                 onClick={() => toggleExpand('global')}
-                className="w-full flex items-center gap-3 text-left cursor-pointer"
+                className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
               >
-                <div className="w-1.5 h-6 rounded-full bg-blue-500 shrink-0" />
-                <h4 className="text-lg font-black text-gray-800 tracking-tight leading-none">
-                  🌐 全局标签
-                </h4>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400">
-                  {globalSelectedCount > 0 ? (
-                    <span className="text-blue-600">已选 {globalSelectedCount}</span>
-                  ) : (
-                    <span>{globalTags.length} 项</span>
-                  )}
-                  <ChevronDown
-                    size={15}
-                    className={`transition-transform duration-200 ${globalExpanded ? 'rotate-180' : ''}`}
-                  />
-                </span>
-              </button>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <Globe size={16} />
+                  </div>
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <span className="text-[14px] font-bold text-slate-800">全局标签</span>
+                    <span
+                      className="text-[11px] font-semibold"
+                      style={{ color: globalSelectedCount > 0 ? '#2563eb' : '#94a3b8' }}
+                    >
+                      {globalSelectedCount > 0
+                        ? `已选 ${globalSelectedCount}/${globalTags.length}`
+                        : `${globalTags.length} 项`}
+                    </span>
+                  </div>
+                </div>
+                <ChevronDown
+                  size={15}
+                  className={`text-slate-400 transition-transform duration-200 ${
+                    globalExpanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </div>
 
               {globalExpanded && (
-                <div className="mt-3 pl-4.5 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
-                  <div className="flex gap-2">
+                <div className="px-3.5 pb-3 pt-2.5 border-t border-dashed border-slate-200/80 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         const ids = globalTags.map((t) => t.id);
                         setSelectedSubTagIds((prev) => [...new Set([...prev, ...ids])]);
                       }}
-                      className="px-2 py-0.5 bg-gray-50 rounded-md text-[10px] font-bold text-gray-500/80 hover:text-blue-500 transition-colors border border-gray-100"
+                      className="text-[11px] font-semibold text-slate-400 hover:text-blue-600 transition-colors"
                     >
                       全选
                     </button>
+                    <span className="text-slate-200 text-[10px]">|</span>
                     <button
                       type="button"
                       onClick={() => {
                         const ids = globalTags.map((t) => t.id);
                         setSelectedSubTagIds((prev) => prev.filter((tid) => !ids.includes(tid)));
                       }}
-                      className="px-2 py-0.5 bg-gray-50 rounded-md text-[10px] font-bold text-gray-500/80 hover:text-red-500 transition-colors border border-gray-100"
+                      className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
                     >
-                      全不选
+                      清空
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {globalTags.map((tag) => {
                       const active = selectedSubTagIds.includes(tag.id);
                       return (
@@ -325,15 +377,15 @@ export function GlobalFilter({
                                 : [...selectedSubTagIds, tag.id],
                             )
                           }
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5 ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all border flex items-center gap-1 ${
                             active
-                              ? 'text-white border-transparent shadow-md bg-gradient-to-r from-blue-600 to-indigo-500'
+                              ? 'text-white border-transparent shadow-sm bg-blue-600'
                               : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                           }`}
                         >
                           {tag.name}
                           {counts && counts[tag.id] != null && (
-                            <span className="opacity-70"> {counts[tag.id]}</span>
+                            <span className="opacity-70">{counts[tag.id]}</span>
                           )}
                         </button>
                       );
@@ -345,8 +397,8 @@ export function GlobalFilter({
           )}
 
           {(!isTheaterMode || !isFoodMode || !isTravelMode || !isMediaMode) && (
-            <div className="mt-4 p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50">
-              <p className="text-[10px] text-blue-500/70 font-bold text-center">
+            <div className="pt-1">
+              <p className="text-[11px] text-slate-400 font-medium text-center">
                 更多模式可在【功能实验室】中开启
               </p>
             </div>
@@ -354,34 +406,36 @@ export function GlobalFilter({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-6 bg-gray-50/80 border-t border-gray-100 shrink-0 flex gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedFunctionIds([]);
-              setSelectedSubTagIds([]);
-            }}
-            className="flex-1 py-4 text-sm font-black uppercase tracking-widest text-slate-400 hover:text-red-500 transition-colors border-2 border-transparent hover:border-red-100 rounded-xl"
-          >
-            全不选
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedFunctionIds(functionTags.map((t) => t.id));
-              setSelectedSubTagIds([
-                ...subTags.map((t) => t.id),
-                ...(isMediaMode ? mediaSubIds : []),
-              ]);
-            }}
-            className="flex-1 py-4 text-sm font-black uppercase tracking-widest text-slate-500 hover:text-blue-600 transition-colors border-2 border-transparent hover:border-blue-100 rounded-xl"
-          >
-            全选
-          </button>
+        <div className="px-5 py-3 bg-slate-50/80 border-t border-slate-100 shrink-0 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedFunctionIds([]);
+                setSelectedSubTagIds([]);
+              }}
+              className="px-3 py-2 text-xs font-bold text-slate-500 hover:text-rose-500 hover:bg-rose-50/70 rounded-xl transition-colors"
+            >
+              全不选
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedFunctionIds(functionTags.map((t) => t.id));
+                setSelectedSubTagIds([
+                  ...subTags.map((t) => t.id),
+                  ...(isMediaMode ? mediaSubIds : []),
+                ]);
+              }}
+              className="px-3 py-2 text-xs font-bold text-slate-600 hover:text-blue-600 hover:bg-blue-50/70 rounded-xl transition-colors"
+            >
+              全选
+            </button>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex-[2] py-4 bg-gradient-to-r from-blue-600 to-indigo-500 hover:brightness-105 text-white rounded-xl font-black shadow-lg shadow-indigo-500/25 active:scale-[0.98] text-base uppercase tracking-widest transition-all"
+            className="px-7 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-500 hover:brightness-105 text-white rounded-xl font-bold shadow-md shadow-indigo-500/20 active:scale-[0.98] text-sm transition-all"
           >
             保存设置
           </button>
