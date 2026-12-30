@@ -505,7 +505,8 @@ export function MediaFormSection({
         </div>
       )}
 
-      {/* 3. 封面 + 独立创作者胶囊 + 基础信息（无外框，模块化平铺） */}
+      {/* 3. 作品元数据容器（封面 + 创作者 + 年份/国家/语言 + 题材 + 阅读语言/观看方式） */}
+      <div className="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/60 space-y-3.5">
       <div className="flex gap-3.5 items-start">
         {value.coverUrl && (
           <div className="relative shrink-0 group">
@@ -681,7 +682,7 @@ export function MediaFormSection({
       )}
 
       {value.category === 'movie' && (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between pt-1.5 border-t border-amber-200/50">
           <span className="text-xs font-bold text-gray-600">观看方式</span>
           <div className="flex gap-2">
             <button
@@ -721,10 +722,11 @@ export function MediaFormSection({
           </div>
         </div>
       )}
+      </div>
 
-      {/* 6. 复用美食/演出同款 0.1 精度评分组件 */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-bold text-gray-600">⭐ 个人评分</label>
+      {/* 6. 复用美食/演出同款 0.1 精度评分组件（与全局标签、感想同层级字号） */}
+      <div className="space-y-2">
+        <label className="block text-sm font-bold text-gray-700">⭐ 个人评分</label>
         {renderRating(value.score || 0, (val) =>
           onChange({ ...value, score: val > 0 ? val : undefined }),
         )}
