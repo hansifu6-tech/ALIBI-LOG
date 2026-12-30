@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
 import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
 import { supabase } from '../supabase';
@@ -589,10 +589,6 @@ function CalendarInner({
           >
             <span>{currentMonth.getFullYear()}年</span>
             <span>{currentMonth.getMonth() + 1}月</span>
-            <ChevronDown
-              size={16}
-              className={`text-slate-400 transition-transform duration-200 ${monthPickerOpen ? 'rotate-180 text-indigo-500' : ''}`}
-            />
           </button>
 
           {monthPickerOpen && (
