@@ -2230,6 +2230,7 @@ export function RecordModal({
                 )}
                 {/* Normal Mode: Address/Location Field */}
                 {(activeTab === 'general' || activeTab === 'media') && (
+                  <div data-tone={activeTab === 'media' ? 'amber' : undefined}>
                   <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'}>
                     {/* Province / City selectors + auto-locate */}
                     <div className="flex gap-2 items-center">
@@ -2239,7 +2240,7 @@ export function RecordModal({
                           setNormalProvince(e.target.value);
                           setNormalCity('全国');
                         }}
-                        className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400"
+                        className={`flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 ${activeTab === 'media' ? 'focus:ring-rose-400' : 'focus:ring-blue-400'}`}
                       >
                         <option value="">选择省份</option>
                         {provinceData.map(p => (
@@ -2250,7 +2251,7 @@ export function RecordModal({
                         value={normalCity}
                         onChange={(e) => setNormalCity(e.target.value)}
                         disabled={!normalProvince}
-                        className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400 disabled:opacity-50"
+                        className={`flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 disabled:opacity-50 ${activeTab === 'media' ? 'focus:ring-rose-400' : 'focus:ring-blue-400'}`}
                       >
                         <option value="全国">选择城市</option>
                         {normalProvince && provinceData.find(p => p.name === normalProvince)?.cities.map(c => (
@@ -2261,7 +2262,7 @@ export function RecordModal({
                         type="button"
                         onClick={handleNormalManualLocation}
                         disabled={isNormalLocationLoading}
-                        className="shrink-0 p-2.5 rounded-xl border border-gray-200  bg-white  text-blue-500 hover:bg-blue-50  transition-all active:scale-95 disabled:opacity-50"
+                        className={`shrink-0 p-2.5 rounded-xl border border-gray-200  bg-white  transition-all active:scale-95 disabled:opacity-50 ${activeTab === 'media' ? 'text-rose-500 hover:bg-rose-50' : 'text-blue-500 hover:bg-blue-50'}`}
                         title="自动定位"
                       >
                         <LocateFixed size={16} className={isNormalLocationLoading ? 'animate-spin' : ''} />
@@ -2277,7 +2278,7 @@ export function RecordModal({
                           value={normalLocationName}
                           onChange={e => handleNormalPoiSearch(e.target.value)}
                           onFocus={() => { if (normalSuggestions.length > 0) setShowNormalSuggestions(true); }}
-                          className="w-full pl-9 pr-3 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400"
+                          className={`w-full pl-9 pr-3 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 ${activeTab === 'media' ? 'focus:ring-rose-400' : 'focus:ring-blue-400'}`}
                           placeholder="搜索地点名称..."
                         />
                       </div>
@@ -2304,6 +2305,7 @@ export function RecordModal({
                       </div>
                     )}
                   </DetailGroup>
+                  </div>
                 )}
 
                 {activeTab !== 'travel' && (
