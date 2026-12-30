@@ -531,7 +531,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
                     <Sparkles size={15} className="text-rose-500" />
-                    瀑布流封面墙
+                    封面墙
                   </h2>
                   <span className="text-xs font-bold text-slate-400">{stats.covers.length} 张封面</span>
                 </div>
