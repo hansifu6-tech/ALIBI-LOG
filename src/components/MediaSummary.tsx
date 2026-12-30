@@ -300,6 +300,32 @@ export function MediaSummary({ records }: MediaSummaryProps) {
         { selector: '[data-export-chart="map"]', instance: mapChartRef.current, alt: '国家/地区文化版图' },
       ]);
 
+      // Inline all cover <img> elements as base64 Data URLs so the offscreen export iframe renders them crisply
+      const imgs = Array.from(clone.querySelectorAll<HTMLImageElement>('img'));
+      await Promise.all(
+        imgs.map(async (img) => {
+          img.removeAttribute('loading');
+          img.decoding = 'sync';
+          const src = img.getAttribute('src') || '';
+          if (!src || src.startsWith('data:')) return;
+          try {
+            const absUrl = new URL(src, window.location.origin).toString();
+            const resp = await fetch(absUrl);
+            if (!resp.ok) return;
+            const blob = await resp.blob();
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            if (dataUrl) img.src = dataUrl;
+          } catch {
+            // Keep original src as fallback
+          }
+        }),
+      );
+
       const catLabel = catFilter === 'all' ? '全部类别' : getMediaCategoryMeta(catFilter).label;
       prependExportHeader(clone, '书影音总结', `${rangeLabel} · ${catLabel}`, '#f43f5e');
 
