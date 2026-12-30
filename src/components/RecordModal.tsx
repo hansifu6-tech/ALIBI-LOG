@@ -1936,9 +1936,18 @@ export function RecordModal({
           ) : (
             <div className="space-y-4">
               <div className="space-y-4 border-b border-gray-100  pb-4">
+                {activeTab === 'media' ? (
+                  <MediaFormSection
+                    title={specialTitle}
+                    onTitleChange={setSpecialTitle}
+                    value={mediaMeta}
+                    onChange={setMediaMeta}
+                    renderRating={(val, onChg) => <DecimalRating value={val} onChange={onChg} />}
+                  />
+                ) : (
                 <div className="space-y-3">
                   <label className={editorLabel}>
-                    {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : activeTab === 'media' ? '👓 作品名称' : '📝 事件名称'}
+                    {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : '📝 事件名称'}
                   </label>
                   
                   {activeTab === 'food' && (
@@ -2045,7 +2054,7 @@ export function RecordModal({
                       }}
                       className={editorInput}
                       style={{ '--tw-ring-color': themeColor } as any}
-                      placeholder={activeTab === 'food' ? "搜索店名或手动输入" : activeTab === 'theatre' ? "请输入演出名称" : activeTab === 'travel' ? "请输入旅行主题，如“春游江南”" : activeTab === 'media' ? "请输入书名 / 片名 / 专辑名（或在下方搜索自动填充）" : "请输入事件名称"}
+                      placeholder={activeTab === 'food' ? "搜索店名或手动输入" : activeTab === 'theatre' ? "请输入演出名称" : activeTab === 'travel' ? "请输入旅行主题，如“春游江南”" : "请输入事件名称"}
                       maxLength={30}
                     />
                     
@@ -2075,6 +2084,7 @@ export function RecordModal({
                     )}
                   </div>
                 </div>
+                )}
 
                 {activeTab === 'food' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1 duration-300">
@@ -2285,6 +2295,7 @@ export function RecordModal({
                 </div>
                 )}
 
+                {activeTab !== 'media' && (
                 <div className="space-y-3">
                   {tagControls('mode','当前模式标签')}
                   <div className="flex flex-wrap gap-2">
@@ -2437,6 +2448,7 @@ export function RecordModal({
                     );
                   })()}
                 </div>
+                )}
 
                 {/* ── Phase 210: Global Tags Section ── */}
                 <div className="space-y-3">
@@ -2551,18 +2563,6 @@ export function RecordModal({
                     );
                   })()}
                 </div>
-
-                {/* --- MEDIA MODE DYNAMIC FORM --- */}
-                {activeTab === 'media' && (
-                  <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                    <MediaFormSection
-                      title={specialTitle}
-                      onTitleChange={setSpecialTitle}
-                      value={mediaMeta}
-                      onChange={setMediaMeta}
-                    />
-                  </div>
-                )}
 
                 {/* --- TRAVEL MODE DYNAMIC FORM --- */}
                 {activeTab === 'travel' && (
