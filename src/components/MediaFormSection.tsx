@@ -169,6 +169,25 @@ export function MediaFormSection({
   // Suppress auto-search immediately after user picks a candidate or when modal loads existing title
   const skipAutoSearchRef = useRef(true);
   const searchAbortRef = useRef<AbortController | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showDropdown) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowDropdown(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showDropdown]);
 
   const catMeta = getMediaCategoryMeta(value.category);
   const creatorList = normalizeCreatorList(value.creators);
@@ -373,7 +392,7 @@ export function MediaFormSection({
       </div>
 
       {/* 2. 合并的作品名称 + 自动防抖联想检索框 */}
-      <div className="space-y-2 relative">
+      <div ref={searchBoxRef} className="space-y-2 relative">
         <div className="flex items-center justify-between">
           <label className="text-sm font-bold text-gray-700">作品名称</label>
           <button
