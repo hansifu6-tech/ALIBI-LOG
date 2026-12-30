@@ -94,7 +94,9 @@ async function cleanWithDeepSeek(input: {
         ? STANDARD_VIDEO_GENRES
         : input.category === 'music'
           ? STANDARD_MUSIC_GENRES
-          : ['文学', '科技', '文化', '生活', '喜剧', '历史', '商业', '艺术', '角色扮演', '动作冒险', '策略解谜', '独立游戏'];
+          : input.category === 'podcast'
+            ? ['文化', '闲聊', '科技', '商业', '历史', '社会', '心理', '喜剧', '影视书评', '生活方式']
+            : ['角色扮演', '动作冒险', '策略解谜', '独立游戏', '模拟经营', '叙事互动', '射击', '体育竞速'];
 
   const prompt = `你是书影音数据标准化清洗官。请根据以下作品信息（结合你的可靠常识），输出严格 JSON，不要包含任何多余文字：
 作品类型: ${input.category}

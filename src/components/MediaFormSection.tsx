@@ -34,6 +34,31 @@ export const MEDIA_CATEGORIES: {
 
 export const READING_LANGUAGES = ['中文', '英文', '日文', '法文', '德文', '其他'];
 
+export const STANDARD_GENRES_BY_CATEGORY: Record<MediaCategory, string[]> = {
+  book: ['小说', '文学', '社科', '历史', '哲学', '传记', '科幻', '悬疑推理', '心理', '商业经济', '科普', '艺术设计', '随笔散文', '诗歌戏剧', '漫画绘本'],
+  movie: ['剧情', '喜剧', '动作', '科幻', '悬疑', '惊悚', '爱情', '动画', '纪录片', '犯罪', '奇幻', '冒险', '战争', '历史', '家庭', '音乐', '恐怖'],
+  tv: ['剧情', '喜剧', '动作', '科幻', '悬疑', '惊悚', '爱情', '动画', '纪录片', '犯罪', '奇幻', '冒险', '战争', '历史', '家庭', '综艺'],
+  music: ['流行', '华语流行', '摇滚', '独立/另类', '民谣', '爵士', '古典', '电子', '嘻哈说唱', 'R&B', '原声配乐', '轻音乐'],
+  podcast: ['文化', '闲聊', '科技', '商业', '历史', '社会', '心理', '喜剧', '影视书评', '生活方式'],
+  game: ['角色扮演', '动作冒险', '策略解谜', '独立游戏', '模拟经营', '叙事互动', '射击', '体育竞速'],
+};
+
+function filterToStandardGenres(category: MediaCategory, raw?: string[]): string[] {
+  if (!raw?.length) return [];
+  const allowed = STANDARD_GENRES_BY_CATEGORY[category] || [];
+  const out: string[] = [];
+  for (const g of raw) {
+    if (allowed.includes(g) && !out.includes(g)) {
+      out.push(g);
+    } else {
+      // Fuzzy match (e.g. "悬疑" -> "悬疑推理" for books)
+      const hit = allowed.find((a) => a.includes(g) || g.includes(a));
+      if (hit && !out.includes(hit)) out.push(hit);
+    }
+  }
+  return out;
+}
+
 export function getMediaCategoryMeta(cat?: MediaCategory) {
   return MEDIA_CATEGORIES.find((c) => c.id === cat) || MEDIA_CATEGORIES[0];
 }
@@ -192,7 +217,7 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
           ...value,
           creators: d.creators?.length ? d.creators : value.creators,
           year: d.year ?? value.year,
-          genres: d.genres?.length ? d.genres : value.genres,
+          genres: d.genres?.length ? filterToStandardGenres(value.category, d.genres) : value.genres,
           regions: d.regions?.length ? d.regions : value.regions,
           originalLanguage: d.originalLanguage || value.originalLanguage,
           readingLanguage: value.category === 'book' ? (value.readingLanguage || '中文') : undefined,
@@ -230,7 +255,7 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
       ...value,
       creators: detailed.creators || [],
       year: detailed.year,
-      genres: detailed.genres || [],
+      genres: filterToStandardGenres(value.category, detailed.genres),
       regions: detailed.regions || [],
       originalLanguage: detailed.originalLanguage || undefined,
       readingLanguage: value.category === 'book' ? (detailed.readingLanguage || '中文') : undefined,
@@ -477,7 +502,7 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
                 className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200/70 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
               />
             </div>
-            <div>
+            <div className="col-span-2">
               <label className="block text-[11px] font-bold text-slate-500 mb-1">
                 {value.category === 'book' ? '原著语言' : '原声语言'}
               </label>
@@ -489,16 +514,45 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
                 className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200/70 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">题材/流派</label>
-              <input
-                type="text"
-                value={(value.genres || []).join(' / ')}
-                onChange={(e) => onChange({ ...value, genres: parseTags(e.target.value) })}
-                placeholder="如 文学 / 科幻"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200/70 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
-              />
-            </div>
+          </div>
+        </div>
+
+        {/* 固定标准题材/流派（多选胶囊，自动勾选 + 可手动点选） */}
+        <div className="space-y-1.5 pt-1.5 border-t border-amber-200/50">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500">题材 / 流派（可多选）</span>
+            {value.genres && value.genres.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onChange({ ...value, genres: [] })}
+                className="text-[10px] font-bold text-slate-400 hover:text-rose-500"
+              >
+                清空
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(STANDARD_GENRES_BY_CATEGORY[value.category] || []).map((g) => {
+              const active = (value.genres || []).includes(g);
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    const prev = value.genres || [];
+                    const next = active ? prev.filter((x) => x !== g) : [...prev, g];
+                    onChange({ ...value, genres: next });
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                    active
+                      ? 'bg-amber-700 text-white border-amber-700 shadow-xs'
+                      : 'bg-white text-slate-600 border-amber-200/70 hover:bg-amber-50'
+                  }`}
+                >
+                  {g}
+                </button>
+              );
+            })}
           </div>
         </div>
 
