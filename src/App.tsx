@@ -217,13 +217,22 @@ function App() {
       return true;
     });
     
-    if(!selection.filtered)return gatedRecords
+    const selectedMediaCats = selectedSubTagIds
+      .filter((id) => id.startsWith('media:'))
+      .map((id) => id.slice(6));
+
+    if(!selection.filtered && selectedMediaCats.length === 0)return gatedRecords
     return gatedRecords.filter(event=>{
       if(event.type==='daily')return true
+      if(event.parent_tag==='书影音模式' && selectedMediaCats.length > 0){
+        const cat = (event.extra_data as any)?.category || 'book';
+        if(!selectedMediaCats.includes(cat)) return false;
+      }
+      if(!selection.filtered) return true;
       return selection.matches(event.parent_tag||'普通模式',(id,name)=>
         event.tagIds?.includes(id)||(!event.tagIds?.length&&event.tag_names?.includes(name)))
     })
-  },[records,selection,isTheaterMode,isHabitMode,isFoodMode,isTravelMode,isMediaMode])
+  },[records,selection,selectedSubTagIds,isTheaterMode,isHabitMode,isFoodMode,isTravelMode,isMediaMode])
 
   const handleOpenModal = (date: Date | null, recordToEdit?: { record: CalendarRecord; dateStr: string }) => {
     setSelectedDate(date);

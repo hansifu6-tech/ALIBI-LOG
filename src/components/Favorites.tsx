@@ -604,20 +604,29 @@ function Shelf({
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex gap-1.5 flex-wrap items-center">
                   {[
-                    { key: '', label: '全部', count: visible.length },
-                    { key: 'todo', label: '待体验', count: todoCount },
-                    { key: 'again', label: '值得再来', count: againCount },
-                  ].map((item) => (
-                    <button
-                      key={item.label}
-                      className="shelf-status-pill"
-                      aria-pressed={status === item.key}
-                      onClick={() => filter(item.key)}
-                    >
-                      <span>{item.label}</span>
-                      <span className="shelf-count">{item.count}</span>
-                    </button>
-                  ))}
+                    { key: '', label: '全部', count: visible.length, color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' },
+                    { key: 'todo', label: '待体验', count: todoCount, color: '#ea580c', bg: '#fff7ed', border: '#fdba74' },
+                    { key: 'again', label: '值得再来', count: againCount, color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' },
+                  ].map((item) => {
+                    const active = status === item.key
+                    return (
+                      <button
+                        key={item.label}
+                        className="shelf-status-pill"
+                        aria-pressed={active}
+                        style={active ? { backgroundColor: item.bg, color: item.color, borderColor: item.border } : undefined}
+                        onClick={() => filter(item.key)}
+                      >
+                        <span>{item.label}</span>
+                        <span
+                          className="shelf-count"
+                          style={active ? { backgroundColor: item.color + '1f', color: item.color } : undefined}
+                        >
+                          {item.count}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
                 <div className="shelf-segmented" role="group" aria-label="视图切换">
                   <button aria-pressed={!map} onClick={()=>setMap(false)}>☷ 列表</button>
@@ -630,6 +639,7 @@ function Shelf({
                   <button
                     className="shelf-cat-pill"
                     aria-pressed={!kind}
+                    style={!kind ? { backgroundColor: '#eff6ff', color: '#2563eb', borderColor: '#93c5fd' } : undefined}
                     onClick={() => select('')}
                   >
                     全部类别
@@ -637,13 +647,18 @@ function Shelf({
                   {usedCategories.map((name) => {
                     const c = cats.find((x) => x.name === name)
                     const hue = c?.color || '#64748b'
+                    const active = kind === name
                     return (
                       <button
                         key={name}
                         className="shelf-cat-pill"
-                        aria-pressed={kind === name}
-                        style={{['--cat-hue' as string]: hue}}
-                        onClick={() => select(kind === name ? '' : name)}
+                        aria-pressed={active}
+                        style={
+                          active
+                            ? { backgroundColor: hue, color: '#ffffff', borderColor: hue }
+                            : { ['--cat-hue' as string]: hue }
+                        }
+                        onClick={() => select(active ? '' : name)}
                       >
                         <span>{c?.icon || '✨'}</span>
                         <span>{name}</span>
