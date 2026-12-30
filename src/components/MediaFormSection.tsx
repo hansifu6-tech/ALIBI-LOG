@@ -175,9 +175,11 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
     setAiFilling(true);
     setSearchError('');
     try {
-      const resp = await fetch(
-        `/api/media-search?ai=1&title=${encodeURIComponent(q)}&category=${encodeURIComponent(value.category)}`,
-      );
+      const params = new URLSearchParams({ ai: '1', title: q, category: value.category });
+      const existingCreators = creatorNamesText(value.creators);
+      if (existingCreators) params.set('creators', existingCreators);
+      if (value.year) params.set('year', String(value.year));
+      const resp = await fetch(`/api/media-search?${params.toString()}`);
       const json = await resp.json();
       if (!resp.ok || !json?.item) {
         setSearchError(json?.error || 'AI 补全失败，请检查 Vercel 是否配置 DEEPSEEK_API_KEY');
@@ -188,7 +190,7 @@ export function MediaFormSection({ title, onTitleChange, value, onChange }: Medi
         setAiBadge(true);
         onChange({
           ...value,
-          creators: d.creators || value.creators,
+          creators: d.creators?.length ? d.creators : value.creators,
           year: d.year ?? value.year,
           genres: d.genres?.length ? d.genres : value.genres,
           regions: d.regions?.length ? d.regions : value.regions,

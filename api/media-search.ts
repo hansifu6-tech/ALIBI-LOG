@@ -106,14 +106,14 @@ async function cleanWithDeepSeek(input: {
 原始杂乱标签: ${JSON.stringify(input.rawGenres || [])}
 简介: ${(input.brief || '').slice(0, 260)}
 
-请返回 JSON 字段：
+请返回 JSON 字段（尽量补全，不要轻易留空）：
 {
   "creators": [
-    { "name": "大陆最常用简体中文标准译名（不含国籍前缀如[美]）", "canonicalName": "外文标准原名（中文作者则填拼音或标准中文名），用于跨译名去重统计" }
+    { "name": "大陆最常用简体中文标准译名（不含国籍前缀如[美]）；若原始创作者已有名字必须保留", "canonicalName": "外文标准原名（中文作者则填标准中文名），用于跨译名去重统计" }
   ],
   "year": 4位整数年份或null（图书优先填该书首版或中文版出版年份，影视填上映/首播年份）,
-  "regions": ["标准简体中文国家或地区名，如 中国、美国、日本、英国、法国、秘鲁、中国香港、中国台湾，最多2个"],
-  "originalLanguage": "标准简体中文语言名，如 中文、英语、日语、法语、西班牙语、德语、俄语、韩语、意大利语、粤语",
+  "regions": ["标准简体中文国家或地区名，如 中国、美国、日本、英国、法国、秘鲁、中国香港、中国台湾，最多2个；若作者为中国大陆常见中文姓名且无外国前缀，填[\"中国\"]"],
+  "originalLanguage": "标准简体中文语言名，如 中文、英语、日语、法语、西班牙语、德语、俄语、韩语、意大利语、粤语；中国作者作品填\"中文\"",
   "genres": ["严格仅从以下列表中选1-2个最贴切的分类，禁止自造词: ${allowedGenres.join('、')}"]
 }`;
 
@@ -471,11 +471,15 @@ export default async function handler(req: any, res: any) {
     if (req.query?.ai === '1') {
       const title = pickText(req.query?.title);
       const category = pickText(req.query?.category) || 'book';
+      const rawCreators = pickText(req.query?.creators)
+        ? pickText(req.query?.creators).split(/[,，、/|]/).map((s) => s.trim()).filter(Boolean)
+        : undefined;
+      const rawYear = pickYear(req.query?.year);
       if (!title) return res.status(400).json({ error: '请先输入作品名称' });
       if (!process.env.DEEPSEEK_API_KEY) {
         return res.status(400).json({ error: '尚未在 Vercel 配置 DEEPSEEK_API_KEY' });
       }
-      const ai = await cleanWithDeepSeek({ category, title });
+      const ai = await cleanWithDeepSeek({ category, title, rawCreators, rawYear });
       if (!ai) return res.status(502).json({ error: 'AI 补全暂时不可用，请手动填写' });
       return res.status(200).json({
         item: {
@@ -483,7 +487,7 @@ export default async function handler(req: any, res: any) {
           category,
           source: 'ai',
           creators: ai.creators || [],
-          year: ai.year,
+          year: ai.year ?? rawYear,
           genres: ai.genres || [],
           regions: ai.regions || [],
           originalLanguage: ai.originalLanguage,
