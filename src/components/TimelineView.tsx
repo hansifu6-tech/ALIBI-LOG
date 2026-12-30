@@ -300,7 +300,7 @@ function TimelineViewInner({
       case '旅行模式':
         return <Palmtree size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#10b981' }} />;
       case '书影音模式':
-        return <Glasses size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#b45309' }} />;
+        return <Glasses size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#f43f5e' }} />;
       default:
         return <Sticker size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#94a3b8' }} />;
     }
@@ -1130,7 +1130,7 @@ function TimelineViewInner({
 
                               return (
                                 <div
-                                  className="mt-3 flex items-start gap-3.5 py-3 px-3.5 bg-amber-50/40 rounded-lg border border-amber-200/50 text-amber-900/80 [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current"
+                                  className="mt-3 flex items-start gap-3.5 py-3 px-3.5 bg-rose-50/40 rounded-lg border border-rose-200/50 text-rose-900/80 [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current"
                                   style={getCardBoxStyle(record.color)}
                                 >
                                   {extra.coverUrl && (

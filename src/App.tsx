@@ -361,7 +361,7 @@ function App() {
                     {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
                     {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
-                    {isMediaMode && <button data-tone="amber" onClick={()=>navigate('/media-summary')}><Glasses className="text-amber-700"/>书影音总结</button>}
+                    {isMediaMode && <button data-tone="amber" onClick={()=>navigate('/media-summary')}><Glasses className="text-rose-500"/>书影音总结</button>}
                     {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode||isMediaMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>

@@ -57,7 +57,7 @@ export const modulesConfig = {
     shortName: '书影音',
     enName: 'Books, Film & Music',
     icon: Glasses,
-    color: '#b45309', // Warm Caramel Book Brown
+    color: '#f43f5e', // Soft Rose
     toggleKey: 'alibi_media_mode',
     stateKey: 'isMediaMode',
     parentTagName: '书影音模式',

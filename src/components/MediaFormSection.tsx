@@ -360,8 +360,8 @@ export function MediaFormSection({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                   active
-                    ? 'bg-amber-700 text-white border-amber-700 shadow-sm'
-                    : 'bg-amber-50/60 text-amber-900/70 border-amber-200/70 hover:bg-amber-100/70'
+                    ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                    : 'bg-rose-50/60 text-rose-700/70 border-rose-200/70 hover:bg-rose-100/70'
                 }`}
               >
                 <Icon size={13} />
@@ -380,7 +380,7 @@ export function MediaFormSection({
             type="button"
             onClick={handleAiFill}
             disabled={aiFilling}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100/80 text-amber-800 hover:bg-amber-200/80 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100/80 text-rose-700 hover:bg-rose-200/80 disabled:opacity-60 transition-colors"
           >
             {aiFilling ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
             AI 智能补全
@@ -400,7 +400,7 @@ export function MediaFormSection({
                 }
               }}
               placeholder={`输入${catMeta.label}名自动联想，或直接手动输入…`}
-              className="w-full p-3 pr-16 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-amber-600/25 focus:border-amber-600 outline-none text-sm text-slate-900 transition-all"
+              className="w-full p-3 pr-16 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-rose-500/25 focus:border-rose-500 outline-none text-sm text-slate-900 transition-all"
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {title && (
@@ -423,7 +423,7 @@ export function MediaFormSection({
                 title="立即搜索"
                 onClick={() => void runSearch(title, value.category)}
                 disabled={searching}
-                className="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
+                className="p-1.5 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 transition-colors"
               >
                 {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
               </button>
@@ -432,19 +432,19 @@ export function MediaFormSection({
         </div>
 
         {showDropdown && (
-          <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-amber-200/80 bg-white shadow-xl overflow-hidden max-h-64 overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-rose-200/80 bg-white shadow-xl overflow-hidden max-h-64 overflow-y-auto">
             {searching ? (
               <div className="p-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                <Loader2 size={14} className="animate-spin text-amber-700" />
+                <Loader2 size={14} className="animate-spin text-rose-500" />
                 正在联想检索…
               </div>
             ) : searchError ? (
-              <div className="p-3 text-xs text-amber-800 bg-amber-50/60 flex items-center justify-between gap-2">
+              <div className="p-3 text-xs text-rose-700 bg-rose-50/60 flex items-center justify-between gap-2">
                 <span>{searchError}</span>
                 <button
                   type="button"
                   onClick={() => setShowDropdown(false)}
-                  className="text-amber-700 font-bold shrink-0"
+                  className="text-rose-500 font-bold shrink-0"
                 >
                   关闭
                 </button>
@@ -456,7 +456,7 @@ export function MediaFormSection({
                     key={item.uuid || item.title}
                     type="button"
                     onClick={() => handlePickCandidate(item)}
-                    className="w-full p-2.5 flex items-start gap-2.5 text-left hover:bg-amber-50/60 transition-colors"
+                    className="w-full p-2.5 flex items-start gap-2.5 text-left hover:bg-rose-50/60 transition-colors"
                   >
                     {item.coverUrl ? (
                       <img
@@ -465,7 +465,7 @@ export function MediaFormSection({
                         className="w-9 h-12 rounded-md object-cover bg-slate-100 shrink-0 border border-slate-200/60"
                       />
                     ) : (
-                      <div className="w-9 h-12 rounded-md bg-amber-50 border border-amber-200/60 shrink-0 flex items-center justify-center text-amber-700/40">
+                      <div className="w-9 h-12 rounded-md bg-rose-50 border border-rose-200/60 shrink-0 flex items-center justify-center text-rose-500/40">
                         <catMeta.icon size={16} />
                       </div>
                     )}
@@ -485,7 +485,7 @@ export function MediaFormSection({
                       )}
                     </div>
                     {pickingUuid === item.uuid && (
-                      <Loader2 size={14} className="animate-spin text-amber-700 shrink-0 mt-1" />
+                      <Loader2 size={14} className="animate-spin text-rose-500 shrink-0 mt-1" />
                     )}
                   </button>
                 ))}
@@ -496,14 +496,14 @@ export function MediaFormSection({
       </div>
 
       {aiBadge && (
-        <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-700/80">
+        <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-500/80">
           <Sparkles size={12} />
           <span>已由 DeepSeek 自动标准化译名、国家、语言与分类（可自由微调）</span>
         </div>
       )}
 
       {/* 3. 作品元数据容器（封面 + 创作者 + 年份/国家/语言 + 题材 + 阅读语言/观看方式） */}
-      <div className="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/60 space-y-3.5">
+      <div className="p-3.5 rounded-2xl bg-rose-50/40 border border-rose-200/60 space-y-3.5">
       <div className="flex gap-3.5 items-start">
         {value.coverUrl && (
           <div className="relative shrink-0 group">
@@ -531,13 +531,13 @@ export function MediaFormSection({
               {creatorList.map((c, idx) => (
                 <span
                   key={`${c.name}-${idx}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200/80"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80"
                 >
                   <span>{c.name}</span>
                   <button
                     type="button"
                     onClick={() => removeCreator(idx)}
-                    className="text-amber-700/50 hover:text-rose-500 transition-colors"
+                    className="text-rose-500/50 hover:text-rose-500 transition-colors"
                     aria-label={`移除 ${c.name}`}
                   >
                     <X size={11} />
@@ -557,13 +557,13 @@ export function MediaFormSection({
                   }}
                   onBlur={addCreator}
                   placeholder={`+ 添加${catMeta.creatorLabel}`}
-                  className="w-28 px-2.5 py-1 rounded-full border border-dashed border-gray-300 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
+                  className="w-28 px-2.5 py-1 rounded-full border border-dashed border-gray-300 bg-white text-xs text-slate-700 focus:outline-none focus:border-rose-500"
                 />
                 {newCreatorInput.trim() && (
                   <button
                     type="button"
                     onClick={addCreator}
-                    className="p-1 rounded-full bg-amber-700 text-white"
+                    className="p-1 rounded-full bg-rose-500 text-white"
                   >
                     <Plus size={12} />
                   </button>
@@ -584,7 +584,7 @@ export function MediaFormSection({
                   onChange({ ...value, year: e.target.value ? (Number.isNaN(n) ? undefined : n) : undefined });
                 }}
                 placeholder="2025"
-                className="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
+                className="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-rose-500"
               />
             </div>
             <div>
@@ -594,7 +594,7 @@ export function MediaFormSection({
                 value={(value.regions || []).join(' / ')}
                 onChange={(e) => onChange({ ...value, regions: parseTags(e.target.value) })}
                 placeholder="中国"
-                className="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
+                className="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-rose-500"
               />
             </div>
             <div>
@@ -606,7 +606,7 @@ export function MediaFormSection({
                 value={value.originalLanguage || ''}
                 onChange={(e) => onChange({ ...value, originalLanguage: e.target.value.trim() || undefined })}
                 placeholder="中文"
-                className="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-amber-600"
+                className="w-full px-2.5 py-2 rounded-xl border border-gray-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-rose-500"
               />
             </div>
           </div>
@@ -641,8 +641,8 @@ export function MediaFormSection({
                 }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
                   active
-                    ? 'bg-amber-700 text-white border-amber-700 shadow-xs'
-                    : 'bg-white text-slate-600 border-gray-200 hover:border-amber-300'
+                    ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
+                    : 'bg-white text-slate-600 border-gray-200 hover:border-rose-300'
                 }`}
               >
                 {g}
@@ -666,8 +666,8 @@ export function MediaFormSection({
                   onClick={() => onChange({ ...value, readingLanguage: lang })}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
                     active
-                      ? 'bg-amber-700 text-white border-amber-700'
-                      : 'bg-white text-slate-600 border-gray-200 hover:border-amber-300'
+                      ? 'bg-rose-500 text-white border-rose-500'
+                      : 'bg-white text-slate-600 border-gray-200 hover:border-rose-300'
                   }`}
                 >
                   {lang}
@@ -679,7 +679,7 @@ export function MediaFormSection({
       )}
 
       {value.category === 'movie' && (
-        <div className="flex items-center justify-between pt-1.5 border-t border-amber-200/50">
+        <div className="flex items-center justify-between pt-1.5 border-t border-rose-200/50">
           <span className="text-xs font-bold text-gray-600">观看方式</span>
           <div className="flex gap-2">
             <button
@@ -692,8 +692,8 @@ export function MediaFormSection({
               }
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                 value.watchMode === 'cinema'
-                  ? 'bg-amber-700 text-white border-amber-700'
-                  : 'bg-white text-slate-600 border-gray-200 hover:border-amber-300'
+                  ? 'bg-rose-500 text-white border-rose-500'
+                  : 'bg-white text-slate-600 border-gray-200 hover:border-rose-300'
               }`}
             >
               <Film size={13} />
@@ -709,8 +709,8 @@ export function MediaFormSection({
               }
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                 value.watchMode === 'home'
-                  ? 'bg-amber-700 text-white border-amber-700'
-                  : 'bg-white text-slate-600 border-gray-200 hover:border-amber-300'
+                  ? 'bg-rose-500 text-white border-rose-500'
+                  : 'bg-white text-slate-600 border-gray-200 hover:border-rose-300'
               }`}
             >
               <Home size={13} />

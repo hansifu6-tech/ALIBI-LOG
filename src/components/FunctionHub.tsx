@@ -174,17 +174,17 @@ export function FunctionHub({
               onClick={() => setIsMediaMode(!isMediaMode)}
               className={`group flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all ${
                 isMediaMode 
-                  ? 'bg-amber-50 border border-amber-200'
+                  ? 'bg-rose-50 border border-rose-200'
                   : 'bg-slate-50 border border-transparent'
               }`}
-              style={isMediaMode ? { borderColor: '#b4530966', boxShadow: '0 0 0 1px #b4530926' } : {}}
+              style={isMediaMode ? { borderColor: '#f43f5e66', boxShadow: '0 0 0 1px #f43f5e26' } : {}}
             >
               <div className="flex items-center gap-4">
                 <div
                   className={`p-3 rounded-xl transition-all ${
                     isMediaMode ? 'text-white' : 'bg-white text-slate-400'
                   }`}
-                  style={isMediaMode ? { backgroundColor: '#b45309', boxShadow: '0 4px 12px #b453094d' } : {}}
+                  style={isMediaMode ? { backgroundColor: '#f43f5e', boxShadow: '0 4px 12px #f43f5e4d' } : {}}
                 >
                   <Glasses size={20} />
                 </div>
@@ -195,7 +195,7 @@ export function FunctionHub({
               </div>
               <div
                 className={`w-10 h-6 rounded-full relative transition-colors ${isMediaMode ? '' : 'bg-slate-200'}`}
-                style={isMediaMode ? { backgroundColor: '#b45309' } : {}}
+                style={isMediaMode ? { backgroundColor: '#f43f5e' } : {}}
               >
                 <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isMediaMode ? 'left-5' : 'left-1'}`} />
               </div>

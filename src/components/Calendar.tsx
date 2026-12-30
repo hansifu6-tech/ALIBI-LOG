@@ -576,7 +576,7 @@ function CalendarInner({
       case '旅行模式':
         return <Palmtree size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor || '#10b981' }} />;
       case '书影音模式':
-        return <Glasses size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor || '#b45309' }} />;
+        return <Glasses size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor || '#f43f5e' }} />;
       default:
         return <Sticker size={14} strokeWidth={2} className="shrink-0 opacity-80" style={{ color: customColor }} />;
     }

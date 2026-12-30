@@ -93,7 +93,7 @@ export function GlobalFilter({
       accentHex = '#10b981';
     }
     if (type === 'media') {
-      accentHex = '#b45309';
+      accentHex = '#f43f5e';
     }
 
     return (

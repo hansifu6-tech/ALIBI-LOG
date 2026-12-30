@@ -73,7 +73,7 @@ const ZH_TO_WORLD_NAME: Record<string, string> = {
   乌克兰: 'Ukraine',
 };
 
-const BAR_COLORS = ['#b45309', '#d97706', '#ea580c', '#0284c7', '#059669', '#7c3aed', '#db2777'];
+const BAR_COLORS = ['#f43f5e', '#fb7185', '#ec4899', '#0ea5e9', '#10b981', '#8b5cf6', '#f59e0b'];
 
 interface MediaSummaryProps {
   records: EventRecord[];
@@ -252,7 +252,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
         min: 0,
         max: maxVal,
         inRange: {
-          color: ['#f1f5f9', '#fde68a', '#f59e0b', '#b45309'],
+          color: ['#f1f5f9', '#fecdd3', '#fb7185', '#f43f5e'],
         },
       },
       series: [
@@ -262,7 +262,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
           roam: false,
           emphasis: {
             label: { show: false },
-            itemStyle: { areaColor: '#92400e' },
+            itemStyle: { areaColor: '#e11d48' },
           },
           itemStyle: {
             areaColor: '#f1f5f9',
@@ -289,17 +289,17 @@ export function MediaSummary({ records }: MediaSummaryProps) {
   return (
     <div className="min-h-screen bg-[#faf9f7] text-slate-800 pb-16">
       {/* Top Bar */}
-      <div className="sticky top-0 z-30 bg-[#faf9f7]/85 backdrop-blur-md border-b border-amber-200/40 px-4 py-3">
+      <div className="sticky top-0 z-30 bg-[#faf9f7]/85 backdrop-blur-md border-b border-rose-200/40 px-4 py-3">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 rounded-full hover:bg-amber-100/60 text-slate-600 transition-colors"
+              className="p-2 rounded-full hover:bg-rose-100/60 text-slate-600 transition-colors"
             >
               <ArrowLeft size={19} />
             </button>
             <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-amber-700 text-white grid place-items-center shadow-sm">
+              <span className="w-8 h-8 rounded-xl bg-rose-500 text-white grid place-items-center shadow-sm">
                 <Glasses size={17} />
               </span>
               <h1 className="text-lg font-black tracking-tight text-slate-800">书影音总结</h1>
@@ -312,7 +312,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 onClick={() => setYearFilter('all')}
                 className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${
                   yearFilter === 'all'
-                    ? 'bg-amber-700 text-white'
+                    ? 'bg-rose-500 text-white'
                     : 'bg-white text-slate-500 border border-slate-200/80'
                 }`}
               >
@@ -324,7 +324,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                   onClick={() => setYearFilter(y)}
                   className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${
                     yearFilter === y
-                      ? 'bg-amber-700 text-white'
+                      ? 'bg-rose-500 text-white'
                       : 'bg-white text-slate-500 border border-slate-200/80'
                   }`}
                 >
@@ -343,8 +343,8 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             onClick={() => setCatFilter('all')}
             className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
               catFilter === 'all'
-                ? 'bg-amber-700 text-white border-amber-700 shadow-sm'
-                : 'bg-white text-slate-600 border-slate-200/80 hover:border-amber-300'
+                ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200/80 hover:border-rose-300'
             }`}
           >
             全部 ({allMediaRecords.length})
@@ -358,8 +358,8 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 onClick={() => setCatFilter(c.id)}
                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
                   active
-                    ? 'bg-amber-700 text-white border-amber-700 shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200/80 hover:border-amber-300'
+                    ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200/80 hover:border-rose-300'
                 }`}
               >
                 <Icon size={12} />
@@ -373,7 +373,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="p-4 rounded-2xl bg-white border border-slate-200/70 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
-              <Layers size={14} className="text-amber-700" />
+              <Layers size={14} className="text-rose-500" />
               累计记录
             </div>
             <div className="mt-2 text-2xl font-black text-slate-800">
@@ -401,14 +401,14 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-700 to-amber-600 text-white shadow-sm">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-100">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-400 text-white shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-bold text-rose-100">
               <Film size={14} />
               {catFilter === 'book' ? '原著语种' : '影院观影'}
             </div>
             <div className="mt-2 text-2xl font-black">
               {catFilter === 'book' ? stats.origLanguages.length : stats.cinemaCount}{' '}
-              <span className="text-xs font-bold text-amber-100">
+              <span className="text-xs font-bold text-rose-100">
                 {catFilter === 'book' ? '种语言' : `场 (家看 ${stats.homeCount})`}
               </span>
             </div>
@@ -473,7 +473,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                     {stats.regions.map((reg) => (
                       <span
                         key={reg.name}
-                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/60"
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/60"
                       >
                         {reg.name} {reg.count}
                       </span>
@@ -521,7 +521,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                       {stats.readLanguages.map((l) => (
                         <span
                           key={l.name}
-                          className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/60"
+                          className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/60"
                         >
                           {l.name} · {l.count} 本
                         </span>
@@ -578,8 +578,8 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                           key={c.name}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
                             idx === 0
-                              ? 'bg-amber-700 text-white border-amber-700'
-                              : 'bg-amber-50/70 text-amber-900 border-amber-200/70'
+                              ? 'bg-rose-500 text-white border-rose-500'
+                              : 'bg-rose-50/70 text-rose-700 border-rose-200/70'
                           }`}
                         >
                           <span>{c.name}</span>
@@ -632,7 +632,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                       .join(' / ');
                     return (
                       <div key={r.id} className="py-2.5 flex items-center gap-3">
-                        <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-black grid place-items-center shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-600 text-xs font-black grid place-items-center shrink-0">
                           {idx + 1}
                         </span>
                         {ex.coverUrl && (
