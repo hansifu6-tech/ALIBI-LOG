@@ -21,56 +21,14 @@ import {
   normalizeCreatorList,
 } from './MediaFormSection';
 
-// Map Chinese country/region names to ECharts world.json English names
-const ZH_TO_WORLD_NAME: Record<string, string> = {
-  中国: 'China',
-  中国香港: 'China',
-  中国台湾: 'China',
-  美国: 'United States of America',
-  英国: 'United Kingdom',
-  日本: 'Japan',
-  韩国: 'South Korea',
-  法国: 'France',
-  德国: 'Germany',
-  意大利: 'Italy',
-  西班牙: 'Spain',
-  俄罗斯: 'Russia',
-  苏联: 'Russia',
-  加拿大: 'Canada',
-  澳大利亚: 'Australia',
-  新西兰: 'New Zealand',
-  印度: 'India',
-  巴西: 'Brazil',
-  墨西哥: 'Mexico',
-  阿根廷: 'Argentina',
-  智利: 'Chile',
-  哥伦比亚: 'Colombia',
-  秘鲁: 'Peru',
-  瑞典: 'Sweden',
-  挪威: 'Norway',
-  丹麦: 'Denmark',
-  芬兰: 'Finland',
-  荷兰: 'Netherlands',
-  比利时: 'Belgium',
-  瑞士: 'Switzerland',
-  奥地利: 'Austria',
-  波兰: 'Poland',
-  捷克: 'Czechia',
-  爱尔兰: 'Ireland',
-  葡萄牙: 'Portugal',
-  希腊: 'Greece',
-  土耳其: 'Turkey',
-  伊朗: 'Iran',
-  以色列: 'Israel',
-  泰国: 'Thailand',
-  越南: 'Vietnam',
-  新加坡: 'Singapore',
-  马来西亚: 'Malaysia',
-  印度尼西亚: 'Indonesia',
-  菲律宾: 'Philippines',
-  南非: 'South Africa',
-  埃及: 'Egypt',
-  乌克兰: 'Ukraine',
+// Normalize region names to match Chinese names in public/maps/world.json
+const REGION_TO_WORLD_ZH: Record<string, string> = {
+  中国香港: '中国',
+  中国台湾: '中国',
+  中国澳门: '中国',
+  香港: '中国',
+  台湾: '中国',
+  苏联: '俄罗斯',
 };
 
 const BAR_COLORS = ['#f43f5e', '#fb7185', '#ec4899', '#0ea5e9', '#10b981', '#8b5cf6', '#f59e0b'];
@@ -142,8 +100,8 @@ export function MediaSummary({ records }: MediaSummaryProps) {
 
       for (const reg of ex.regions || []) {
         regionCounts.set(reg, (regionCounts.get(reg) || 0) + 1);
-        const en = ZH_TO_WORLD_NAME[reg];
-        if (en) worldCounts.set(en, (worldCounts.get(en) || 0) + 1);
+        const mapName = REGION_TO_WORLD_ZH[reg] || reg;
+        worldCounts.set(mapName, (worldCounts.get(mapName) || 0) + 1);
       }
 
       if (ex.originalLanguage) {
@@ -237,6 +195,10 @@ export function MediaSummary({ records }: MediaSummaryProps) {
   // Render world map
   useEffect(() => {
     if (!worldLoaded || !mapElRef.current) return;
+    if (mapChartRef.current && mapChartRef.current.getDom() !== mapElRef.current) {
+      mapChartRef.current.dispose();
+      mapChartRef.current = null;
+    }
     if (!mapChartRef.current) {
       mapChartRef.current = echarts.init(mapElRef.current);
     }
@@ -273,11 +235,12 @@ export function MediaSummary({ records }: MediaSummaryProps) {
         },
       ],
     });
+    mapChartRef.current.resize();
 
     const onResize = () => mapChartRef.current?.resize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [worldLoaded, stats.worldData]);
+  }, [worldLoaded, stats.worldData, filtered.length]);
 
   useEffect(() => {
     return () => {
