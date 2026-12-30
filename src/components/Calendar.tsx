@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
 import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
@@ -361,6 +361,25 @@ function CalendarInner({
   const [stampDate, setStampDate] = useState<string | null>(null);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => currentMonth.getFullYear());
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!monthPickerOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (monthPickerRef.current && !monthPickerRef.current.contains(e.target as Node)) {
+        setMonthPickerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMonthPickerOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [monthPickerOpen]);
 
   const openMonthPicker = () => {
     setPickerYear(currentMonth.getFullYear());
@@ -581,7 +600,7 @@ function CalendarInner({
           <ChevronLeft size={18} className="sm:w-6 sm:h-6" />
         </button>
         
-        <div className="relative">
+        <div ref={monthPickerRef} className="relative">
           <button
             type="button"
             onClick={openMonthPicker}
@@ -592,12 +611,7 @@ function CalendarInner({
           </button>
 
           {monthPickerOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setMonthPickerOpen(false)}
-              />
-              <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-[280px] rounded-2xl bg-white border border-slate-200/80 shadow-xl shadow-slate-900/10 p-3.5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-[280px] rounded-2xl bg-white border border-slate-200/80 shadow-xl shadow-slate-900/10 p-3.5 animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
                   <div className="flex items-center gap-1">
                     <button
@@ -662,7 +676,6 @@ function CalendarInner({
                   })}
                 </div>
               </div>
-            </>
           )}
         </div>
 
