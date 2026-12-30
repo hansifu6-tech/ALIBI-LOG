@@ -1529,8 +1529,9 @@ export function RecordModal({
   )
   const visibleTags = (items: RecordTag[], id: string) => {
     if(tagPanel===id) return items.filter(t=>t.name.toLowerCase().includes(tagSearch.trim().toLowerCase()))
+    if(items.length <= 10) return items
     const picked = items.filter(t=>selectedTagIds.includes(t.id))
-    return [...picked, ...items.filter(t=>!selectedTagIds.includes(t.id)).slice(0,Math.max(0,4-picked.length))]
+    return [...picked, ...items.filter(t=>!selectedTagIds.includes(t.id)).slice(0,Math.max(0,10-picked.length))]
   }
 
   return (
