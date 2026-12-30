@@ -639,7 +639,7 @@ function Shelf({
                   <button
                     className="shelf-cat-pill"
                     aria-pressed={!kind}
-                    style={!kind ? { backgroundColor: '#eff6ff', color: '#2563eb', borderColor: '#93c5fd' } : undefined}
+                    style={{ ['--cat-hue' as string]: '#2563eb' }}
                     onClick={() => select('')}
                   >
                     全部类别
