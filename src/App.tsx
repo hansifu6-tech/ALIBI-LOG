@@ -288,7 +288,7 @@ function App() {
         <Route path="/food-summary" element={<Suspense fallback={<SummaryLoading />}><FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} /></Suspense>} />
         <Route path="/travel-summary" element={<Suspense fallback={<SummaryLoading />}><TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} /></Suspense>} />
         <Route path="/media-summary" element={<Suspense fallback={<SummaryLoading />}><MediaSummary records={records.filter(r => r.type === 'special') as EventRecord[]} /></Suspense>} />
-        <Route path="/personal-summary" element={<Suspense fallback={<SummaryLoading />}><PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:true} /></Suspense>} />
+        <Route path="/personal-summary" element={<Suspense fallback={<SummaryLoading />}><PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:mode==='书影音模式'?isMediaMode:true} /></Suspense>} />
         <Route path="/habit-summary" element={<Suspense fallback={<SummaryLoading />}><HabitSummary records={records.filter(r => r.type === 'daily') as DailyRecord[]} /></Suspense>} />
         <Route path="/" element={
           <Spaces converted={fetchRecords} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
@@ -415,6 +415,7 @@ function App() {
                   isTheaterMode={isTheaterMode}
                   isFoodMode={isFoodMode}
                   isTravelMode={isTravelMode}
+                  isMediaMode={isMediaMode}
                   onEditRecord={(record, dateStr) => handleOpenModal(null, { record, dateStr })}
                 />
               )}

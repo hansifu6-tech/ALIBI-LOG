@@ -592,6 +592,27 @@ export function RecordModal({
       setTheaterVenue(p.name||''); setTheaterAddress(p.address||'')
       setTheaterPoiId(p.poiId||''); setTheaterLat(p.lat); setTheaterLng(p.lng)
       setTheaterProvince(p.province||''); setTheaterCity(p.city||'')
+    }else if((category==='书影音' || category==='影视' || p.mediaCategory) && isMediaMode){
+      setActiveTab('media')
+      let parsedCreators: { name: string; canonicalId?: string }[] | undefined
+      if (p.mediaCreatorsJson) {
+        try { parsedCreators = JSON.parse(p.mediaCreatorsJson) } catch {}
+      }
+      if (!parsedCreators && p.mediaCreators) {
+        parsedCreators = p.mediaCreators.split('/').map((s) => ({ name: s.trim() })).filter((c) => c.name)
+      }
+      const cat = (p.mediaCategory as any) || (category === '影视' ? 'movie' : 'book')
+      setMediaMeta({
+        category: cat,
+        creators: parsedCreators,
+        year: p.mediaYear ? Number(p.mediaYear) || undefined : undefined,
+        regions: p.mediaRegions ? p.mediaRegions.split('/').map((s) => s.trim()).filter(Boolean) : undefined,
+        genres: p.mediaGenres ? p.mediaGenres.split('/').map((s) => s.trim()).filter(Boolean) : undefined,
+        originalLanguage: p.mediaOrigLang || undefined,
+        readingLanguage: cat === 'book' ? '中文' : undefined,
+        coverUrl: p.mediaCover || undefined,
+        externalUrl: p.mediaExtUrl || undefined,
+      })
     }else{
       setActiveTab('general')
       setNormalLocationName(p.name||''); setNormalLocationAddress(p.address||'')

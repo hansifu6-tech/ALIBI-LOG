@@ -13,8 +13,8 @@ import {PersonalWordCloud} from './PersonalWordCloud'
 import './MemoryMoments.css'
 import './PersonalSummary.css'
 
-const modes=['普通模式','美食模式','演出模式','旅行模式']
-const colors=['#5577ad','#c57938','#9061ae','#378b72']
+const modes=['普通模式','美食模式','演出模式','旅行模式','书影音模式']
+const colors=['#5577ad','#c57938','#9061ae','#378b72','#f43f5e']
 const tone=(mode?:string)=>colors[Math.max(0,modes.indexOf(mode||''))]
 
 export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enabled:(mode:string)=>boolean}){

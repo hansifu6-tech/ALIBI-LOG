@@ -1,14 +1,25 @@
-import type {ParticipantView,EventRecord,FoodMetadata,NormalLocationData,TheaterMetadata,TravelMetadata} from '../types'
-import {Star,LockKeyhole,MapPin,Ticket,Utensils,TrainFront,Plane,Hotel,Landmark,CalendarDays,ChevronDown,Info} from 'lucide-react'
+import type {ParticipantView,EventRecord,FoodMetadata,NormalLocationData,TheaterMetadata,TravelMetadata,MediaMetadata} from '../types'
+import {Star,LockKeyhole,MapPin,Ticket,Utensils,TrainFront,Plane,Hotel,Landmark,CalendarDays,ChevronDown,Info,Glasses} from 'lucide-react'
+import {getMediaCategoryMeta,creatorNamesText} from './MediaFormSection'
 
 const expenses={transport:'交通',accommodation:'住宿',tickets:'门票',food:'饮食',souvenirs:'纪念品',other:'其他'}
 const join=(...items:(string|undefined)[])=>items.filter(Boolean).join(' · ')
 const place=(p:{name:string;address?:string})=>join(p.name,p.address)
 export function sharedFacts(record:EventRecord){
-  const d:Partial<TheaterMetadata & FoodMetadata & TravelMetadata & {location:NormalLocationData}>=record.extra_data||{}
+  const d:Partial<TheaterMetadata & FoodMetadata & TravelMetadata & MediaMetadata & {location:NormalLocationData}>=record.extra_data||{}
   const city=d.location?.city||d.city
+  const mediaMeta=record.parent_tag==='书影音模式'?getMediaCategoryMeta(d.category):undefined
   const rows:[string,string|undefined][]=[
     ['日期',d.endDate&&d.endDate!==record.dateStr?record.dateStr+' 至 '+d.endDate:record.dateStr],
+    ...(record.parent_tag==='书影音模式'?[
+      ['作品类型',mediaMeta?.label] as [string,string|undefined],
+      [mediaMeta?.creatorLabel||'创作者',creatorNamesText(d.creators)||undefined] as [string,string|undefined],
+      ['年份',d.year?String(d.year):undefined] as [string,string|undefined],
+      ['国家/地区',d.regions?.join(' / ')||undefined] as [string,string|undefined],
+      ['语言',[d.originalLanguage,d.category==='book'&&d.readingLanguage?`阅读:${d.readingLanguage}`:''].filter(Boolean).join(' · ')||undefined] as [string,string|undefined],
+      ['题材',d.genres?.join(' / ')||undefined] as [string,string|undefined],
+      ['观看方式',d.category==='movie'&&d.watchMode?(d.watchMode==='cinema'?'影院看':'家里看'):undefined] as [string,string|undefined],
+    ]:[]),
     ['城市',Array.isArray(city)?city.join(' '):city],
     ['地点',d.location?.name||d.theater||d.poiName],['地址',d.location?.address||d.address],
     ['演出单位',d.unit],['俱乐部',d.club],['类型',d.type],['卡司',d.actors],['座位',d.seat],
@@ -51,8 +62,8 @@ export function MemberThought({person,compact=false}:{person:ParticipantView;com
  </div>
 }
 export function SharedFacts({record,preview,photos=true}:{record:EventRecord;preview?:(url:string)=>void;photos?:boolean}){
- const theme=record.parent_tag==='旅行模式'?'bg-emerald-50/60 text-emerald-800':record.parent_tag==='演出模式'?'bg-purple-50/60 text-purple-800':record.parent_tag==='美食模式'?'bg-orange-50/60 text-orange-800':'bg-slate-50 text-slate-600'
- const iconFor=(k:string)=>k==='日期'?CalendarDays:k==='菜品'?Utensils:k==='航班'?Plane:k==='火车'?TrainFront:k==='酒店'?Hotel:k==='景点'?Landmark:k.includes('支出')||k==='餐费'||k==='票价'?Ticket:['城市','地点','地址','目的地'].includes(k)?MapPin:Info
+ const theme=record.parent_tag==='旅行模式'?'bg-emerald-50/60 text-emerald-800':record.parent_tag==='演出模式'?'bg-purple-50/60 text-purple-800':record.parent_tag==='美食模式'?'bg-orange-50/60 text-orange-800':record.parent_tag==='书影音模式'?'bg-rose-50/60 text-rose-800':'bg-slate-50 text-slate-600'
+ const iconFor=(k:string)=>k==='日期'?CalendarDays:k==='作品类型'?Glasses:k==='菜品'?Utensils:k==='航班'?Plane:k==='火车'?TrainFront:k==='酒店'?Hotel:k==='景点'?Landmark:k.includes('支出')||k==='餐费'||k==='票价'?Ticket:['城市','地点','地址','目的地'].includes(k)?MapPin:Info
  const boxStyle=record.color?.bg?{backgroundColor:`color-mix(in srgb, ${record.color.bg} 32%, white)`,borderColor:`color-mix(in srgb, ${record.color.bg} 70%, transparent)`,color:record.color.text||'#475569'}:undefined
  return <div className="mt-3 space-y-2 text-xs leading-5 break-words">
  <div className={theme+' rounded-xl border border-transparent p-3 space-y-1.5'} style={boxStyle}>{sharedFacts(record).map(([key,value])=>{const Icon=iconFor(key);return <div key={key} className="flex items-start gap-2"><Icon size={14} className="shrink-0 mt-0.5 opacity-70"/><span className="shrink-0 opacity-70">{key}</span><span className="min-w-0">{value}</span></div>})}</div>
