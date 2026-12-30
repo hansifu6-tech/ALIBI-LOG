@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Users, Utensils, Sticker, Theater, Palmtree, Stamp } from 'lucide-react';
 import { CalendarDayStamp, DayStampModal } from './RecordDecor';
 import { useCalendarData } from '../hooks/useCalendarData';
@@ -359,6 +359,32 @@ function CalendarInner({
     loadDayStamps(stampStorageKey, spaceId),
   );
   const [stampDate, setStampDate] = useState<string | null>(null);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => currentMonth.getFullYear());
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!monthPickerOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (monthPickerRef.current && !monthPickerRef.current.contains(e.target as Node)) {
+        setMonthPickerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMonthPickerOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [monthPickerOpen]);
+
+  const openMonthPicker = () => {
+    setPickerYear(currentMonth.getFullYear());
+    setMonthPickerOpen((v) => !v);
+  };
 
   useEffect(() => {
     const localStamps = loadDayStamps(stampStorageKey, spaceId);
@@ -574,25 +600,83 @@ function CalendarInner({
           <ChevronLeft size={18} className="sm:w-6 sm:h-6" />
         </button>
         
-        <div className="flex items-center gap-0.5 sm:gap-1">
-          <select
-            value={currentMonth.getFullYear()}
-            onChange={(e) => setCurrentMonth(new Date(parseInt(e.target.value), currentMonth.getMonth(), 1))}
-            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-base sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
+        <div ref={monthPickerRef} className="relative">
+          <button
+            type="button"
+            onClick={openMonthPicker}
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 rounded-xl hover:bg-gray-100 text-base sm:text-2xl font-bold tracking-wider text-gray-800 cursor-pointer outline-none transition-all"
           >
-            {Array.from({ length: 21 }, (_, i) => new Date().getFullYear() - 10 + i).map(year => (
-              <option key={year} value={year} className="bg-white text-gray-800">{year}年</option>
-            ))}
-          </select>
-          <select
-            value={currentMonth.getMonth()}
-            onChange={(e) => setCurrentMonth(new Date(currentMonth.getFullYear(), parseInt(e.target.value), 1))}
-            className="appearance-none bg-transparent hover:bg-gray-100  px-1 py-0.5 rounded text-base sm:text-2xl font-bold tracking-wider text-gray-800  force-white-reverse-hover text-center cursor-pointer outline-none transition-all"
-          >
-            {Array.from({ length: 12 }, (_, i) => i).map(month => (
-              <option key={month} value={month} className="bg-white text-gray-800">{month + 1}月</option>
-            ))}
-          </select>
+            <span>{currentMonth.getFullYear()}年</span>
+            <span>{currentMonth.getMonth() + 1}月</span>
+          </button>
+
+          {monthPickerOpen && (
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-[280px] rounded-2xl bg-white border border-slate-200/80 shadow-xl shadow-slate-900/10 p-3.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => y - 1)}
+                      className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
+                      aria-label="上一年"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <span className="min-w-[64px] text-center text-sm font-black text-slate-800 tabular-nums">
+                      {pickerYear}年
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => y + 1)}
+                      className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
+                      aria-label="下一年"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const now = new Date();
+                      setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                      setMonthPickerOpen(false);
+                    }}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors"
+                  >
+                    回到本月
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {Array.from({ length: 12 }, (_, m) => {
+                    const isSelected =
+                      pickerYear === currentMonth.getFullYear() && m === currentMonth.getMonth();
+                    const now = new Date();
+                    const isCurrentRealMonth =
+                      pickerYear === now.getFullYear() && m === now.getMonth();
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setCurrentMonth(new Date(pickerYear, m, 1));
+                          setMonthPickerOpen(false);
+                        }}
+                        className={`py-2 rounded-xl text-xs font-bold transition-all ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
+                            : isCurrentRealMonth
+                              ? 'bg-indigo-50/70 text-indigo-600 ring-1 ring-indigo-200 hover:bg-indigo-100/70'
+                              : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {m + 1}月
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+          )}
         </div>
 
         <button 
