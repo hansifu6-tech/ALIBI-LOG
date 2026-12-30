@@ -1118,7 +1118,7 @@ export function RecordModal({
 
   // AMap Init for Normal / Theater tabs
   useEffect(() => {
-    if (isOpen && activeTab === 'general') {
+    if (isOpen && (activeTab === 'general' || activeTab === 'media')) {
       initNormalAutoComplete();
     }
     if (isOpen && activeTab === 'theatre') {
@@ -1367,6 +1367,14 @@ export function RecordModal({
             externalUrl: mediaMeta.externalUrl || undefined,
             source: mediaMeta.source || 'manual',
             watchMode: mediaMeta.category === 'movie' ? mediaMeta.watchMode : undefined,
+            location: normalLocationName ? {
+              name: normalLocationName || undefined,
+              address: normalLocationAddress || undefined,
+              poiId: normalPoiId || undefined,
+              lat: normalLat,
+              lng: normalLng,
+              city: normalProvince ? [normalProvince, normalCity === '全国' ? '' : normalCity] : (normalCity !== '全国' ? normalCity : undefined),
+            } : undefined,
             score: mediaMeta.score || undefined,
             thought: reflection.trim() || undefined,
           };
@@ -2221,7 +2229,7 @@ export function RecordModal({
                     </DetailGroup></div>
                 )}
                 {/* Normal Mode: Address/Location Field */}
-                {activeTab === 'general' && (
+                {(activeTab === 'general' || activeTab === 'media') && (
                   <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'}>
                     {/* Province / City selectors + auto-locate */}
                     <div className="flex gap-2 items-center">

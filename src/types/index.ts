@@ -103,6 +103,7 @@ export interface MediaMetadata {
   externalUrl?: string;
   source?: 'tmdb' | 'neodb' | 'itunes' | 'ai' | 'manual';
   watchMode?: 'cinema' | 'home';
+  location?: NormalLocationData;
   score?: number;
   thought?: string;
 }

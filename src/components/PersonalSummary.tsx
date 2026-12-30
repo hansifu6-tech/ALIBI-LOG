@@ -82,7 +82,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         </Card>
         <div className="personal-columns">
         <Card title="生活足迹" icon={<Footprints size={22}/>} tone="green">
-          <div className="personal-map-key">{modes.filter(enabled).map(mode=><span key={mode} style={{color:tone(mode)}}>● {mode.replace('模式','')}</span>)}</div>
+          <div className="personal-map-key">{modes.filter(mode=>enabled(mode)&&mapPoints.some(p=>(p.records[0]?.parent_tag||'普通模式')===mode)).map(mode=><span key={mode} style={{color:tone(mode)}}>● {mode.replace('模式','')}</span>)}</div>
           <FootprintMap places={mapPoints} pick={p=>setPlace(p.key)} color={p=>tone(p.records[0]?.parent_tag)}/>
           {activePlace&&<div className="personal-detail"><b>{activePlace.name}</b><ul>{activePlace.records.map(r=><li key={r.id}>{r.title} · {eventSpan(r)?.start}</li>)}</ul></div>}
         </Card>

@@ -1125,7 +1125,7 @@ function TimelineViewInner({
                               const catMeta = getMediaCategoryMeta(extra.category);
                               const CatIcon = catMeta.icon;
                               const creatorsStr = creatorNamesText(extra.creators);
-                              const hasInfo = !!(extra.coverUrl || creatorsStr || extra.year || extra.regions?.length || extra.originalLanguage || extra.genres?.length || extra.watchMode);
+                              const hasInfo = !!(extra.coverUrl || creatorsStr || extra.year || extra.regions?.length || extra.originalLanguage || extra.genres?.length || extra.watchMode || extra.location?.name);
                               if (!hasInfo) return null;
 
                               return (
@@ -1168,6 +1168,12 @@ function TimelineViewInner({
                                     {creatorsStr && (
                                       <div className="truncate font-medium opacity-90">
                                         {catMeta.creatorLabel}：{creatorsStr}
+                                      </div>
+                                    )}
+                                    {extra.location?.name && (
+                                      <div className="flex items-center gap-1 opacity-80 truncate">
+                                        <MapPin size={11} className="shrink-0" />
+                                        <span className="truncate">{extra.location.name}</span>
                                       </div>
                                     )}
                                     {extra.genres && extra.genres.length > 0 && (
