@@ -340,10 +340,7 @@ export function MediaFormSection({
     <div className="space-y-4">
       {/* 1. 作品类型 */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-bold text-gray-700">👓 作品类型</label>
-          <span className="text-[10px] font-semibold text-amber-700/60">{catMeta.sourceHint}</span>
-        </div>
+        <label className="block text-sm font-bold text-gray-700">👓 作品类型</label>
         <div className="flex flex-wrap gap-1.5">
           {MEDIA_CATEGORIES.map((c) => {
             const Icon = c.icon;
