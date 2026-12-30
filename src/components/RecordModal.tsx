@@ -11,13 +11,13 @@ import { presetColors } from '../utils/colors';
 import { provinceData } from '../utils/cityData';
 import type { CalendarColor } from '../utils/colors';
 
-function DetailGroup({name, label, hint, children}: {
-  name:string; label:string; hint?:React.ReactNode; children:React.ReactNode
+function DetailGroup({name, label, hint, tone: customTone, children}: {
+  name:string; label:string; hint?:React.ReactNode; tone?:string; children:React.ReactNode
 }) {
   const key = 'alibi.details.' + name
   const [expanded,setExpanded] = useState(() => localStorage.getItem(key)==='1')
   const icons: Record<string,string> = {dates:'📅',habitColor:'🎨',dishes:'🍜',place:'📍',actors:'🎭',color:'🎨',decor:'🔍'}
-  const tone = name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'gray':'blue'
+  const tone = customTone || (name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'gray':'blue')
   return <section className="journal-detail col-span-full min-w-0" data-tone={tone}>
     <button type="button" aria-expanded={expanded} onClick={()=>{
       setExpanded(!expanded)
@@ -2230,8 +2230,7 @@ export function RecordModal({
                 )}
                 {/* Normal Mode: Address/Location Field */}
                 {(activeTab === 'general' || activeTab === 'media') && (
-                  <div data-tone={activeTab === 'media' ? 'amber' : undefined}>
-                  <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'}>
+                  <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'} tone={activeTab === 'media' ? 'amber' : undefined}>
                     {/* Province / City selectors + auto-locate */}
                     <div className="flex gap-2 items-center">
                       <select
@@ -2305,7 +2304,6 @@ export function RecordModal({
                       </div>
                     )}
                   </DetailGroup>
-                  </div>
                 )}
 
                 {activeTab !== 'travel' && (
