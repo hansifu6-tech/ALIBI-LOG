@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Settings, CheckCircle2, Theater, X, Utensils, Shield, Palmtree } from 'lucide-react';
+import { Settings, CheckCircle2, Theater, X, Utensils, Shield, Palmtree, Glasses } from 'lucide-react';
 import { TermsModal } from './TermsModal';
 
 interface FunctionHubProps {
@@ -12,6 +12,8 @@ interface FunctionHubProps {
   setIsFoodMode: (val: boolean) => void;
   isTravelMode: boolean;
   setIsTravelMode: (val: boolean) => void;
+  isMediaMode: boolean;
+  setIsMediaMode: (val: boolean) => void;
   onClose: () => void;
 }
 
@@ -25,6 +27,8 @@ export function FunctionHub({
   setIsFoodMode,
   isTravelMode,
   setIsTravelMode,
+  isMediaMode,
+  setIsMediaMode,
   onClose 
 }: FunctionHubProps) {
   const [showTerms, setShowTerms] = useState(false);
@@ -162,6 +166,38 @@ export function FunctionHub({
               </div>
               <div className={`w-10 h-6 rounded-full relative transition-colors ${isTravelMode ? 'bg-emerald-500' : 'bg-slate-200 '}`}>
                 <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isTravelMode ? 'left-5' : 'left-1'}`} />
+              </div>
+            </div>
+
+            {/* Media Mode */}
+            <div 
+              onClick={() => setIsMediaMode(!isMediaMode)}
+              className={`group flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all ${
+                isMediaMode 
+                  ? 'bg-amber-50 border border-amber-200'
+                  : 'bg-slate-50 border border-transparent'
+              }`}
+              style={isMediaMode ? { borderColor: '#b4530966', boxShadow: '0 0 0 1px #b4530926' } : {}}
+            >
+              <div className="flex items-center gap-4">
+                <div
+                  className={`p-3 rounded-xl transition-all ${
+                    isMediaMode ? 'text-white' : 'bg-white text-slate-400'
+                  }`}
+                  style={isMediaMode ? { backgroundColor: '#b45309', boxShadow: '0 4px 12px #b453094d' } : {}}
+                >
+                  <Glasses size={20} />
+                </div>
+                <div>
+                  <div className="text-sm font-black text-slate-800">书影音模式</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">Books, Film & Music</div>
+                </div>
+              </div>
+              <div
+                className={`w-10 h-6 rounded-full relative transition-colors ${isMediaMode ? '' : 'bg-slate-200'}`}
+                style={isMediaMode ? { backgroundColor: '#b45309' } : {}}
+              >
+                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isMediaMode ? 'left-5' : 'left-1'}`} />
               </div>
             </div>
           </div>
