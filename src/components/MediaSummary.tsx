@@ -20,6 +20,25 @@ import {
   getCoverProxyUrl,
   normalizeCreatorList,
 } from './MediaFormSection';
+import {
+  EXPORT_WIDTH,
+  EXPORT_CARD_NORMALIZE_CSS,
+  collectDocumentStyles,
+  prependExportHeader,
+  rasterizeElementToPng,
+  snapshotECharts,
+} from '../utils/longImageExport';
+import { showNotice } from './Feedback';
+import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import {
+  SummaryDateRange,
+  SummaryFilterPanel,
+  resolveSummaryDateBounds,
+  summaryPresetsWithAll,
+} from './SummaryDateRange';
+import { dayKey } from './memoryModel';
+import './SharedMemories.css';
+import './MemoryExport.css';
 
 // Normalize region names to match Chinese names in public/maps/world.json
 const REGION_TO_WORLD_ZH: Record<string, string> = {
@@ -39,9 +58,20 @@ interface MediaSummaryProps {
 
 export function MediaSummary({ records }: MediaSummaryProps) {
   const navigate = useNavigate();
+  const today = useMemo(() => dayKey(new Date()), []);
+  const currentYear = new Date().getFullYear();
+
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
+  const [range, setRange] = useState('all');
+  const [customStart, setCustomStart] = useState(`${currentYear}-01-01`);
+  const [customEnd, setCustomEnd] = useState(today);
   const [catFilter, setCatFilter] = useState<'all' | MediaCategory>('all');
-  const [yearFilter, setYearFilter] = useState<string>('all');
+
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportResult, setExportResult] = useState<{ url: string; note: string } | null>(null);
+
   const [worldLoaded, setWorldLoaded] = useState(false);
+  const summaryAreaRef = useRef<HTMLDivElement>(null);
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapChartRef = useRef<echarts.ECharts | null>(null);
 
@@ -53,23 +83,32 @@ export function MediaSummary({ records }: MediaSummaryProps) {
     [records],
   );
 
-  const availableYears = useMemo(() => {
-    const set = new Set<string>();
-    allMediaRecords.forEach((r) => {
-      const y = (r.dateStr || '').slice(0, 4);
-      if (y) set.add(y);
-    });
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [allMediaRecords]);
+  const { start, end } = useMemo(
+    () =>
+      resolveSummaryDateBounds({
+        range,
+        customStart,
+        customEnd,
+        earliest: allMediaRecords[allMediaRecords.length - 1]?.dateStr || today,
+        today,
+      }),
+    [range, customStart, customEnd, today, allMediaRecords],
+  );
+  const validRange = range !== 'custom' || (!!customStart && !!customEnd && customStart <= customEnd);
+  const rangeLabel = start && end ? `${start.replace(/-/g, '.')} - ${end.replace(/-/g, '.')}` : '全部时间';
 
   const filtered = useMemo(() => {
+    if (!validRange) return [];
     return allMediaRecords.filter((r) => {
       const ex = r.extra_data as MediaMetadata | undefined;
       if (catFilter !== 'all' && (ex?.category || 'book') !== catFilter) return false;
-      if (yearFilter !== 'all' && !(r.dateStr || '').startsWith(yearFilter)) return false;
+      if (range !== 'all') {
+        const d = r.dateStr || '';
+        if (!d || d < start || d > end) return false;
+      }
       return true;
     });
-  }, [allMediaRecords, catFilter, yearFilter]);
+  }, [allMediaRecords, catFilter, range, start, end, validRange]);
 
   const stats = useMemo(() => {
     const regionCounts = new Map<string, number>();
@@ -249,91 +288,165 @@ export function MediaSummary({ records }: MediaSummaryProps) {
     };
   }, []);
 
-  return (
-    <div className="min-h-screen bg-[#faf9f7] text-slate-800 pb-16">
-      {/* Top Bar */}
-      <div className="sticky top-0 z-30 bg-[#faf9f7]/85 backdrop-blur-md border-b border-rose-200/40 px-4 py-3">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => navigate(-1)}
-              className="p-2 rounded-full hover:bg-rose-100/60 text-slate-600 transition-colors"
-            >
-              <ArrowLeft size={19} />
-            </button>
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-rose-500 text-white grid place-items-center shadow-sm">
-                <Glasses size={17} />
-              </span>
-              <h1 className="text-lg font-black tracking-tight text-slate-800">书影音总结</h1>
-            </div>
-          </div>
+  const handleExport = async () => {
+    if (isExporting || !summaryAreaRef.current) return;
+    setIsExporting(true);
 
-          {availableYears.length > 0 && (
-            <div className="flex items-center gap-1 overflow-x-auto">
-              <button
-                onClick={() => setYearFilter('all')}
-                className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${
-                  yearFilter === 'all'
-                    ? 'bg-rose-500 text-white'
-                    : 'bg-white text-slate-500 border border-slate-200/80'
-                }`}
-              >
-                全部
-              </button>
-              {availableYears.map((y) => (
+    try {
+      const clone = summaryAreaRef.current.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('.export-hide,.summary-options').forEach((el) => el.remove());
+
+      snapshotECharts(clone, [
+        { selector: '[data-export-chart="map"]', instance: mapChartRef.current, alt: '国家/地区文化版图' },
+      ]);
+
+      const catLabel = catFilter === 'all' ? '全部类别' : getMediaCategoryMeta(catFilter).label;
+      prependExportHeader(clone, '书影音总结', `${rangeLabel} · ${catLabel}`, '#f43f5e');
+
+      const footer = document.createElement('footer');
+      footer.className = 'media-export-footer';
+      footer.textContent = 'ALIBI LOG · 你的生活本就值得记录';
+      clone.appendChild(footer);
+
+      const docStyles = collectDocumentStyles();
+      const extraStyles = `
+        ${EXPORT_CARD_NORMALIZE_CSS}
+        .media-export-page {
+          --bg-color: #FDFCF9;
+          --text-color: #0f172a;
+          width: ${EXPORT_WIDTH}px;
+          padding: 20px;
+          background: #FDFCF9;
+          color: #0f172a;
+          box-sizing: border-box;
+        }
+        .media-export-page .memory-body {
+          padding: 0;
+          gap: 16px;
+        }
+        .media-export-page [data-export-chart="map"] {
+          height: 240px !important;
+        }
+        .media-export-page [data-export-chart="map"] img {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: contain !important;
+        }
+        .media-export-footer {
+          text-align: center;
+          color: #f43f5e;
+          font-size: 12px;
+          letter-spacing: 3px;
+          font-weight: 700;
+          padding: 10px;
+        }
+      `;
+
+      const blob = await rasterizeElementToPng({
+        width: EXPORT_WIDTH,
+        createPage: (doc) => {
+          const page = doc.createElement('div');
+          page.className = 'media-export-page';
+          const style = doc.createElement('style');
+          style.textContent = docStyles + '\n' + extraStyles;
+          page.append(style, clone);
+          return page;
+        },
+      });
+
+      setExportResult({
+        url: URL.createObjectURL(blob),
+        note: '仅包含当前筛选条件下的内容。手机可长按保存。',
+      });
+    } catch {
+      showNotice('长图生成失败，请尝试缩短筛选范围或使用其他浏览器');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <main
+      className="memory-page"
+      style={{ ['--space' as string]: '#f43f5e' }}
+      aria-label="书影音总结"
+    >
+      <header className="memory-top">
+        <button type="button" aria-label="返回主页" onClick={() => navigate('/')}>
+          <ArrowLeft size={21} />
+        </button>
+        <h1>书影音总结</h1>
+        <div className="summary-toolbar">
+          <SummaryFilter
+            open={showFilterPanel}
+            toggle={() => setShowFilterPanel(!showFilterPanel)}
+          />
+          <SummaryExportButton
+            busy={isExporting}
+            disabled={!validRange || filtered.length === 0}
+            onClick={handleExport}
+          />
+        </div>
+      </header>
+
+      <div className="memory-body" ref={summaryAreaRef} data-summary-area="true">
+        {showFilterPanel && (
+          <SummaryFilterPanel
+            range={
+              <SummaryDateRange
+                label="时间范围"
+                presets={summaryPresetsWithAll}
+                preset={range}
+                onPreset={setRange}
+                start={customStart}
+                end={customEnd}
+                maxStart={today}
+                maxEnd={today}
+                onStart={setCustomStart}
+                onEnd={setCustomEnd}
+              />
+            }
+          >
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-slate-500">作品类型</div>
+              <div className="flex flex-wrap gap-1.5">
                 <button
-                  key={y}
-                  onClick={() => setYearFilter(y)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${
-                    yearFilter === y
-                      ? 'bg-rose-500 text-white'
-                      : 'bg-white text-slate-500 border border-slate-200/80'
+                  type="button"
+                  onClick={() => setCatFilter('all')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                    catFilter === 'all'
+                      ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                      : 'bg-white text-slate-600 border-slate-200/80 hover:border-rose-300'
                   }`}
                 >
-                  {y}
+                  全部 ({allMediaRecords.length})
                 </button>
-              ))}
+                {MEDIA_CATEGORIES.map((c) => {
+                  const Icon = c.icon;
+                  const active = catFilter === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCatFilter(c.id)}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        active
+                          ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                          : 'bg-white text-slate-600 border-slate-200/80 hover:border-rose-300'
+                      }`}
+                    >
+                      <Icon size={12} />
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
-        {/* Category Tabs */}
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setCatFilter('all')}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-              catFilter === 'all'
-                ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
-                : 'bg-white text-slate-600 border-slate-200/80 hover:border-rose-300'
-            }`}
-          >
-            全部 ({allMediaRecords.length})
-          </button>
-          {MEDIA_CATEGORIES.map((c) => {
-            const Icon = c.icon;
-            const active = catFilter === c.id;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setCatFilter(c.id)}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                  active
-                    ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200/80 hover:border-rose-300'
-                }`}
-              >
-                <Icon size={12} />
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
+          </SummaryFilterPanel>
+        )}
 
         {/* 2x2 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-export-stats="true">
           <div className="p-4 rounded-2xl bg-white border border-slate-200/70 shadow-sm">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
               <Layers size={14} className="text-rose-500" />
@@ -380,7 +493,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
 
         {filtered.length === 0 ? (
           <div className="p-12 rounded-3xl bg-white border border-slate-200/70 text-center space-y-2">
-            <Glasses size={32} className="mx-auto text-amber-700/35" />
+            <Glasses size={32} className="mx-auto text-rose-400/50" />
             <p className="text-sm font-bold text-slate-500">当前筛选下还没有书影音记录</p>
             <p className="text-xs text-slate-400">点击底部 + 号切换到「书影音」开始记录你的第一部作品吧</p>
           </div>
@@ -391,7 +504,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
               <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                    <Sparkles size={15} className="text-amber-600" />
+                    <Sparkles size={15} className="text-rose-500" />
                     瀑布流封面墙
                   </h2>
                   <span className="text-xs font-bold text-slate-400">{stats.covers.length} 张封面</span>
@@ -427,10 +540,10 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7 p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
                 <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                  <Globe size={15} className="text-amber-700" />
+                  <Globe size={15} className="text-rose-500" />
                   国家/地区文化版图
                 </h2>
-                <div ref={mapElRef} className="w-full h-[240px]" />
+                <div ref={mapElRef} data-export-chart="map" className="w-full h-[240px]" />
                 {stats.regions.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {stats.regions.map((reg) => (
@@ -447,7 +560,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
 
               <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-4">
                 <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                  <Languages size={15} className="text-amber-700" />
+                  <Languages size={15} className="text-rose-500" />
                   语言分布
                 </h2>
                 {stats.origLanguages.length > 0 ? (
@@ -500,7 +613,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
               {stats.genres.length > 0 && (
                 <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
                   <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                    <Layers size={15} className="text-amber-700" />
+                    <Layers size={15} className="text-rose-500" />
                     题材与流派构成
                   </h2>
                   <div className="space-y-2.5">
@@ -532,7 +645,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 {stats.creators.length > 0 && (
                   <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
                     <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                      <Users size={15} className="text-amber-700" />
+                      <Users size={15} className="text-rose-500" />
                       最常相遇的创作者
                     </h2>
                     <div className="flex flex-wrap gap-2">
@@ -556,7 +669,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 {stats.decades.length > 0 && (
                   <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-2.5">
                     <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                      <Calendar size={15} className="text-amber-700" />
+                      <Calendar size={15} className="text-rose-500" />
                       作品年代分布
                     </h2>
                     {stats.decades.map((d, idx) => {
@@ -625,6 +738,17 @@ export function MediaSummary({ records }: MediaSummaryProps) {
           </>
         )}
       </div>
-    </div>
+
+      <SummaryPreviewDialog
+        result={exportResult ?? undefined}
+        filename={`alibi-media-summary-${rangeLabel.replace(/\s+/g, '')}.png`}
+        alt="书影音总结长图"
+        accent="#f43f5e"
+        onClose={() => {
+          if (exportResult?.url) URL.revokeObjectURL(exportResult.url);
+          setExportResult(null);
+        }}
+      />
+    </main>
   );
 }
