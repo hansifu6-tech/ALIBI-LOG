@@ -451,32 +451,6 @@ function Shelf({
           </span>}
         </span>
       </span>
-      {isMedia && (
-        <span className="w-full flex justify-end pt-1">
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation()
-              start(r)
-              close()
-              journal.open(new Date())
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                e.stopPropagation()
-                start(r)
-                close()
-                journal.open(new Date())
-              }
-            }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200/70 hover:bg-rose-100 transition-colors"
-          >
-            <Plus size={12} /> 已看 · 记一笔
-          </span>
-        </span>
-      )}
       {inline&&notice&&notice.id===r.id&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">{notice.error?'ⓘ':'✓'} {notice.text}</span>}
     </button>
   }
