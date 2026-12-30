@@ -1116,52 +1116,6 @@ function TimelineViewInner({
                                 </div>
                               );
                             })()}
-                            </div>
-                                {/* Star Rating Display (Theater & Food) */}
-                                {(() => {
-                                  if(record.participants)return null;
-                                  const theaterExtra = record.extra_data as TheaterMetadata | undefined;
-                                  const foodExtra = record.extra_data as FoodMetadata | undefined;
-                                  const mediaExtra = record.extra_data as MediaMetadata | undefined;
-                                  
-                                  const score = (record.parent_tag === '演出模式' && isTheaterMode) 
-                                    ? theaterExtra?.score 
-                                    : (record.parent_tag === '美食模式') 
-                                      ? foodExtra?.rating 
-                                      : (record.parent_tag === '书影音模式')
-                                        ? mediaExtra?.score
-                                        : null;
-
-                                  if (!score) return null;
-                                  const isFood = record.parent_tag === '美食模式' || record.parent_tag === '书影音模式';
-
-                                  return (
-                                    <div className="mt-3 shrink-0 flex flex-col items-end">
-                                      <div
-                                        className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
-                                          isFood 
-                                            ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
-                                            : 'bg-purple-50 border-purple-100/50 text-purple-600   '
-                                        }`}
-                                        style={getScoreBadgeStyle(record.color)}
-                                      >
-                                        <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
-                                          {score.toFixed(1)}
-                                        </span>
-                                        <div className="flex gap-px mt-0.5">
-                                          {[1, 2, 3, 4, 5].map(s => (
-                                            <span 
-                                              key={s} 
-                                              style={{ fontSize: '10px', lineHeight: 1, color: s <= score ? '#f59e0b' : '#d1d5db' }}
-                                            >★</span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  );
-                                })()}
-                          </div>
-                          {<>
 
                             {/* --- Media Metadata Details --- */}
                             {(() => {
@@ -1232,6 +1186,52 @@ function TimelineViewInner({
                                 </div>
                               );
                             })()}
+                            </div>
+                                {/* Star Rating Display (Theater & Food) */}
+                                {(() => {
+                                  if(record.participants)return null;
+                                  const theaterExtra = record.extra_data as TheaterMetadata | undefined;
+                                  const foodExtra = record.extra_data as FoodMetadata | undefined;
+                                  const mediaExtra = record.extra_data as MediaMetadata | undefined;
+                                  
+                                  const score = (record.parent_tag === '演出模式' && isTheaterMode) 
+                                    ? theaterExtra?.score 
+                                    : (record.parent_tag === '美食模式') 
+                                      ? foodExtra?.rating 
+                                      : (record.parent_tag === '书影音模式')
+                                        ? mediaExtra?.score
+                                        : null;
+
+                                  if (!score) return null;
+                                  const isFood = record.parent_tag === '美食模式' || record.parent_tag === '书影音模式';
+
+                                  return (
+                                    <div className="mt-3 shrink-0 flex flex-col items-end">
+                                      <div
+                                        className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center border shadow-sm transition-all hover:scale-105 cursor-default ${
+                                          isFood 
+                                            ? 'bg-amber-50 border-amber-100/50 text-amber-600   '
+                                            : 'bg-purple-50 border-purple-100/50 text-purple-600   '
+                                        }`}
+                                        style={getScoreBadgeStyle(record.color)}
+                                      >
+                                        <span className="text-base font-black italic tabular-nums leading-none tracking-tighter">
+                                          {score.toFixed(1)}
+                                        </span>
+                                        <div className="flex gap-px mt-0.5">
+                                          {[1, 2, 3, 4, 5].map(s => (
+                                            <span 
+                                              key={s} 
+                                              style={{ fontSize: '10px', lineHeight: 1, color: s <= score ? '#f59e0b' : '#d1d5db' }}
+                                            >★</span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                          </div>
+                          {<>
 
                             {/* --- Travel Metadata Details --- */}
                             {(() => {
