@@ -71,7 +71,7 @@ export function MemberNotes({record,compact=false}:{record:EventRecord;edit:()=>
      <div className="shrink-0 size-9 grid place-items-center rounded-full bg-slate-100 text-xl">{p.avatar}</div>
      <div className={'min-w-0 max-w-[84%] flex flex-col '+(p.self?'items-end':'items-start')}>
        <div className="text-xs font-medium text-slate-500 mb-1 px-1">{p.name}</div>
-       <div className={'rounded-2xl px-3 py-2.5 space-y-2 text-sm leading-relaxed break-words min-w-0 max-w-full '+(p.self?'rounded-tr-sm':'rounded-tl-sm bg-slate-100')} style={p.self?{backgroundColor:'color-mix(in srgb, var(--space, #6366f1) 13%, white)'}:undefined}>
+       <div className={'rounded-2xl px-3 py-2.5 space-y-2 text-sm leading-relaxed break-words min-w-0 max-w-full border '+(p.self?'rounded-tr-sm bg-white border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]':'rounded-tl-sm bg-slate-50/90 border-slate-200/60')} style={p.self&&record.color?.bg?{borderColor:record.color.bg}:undefined}>
          {(p.score!=null||p.tags.length>0)&&<div className="flex flex-wrap items-center gap-x-2 gap-y-1"><Rating person={p}/><MemberTags person={p}/></div>}<MemberThought person={p}/>
        </div>
      </div>
