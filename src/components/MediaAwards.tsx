@@ -21,58 +21,62 @@ export interface MediaAwardEntry {
 
 export const MEDIA_AWARD_PRESETS: Record<MediaCategory, AwardPreset[]> = {
   book: [
-    { title: '年度书王', tone: 'gold' },
-    { title: '一口气熬夜读完', tone: 'gold' },
-    { title: '戒断反应最重', tone: 'rose' },
-    { title: '脑子被狠狠洗了一遍', tone: 'gold' },
-    { title: '意外捡到宝', tone: 'gold' },
-    { title: '含登量超标', tone: 'slate' },
-    { title: '绝佳助眠神器', tone: 'slate' },
-    { title: '买前生产力买后压泡面', tone: 'slate' },
-    { title: '期望越高摔得越惨', tone: 'rose' },
+    { title: '最喜欢', tone: 'gold' },
+    { title: '最惊喜', tone: 'gold' },
+    { title: '最读不下去', tone: 'slate' },
+    { title: '最希望重读', tone: 'gold' },
+    { title: '最拓宽视野', tone: 'gold' },
+    { title: '陪我度过低谷', tone: 'rose' },
+    { title: '最温暖', tone: 'rose' },
+    { title: '最感动', tone: 'rose' },
+    { title: '最难忘的角色', tone: 'gold' },
   ],
   movie: [
-    { title: '私人奥斯卡最佳', tone: 'gold' },
-    { title: '票价血赚', tone: 'gold' },
-    { title: '散场后缓不过来', tone: 'rose' },
-    { title: '每一帧都想截屏', tone: 'gold' },
-    { title: '零预期真香', tone: 'gold' },
-    { title: '全程如坐针毡', tone: 'slate' },
-    { title: '预告片诈骗犯', tone: 'slate' },
-    { title: '登味冲出银幕', tone: 'slate' },
-    { title: '退钱！', tone: 'rose' },
+    { title: '最喜欢', tone: 'gold' },
+    { title: '最惊喜', tone: 'gold' },
+    { title: '最失望', tone: 'slate' },
+    { title: '最感动', tone: 'rose' },
+    { title: '最温暖', tone: 'rose' },
+    { title: '剧情最佳', tone: 'gold' },
+    { title: '视听最佳', tone: 'gold' },
+    { title: '后劲最大', tone: 'rose' },
+    { title: '最难忘的角色', tone: 'gold' },
   ],
   tv: [
-    { title: '年度神剧', tone: 'gold' },
-    { title: '顶级电子榨菜', tone: 'gold' },
-    { title: '停不下来连刷通宵', tone: 'gold' },
-    { title: '意难平天花板', tone: 'rose' },
-    { title: '开头封神结尾发癫', tone: 'slate' },
-    { title: '二倍速都嫌慢', tone: 'slate' },
-    { title: '烂尾钉耻辱柱', tone: 'rose' },
+    { title: '最喜欢', tone: 'gold' },
+    { title: '最惊喜', tone: 'gold' },
+    { title: '最失望', tone: 'slate' },
+    { title: '最感动', tone: 'rose' },
+    { title: '最温暖', tone: 'rose' },
+    { title: '剧情最佳', tone: 'gold' },
+    { title: '最希望重刷', tone: 'gold' },
+    { title: '最难忘的角色', tone: 'gold' },
   ],
   music: [
-    { title: '听出电子包浆', tone: 'gold' },
-    { title: '深夜耳机避难所', tone: 'rose' },
-    { title: '一听就满血复活', tone: 'gold' },
-    { title: '最适合雨天发呆', tone: 'slate' },
-    { title: '冷门宝藏单曲', tone: 'gold' },
-    { title: '洗脑到怀疑人生', tone: 'slate' },
+    { title: '最喜欢', tone: 'gold' },
+    { title: '单曲循环最多', tone: 'gold' },
+    { title: '最治愈', tone: 'rose' },
+    { title: '最适合深夜', tone: 'slate' },
+    { title: '最惊喜的发现', tone: 'gold' },
+    { title: '最难忘的旋律', tone: 'rose' },
   ],
   podcast: [
-    { title: '通勤散步最佳伴侣', tone: 'gold' },
-    { title: '听完立刻记笔记', tone: 'gold' },
-    { title: '笑到路人侧目', tone: 'rose' },
-    { title: '像老友深夜聊天', tone: 'gold' },
-    { title: '听着听着就睡着了', tone: 'slate' },
+    { title: '最喜欢', tone: 'gold' },
+    { title: '最有启发', tone: 'gold' },
+    { title: '最温暖', tone: 'rose' },
+    { title: '最有趣', tone: 'gold' },
+    { title: '最佳通勤陪伴', tone: 'slate' },
+    { title: '最想分享给朋友', tone: 'rose' },
   ],
   game: [
-    { title: '年度第九艺术', tone: 'gold' },
-    { title: '抬头天亮了', tone: 'gold' },
-    { title: '通关后空虚一周', tone: 'rose' },
-    { title: '最佳友尽联机神作', tone: 'gold' },
-    { title: '血压拉满但还想玩', tone: 'slate' },
-    { title: '买完吃灰代表', tone: 'slate' },
+    { title: '最喜欢', tone: 'gold' },
+    { title: '最惊喜', tone: 'gold' },
+    { title: '最失望', tone: 'slate' },
+    { title: '最沉浸', tone: 'gold' },
+    { title: '剧情最佳', tone: 'gold' },
+    { title: '美术最佳', tone: 'rose' },
+    { title: '最想二周目', tone: 'gold' },
+    { title: '最难忘的角色', tone: 'rose' },
   ],
 };
 
@@ -500,9 +504,16 @@ function MediaAwardsModal({
           <button
             type="button"
             onClick={() => setShowAddMenu((v) => !v)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100/80 transition-colors"
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border transition-colors ${
+              showAddMenu
+                ? 'bg-amber-500 text-white border-amber-500'
+                : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/80'
+            }`}
           >
-            <Plus size={13} />
+            <Plus
+              size={13}
+              className={`transition-transform duration-200 ${showAddMenu ? 'rotate-45' : ''}`}
+            />
             添加奖项
           </button>
         </div>
@@ -512,17 +523,8 @@ function MediaAwardsModal({
           {/* Add Preset / Custom Drawer */}
           {showAddMenu && (
             <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/70 space-y-3 animate-in fade-in slide-in-from-top-1 duration-150">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-amber-800">
-                  点选灵感奖项（{getMediaCategoryMeta(activeCat).label}专属 · 可连续多选）
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowAddMenu(false)}
-                  className="text-[11px] font-bold text-amber-700 hover:text-amber-900 px-2 py-0.5 rounded-lg hover:bg-amber-100/70"
-                >
-                  收起
-                </button>
+              <div className="text-xs font-extrabold text-amber-800">
+                点选灵感奖项（{getMediaCategoryMeta(activeCat).label}专属 · 可连续多选）
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {presets.map((p) => {
