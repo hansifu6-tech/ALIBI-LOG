@@ -112,7 +112,7 @@ dialog.alibi-shelf label input{margin-top:8px;font-weight:400}
   flex-direction:column;
   align-items:flex-start;
   gap:10px;
-  padding:16px 16px 16px 20px;
+  padding:16px 16px 16px 26px;
   overflow:hidden;
   background:linear-gradient(135deg,color-mix(in srgb,var(--fav-hue,#64748b) 5%,white) 0%,white 52%);
   border-color:color-mix(in srgb,var(--fav-hue,#64748b) 14%,#e7eaf0);
@@ -121,13 +121,12 @@ dialog.alibi-shelf label input{margin-top:8px;font-weight:400}
 .alibi-shelf button.favorite-card::before{
   content:'';
   position:absolute;
-  left:0;
+  left:12px;
   top:14px;
   bottom:14px;
-  width:4px;
-  border-radius:0 999px 999px 0;
-  background:var(--fav-hue,#64748b);
-  opacity:.82;
+  width:3px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--fav-hue,#64748b) 36%,white);
 }
 .alibi-shelf button.favorite-card:hover{
   background:linear-gradient(135deg,color-mix(in srgb,var(--fav-hue,#64748b) 8%,white) 0%,white 58%);
