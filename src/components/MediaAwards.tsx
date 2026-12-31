@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check } from 'lucide-react';
+import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check, Award } from 'lucide-react';
 import type { EventRecord, MediaCategory, MediaMetadata } from '../types';
 import { MEDIA_CATEGORIES, getMediaCategoryMeta, getCoverProxyUrl } from './MediaFormSection';
 
@@ -222,8 +222,8 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                     <span className="text-slate-400 font-semibold">{items.length} 项</span>
                   </div>
 
-                  {/* Clean 3-column poster grid (2 cols on small mobile, 3 cols on sm+) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                  {/* 3 columns on mobile, 5–6 columns on desktop; pure white card + corner medal badge; no text truncation */}
+                  <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-3 pt-1.5">
                     {items.map((award) => {
                       const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
                       if (!rec) return null;
@@ -232,10 +232,19 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                       return (
                         <div
                           key={award.id}
-                          className="rounded-2xl border p-3 flex flex-col items-center text-center gap-2"
-                          style={{ background: tone.bg, borderColor: tone.border }}
+                          className="relative rounded-2xl bg-white border p-2.5 flex flex-col items-center text-center gap-1.5 shadow-sm"
+                          style={{ borderColor: tone.border }}
                         >
-                          <div className="w-full aspect-[3/4] max-w-[128px] rounded-xl overflow-hidden bg-slate-100 border border-white shadow-sm">
+                          {/* Top-left straddling mini medal */}
+                          <span
+                            className="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
+                            style={{ backgroundColor: tone.ring }}
+                            aria-hidden="true"
+                          >
+                            <Award size={13} />
+                          </span>
+
+                          <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
                             {ex.coverUrl ? (
                               <img
                                 src={getCoverProxyUrl(ex.coverUrl)}
@@ -243,22 +252,22 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center p-2 text-xs font-black text-slate-500">
+                              <div className="w-full h-full flex items-center justify-center p-1.5 text-[11px] font-black text-slate-500 break-words">
                                 {rec.title}
                               </div>
                             )}
                           </div>
                           <span
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold max-w-full truncate"
+                            className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold leading-tight break-words max-w-full"
                             style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                           >
                             {award.title}
                           </span>
-                          <div className="text-xs font-black text-slate-800 line-clamp-1 w-full">
+                          <div className="text-[11.5px] font-black text-slate-800 leading-snug break-words w-full">
                             {rec.title}
                           </div>
                           {award.blurb && (
-                            <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                            <p className="text-[10.5px] text-slate-500 leading-snug break-words w-full">
                               “{award.blurb}”
                             </p>
                           )}
@@ -549,26 +558,22 @@ function MediaAwardsModal({
                   placeholder="或自定义奖项名"
                   className="flex-1 min-w-[140px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-400"
                 />
-                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1">
+                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5">
                   {([
-                    ['gold', '金色', '#f59e0b'],
-                    ['rose', '红色', '#f43f5e'],
-                    ['slate', '灰色', '#64748b'],
-                  ] as const).map(([t, label, hex]) => (
+                    ['gold', '#f59e0b'],
+                    ['rose', '#f43f5e'],
+                    ['slate', '#64748b'],
+                  ] as const).map(([t, hex]) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setCustomTone(t)}
-                      title={label}
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] font-bold transition-all ${
-                        customTone === t
-                          ? 'bg-slate-100 text-slate-800'
-                          : 'text-slate-400 hover:text-slate-600'
+                      aria-label={t}
+                      className={`w-4 h-4 rounded-full transition-all ${
+                        customTone === t ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : 'opacity-65 hover:opacity-100'
                       }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: hex }} />
-                      <span>{label}</span>
-                    </button>
+                      style={{ backgroundColor: hex }}
+                    />
                   ))}
                 </div>
                 <button
@@ -722,9 +727,8 @@ function MediaAwardsModal({
                     </div>
                   ) : (
                     <div className="py-4 text-center text-xs font-semibold text-slate-400">
-                      {isSelected
-                        ? '👇 现在点击下方任意作品即可颁给它'
-                        : '将下方作品封面拖到这里，或点此槽位选择'}
+                      <span className="hidden sm:inline">拖入下方作品封面，或点击此处选中后点击作品颁奖</span>
+                      <span className="sm:hidden">点击此处选中，再点击下方作品封面颁奖</span>
                     </div>
                   )}
                 </div>
