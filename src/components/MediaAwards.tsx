@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check, Award } from 'lucide-react';
+import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check, Award, Search } from 'lucide-react';
 import type { EventRecord, MediaCategory, MediaMetadata } from '../types';
 import { MEDIA_CATEGORIES, getMediaCategoryMeta, getCoverProxyUrl } from './MediaFormSection';
 import { loadLocalAwards, fetchCloudAwards, pushCloudAwards } from '../utils/awardsSync';
@@ -312,6 +312,7 @@ function MediaAwardsModal({
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
   const [customTone, setCustomTone] = useState<AwardTone>('gold');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const catRecords = useMemo(
     () =>
@@ -320,6 +321,12 @@ function MediaAwardsModal({
       ),
     [records, activeCat],
   );
+
+  const filteredCatRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return catRecords;
+    return catRecords.filter((r) => (r.title || '').toLowerCase().includes(q));
+  }, [catRecords, searchQuery]);
 
   const catAwards = useMemo(
     () => awards.filter((a) => a.category === activeCat),
@@ -726,9 +733,9 @@ function MediaAwardsModal({
 
           {/* Candidate Works Pool */}
           <div className="space-y-2.5 pt-2 border-t border-slate-100">
-            <div className="flex items-center justify-between text-xs font-extrabold text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-500">
               <span>
-                候选作品池（{catRecords.length} 部 ·{' '}
+                候选作品池（{filteredCatRecords.length}/{catRecords.length} 部 ·{' '}
                 <span className="hidden sm:inline">拖拽或点击颁奖</span>
                 <span className="sm:hidden">点击作品直接颁奖</span>）
               </span>
@@ -736,8 +743,29 @@ function MediaAwardsModal({
                 <span className="text-amber-600 animate-pulse">点选任意作品直接颁奖 →</span>
               )}
             </div>
+            {catRecords.length > 8 && (
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="搜索作品名称..."
+                  className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-amber-400"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
-              {catRecords.map((r) => {
+              {filteredCatRecords.map((r) => {
                 const ex = (r.extra_data || {}) as MediaMetadata;
                 const awarded = catAwards.some((a) => a.recordId === r.id);
                 return (

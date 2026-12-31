@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check, Award } from 'lucide-react';
+import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check, Award, Search } from 'lucide-react';
 import type { EventRecord } from '../types';
 import { loadLocalAwards, fetchCloudAwards, pushCloudAwards } from '../utils/awardsSync';
 
@@ -100,14 +100,6 @@ const TONE_STYLE: Record<AwardTone, { bg: string; border: string; badgeBg: strin
     ring: '#64748b',
   },
 };
-
-function getRecordPhoto(r: EventRecord): string | undefined {
-  const urls = r.imageUrls;
-  if (Array.isArray(urls) && urls.length > 0 && typeof urls[0] === 'string' && urls[0]) {
-    return urls[0];
-  }
-  return undefined;
-}
 
 function getRecordSubtitle(r: EventRecord, scope: SummaryAwardScope): string {
   const ex = (r.extra_data || {}) as Record<string, unknown>;
@@ -301,6 +293,16 @@ function SummaryAwardsModal({
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
   const [customTone, setCustomTone] = useState<AwardTone>('gold');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredCandidates = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return records;
+    return records.filter((r) => {
+      const sub = getRecordSubtitle(r, scope).toLowerCase();
+      return (r.title || '').toLowerCase().includes(q) || sub.includes(q);
+    });
+  }, [records, searchQuery, scope]);
 
   const recordMap = useMemo(() => {
     const m = new Map<string, EventRecord>();
@@ -496,7 +498,6 @@ function SummaryAwardsModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {awards.map((slot) => {
               const rec = slot.recordId ? recordMap.get(slot.recordId) : undefined;
-              const photo = rec ? getRecordPhoto(rec) : undefined;
               const tone = TONE_STYLE[slot.tone] || TONE_STYLE.gold;
               const isOver = dragOverSlotId === slot.id;
               const isSelected = activeSlotId === slot.id;
@@ -576,22 +577,8 @@ function SummaryAwardsModal({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="flex items-center gap-2.5">
-                        {photo ? (
-                          <img
-                            src={photo}
-                            alt={rec.title}
-                            className="w-11 h-14 rounded-lg object-cover shrink-0 border border-slate-100 shadow-sm"
-                          />
-                        ) : (
-                          <div
-                            className="w-11 h-14 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: meta.tint, color: meta.accent }}
-                          >
-                            <Trophy size={16} />
-                          </div>
-                        )}
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-black text-slate-800 truncate">{rec.title}</div>
+                          <div className="text-sm font-black text-slate-800 leading-snug break-words">{rec.title}</div>
                           <div className="text-[11px] text-slate-400 truncate">
                             {getRecordSubtitle(rec, scope)}
                           </div>
@@ -654,9 +641,9 @@ function SummaryAwardsModal({
 
           {/* Candidate Pool */}
           <div className="space-y-2.5 pt-2 border-t border-slate-100">
-            <div className="flex items-center justify-between text-xs font-extrabold text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-500">
               <span>
-                候选记录池（{records.length} 条 ·{' '}
+                候选记录池（{filteredCandidates.length}/{records.length} 条 ·{' '}
                 <span className="hidden sm:inline">拖拽或点击颁奖</span>
                 <span className="sm:hidden">点击记录直接颁奖</span>）
               </span>
@@ -666,9 +653,29 @@ function SummaryAwardsModal({
                 </span>
               )}
             </div>
+            {records.length > 8 && (
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={`搜索${meta.label}名称或地点...`}
+                  className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-400"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {records.map((r) => {
-                const photo = getRecordPhoto(r);
+              {filteredCandidates.map((r) => {
                 const awarded = awards.some((a) => a.recordId === r.id);
                 return (
                   <div
@@ -697,14 +704,6 @@ function SummaryAwardsModal({
                     }`}
                   >
                     <GripVertical size={12} className="text-slate-300 shrink-0 hidden sm:block" />
-                    {photo && (
-                      <img
-                        src={photo}
-                        alt={r.title}
-                        draggable={false}
-                        className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-100"
-                      />
-                    )}
                     <div className="text-xs font-bold text-slate-700 leading-snug break-words flex-1 min-w-0">
                       {r.title}
                     </div>
@@ -717,6 +716,9 @@ function SummaryAwardsModal({
                 );
               })}
             </div>
+            {filteredCandidates.length === 0 && (
+              <p className="text-xs text-slate-400 text-center py-4">没有找到匹配的记录</p>
+            )}
           </div>
         </div>
 
