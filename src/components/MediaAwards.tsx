@@ -7,7 +7,6 @@ export type AwardTone = 'gold' | 'rose' | 'slate';
 
 export interface AwardPreset {
   title: string;
-  emoji: string;
   tone: AwardTone;
 }
 
@@ -15,7 +14,6 @@ export interface MediaAwardEntry {
   id: string;
   category: MediaCategory;
   title: string;
-  emoji: string;
   tone: AwardTone;
   recordId?: string;
   blurb?: string;
@@ -23,58 +21,58 @@ export interface MediaAwardEntry {
 
 export const MEDIA_AWARD_PRESETS: Record<MediaCategory, AwardPreset[]> = {
   book: [
-    { emoji: '👑', title: '年度书王', tone: 'gold' },
-    { emoji: '⚡', title: '一口气熬夜读完', tone: 'gold' },
-    { emoji: '😭', title: '戒断反应最重', tone: 'rose' },
-    { emoji: '🧠', title: '脑子被狠狠洗了一遍', tone: 'gold' },
-    { emoji: '✨', title: '意外捡到宝', tone: 'gold' },
-    { emoji: '🧔', title: '含登量超标', tone: 'slate' },
-    { emoji: '😴', title: '绝佳助眠神器', tone: 'slate' },
-    { emoji: '💸', title: '买前生产力买后压泡面', tone: 'slate' },
-    { emoji: '💣', title: '期望越高摔得越惨', tone: 'rose' },
+    { title: '年度书王', tone: 'gold' },
+    { title: '一口气熬夜读完', tone: 'gold' },
+    { title: '戒断反应最重', tone: 'rose' },
+    { title: '脑子被狠狠洗了一遍', tone: 'gold' },
+    { title: '意外捡到宝', tone: 'gold' },
+    { title: '含登量超标', tone: 'slate' },
+    { title: '绝佳助眠神器', tone: 'slate' },
+    { title: '买前生产力买后压泡面', tone: 'slate' },
+    { title: '期望越高摔得越惨', tone: 'rose' },
   ],
   movie: [
-    { emoji: '🏆', title: '私人奥斯卡最佳', tone: 'gold' },
-    { emoji: '🎟️', title: '票价血赚', tone: 'gold' },
-    { emoji: '😭', title: '散场后缓不过来', tone: 'rose' },
-    { emoji: '🎨', title: '每一帧都想截屏', tone: 'gold' },
-    { emoji: '✨', title: '零预期真香', tone: 'gold' },
-    { emoji: '🪑', title: '全程如坐针毡', tone: 'slate' },
-    { emoji: '🤡', title: '预告片诈骗犯', tone: 'slate' },
-    { emoji: '🧔', title: '登味冲出银幕', tone: 'slate' },
-    { emoji: '💣', title: '退钱！', tone: 'rose' },
+    { title: '私人奥斯卡最佳', tone: 'gold' },
+    { title: '票价血赚', tone: 'gold' },
+    { title: '散场后缓不过来', tone: 'rose' },
+    { title: '每一帧都想截屏', tone: 'gold' },
+    { title: '零预期真香', tone: 'gold' },
+    { title: '全程如坐针毡', tone: 'slate' },
+    { title: '预告片诈骗犯', tone: 'slate' },
+    { title: '登味冲出银幕', tone: 'slate' },
+    { title: '退钱！', tone: 'rose' },
   ],
   tv: [
-    { emoji: '👑', title: '年度神剧', tone: 'gold' },
-    { emoji: '🍚', title: '顶级电子榨菜', tone: 'gold' },
-    { emoji: '🔥', title: '停不下来连刷通宵', tone: 'gold' },
-    { emoji: '💔', title: '意难平天花板', tone: 'rose' },
-    { emoji: '🎢', title: '开头封神结尾发癫', tone: 'slate' },
-    { emoji: '⏩', title: '二倍速都嫌慢', tone: 'slate' },
-    { emoji: '💣', title: '烂尾钉耻辱柱', tone: 'rose' },
+    { title: '年度神剧', tone: 'gold' },
+    { title: '顶级电子榨菜', tone: 'gold' },
+    { title: '停不下来连刷通宵', tone: 'gold' },
+    { title: '意难平天花板', tone: 'rose' },
+    { title: '开头封神结尾发癫', tone: 'slate' },
+    { title: '二倍速都嫌慢', tone: 'slate' },
+    { title: '烂尾钉耻辱柱', tone: 'rose' },
   ],
   music: [
-    { emoji: '🔁', title: '听出电子包浆', tone: 'gold' },
-    { emoji: '🎧', title: '深夜耳机避难所', tone: 'rose' },
-    { emoji: '⚡', title: '一听就满血复活', tone: 'gold' },
-    { emoji: '🌧️', title: '最适合雨天发呆', tone: 'slate' },
-    { emoji: '💎', title: '冷门宝藏单曲', tone: 'gold' },
-    { emoji: '🧠', title: '洗脑到怀疑人生', tone: 'slate' },
+    { title: '听出电子包浆', tone: 'gold' },
+    { title: '深夜耳机避难所', tone: 'rose' },
+    { title: '一听就满血复活', tone: 'gold' },
+    { title: '最适合雨天发呆', tone: 'slate' },
+    { title: '冷门宝藏单曲', tone: 'gold' },
+    { title: '洗脑到怀疑人生', tone: 'slate' },
   ],
   podcast: [
-    { emoji: '🚶', title: '通勤散步最佳伴侣', tone: 'gold' },
-    { emoji: '💡', title: '听完立刻记笔记', tone: 'gold' },
-    { emoji: '😂', title: '笑到路人侧目', tone: 'rose' },
-    { emoji: '☕', title: '像老友深夜聊天', tone: 'gold' },
-    { emoji: '😴', title: '听着听着就睡着了', tone: 'slate' },
+    { title: '通勤散步最佳伴侣', tone: 'gold' },
+    { title: '听完立刻记笔记', tone: 'gold' },
+    { title: '笑到路人侧目', tone: 'rose' },
+    { title: '像老友深夜聊天', tone: 'gold' },
+    { title: '听着听着就睡着了', tone: 'slate' },
   ],
   game: [
-    { emoji: '🏆', title: '年度第九艺术', tone: 'gold' },
-    { emoji: '⏰', title: '抬头天亮了', tone: 'gold' },
-    { emoji: '😭', title: '通关后空虚一周', tone: 'rose' },
-    { emoji: '🤝', title: '最佳友尽联机神作', tone: 'gold' },
-    { emoji: '🤬', title: '血压拉满但还想玩', tone: 'slate' },
-    { emoji: '💤', title: '买完吃灰代表', tone: 'slate' },
+    { title: '年度第九艺术', tone: 'gold' },
+    { title: '抬头天亮了', tone: 'gold' },
+    { title: '通关后空虚一周', tone: 'rose' },
+    { title: '最佳友尽联机神作', tone: 'gold' },
+    { title: '血压拉满但还想玩', tone: 'slate' },
+    { title: '买完吃灰代表', tone: 'slate' },
   ],
 };
 
@@ -245,17 +243,16 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                               className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white shadow-sm"
                             />
                           ) : (
-                            <div className="w-12 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-lg shrink-0">
-                              {award.emoji}
+                            <div className="w-12 h-16 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                              <Trophy size={18} />
                             </div>
                           )}
                           <div className="min-w-0 flex-1 space-y-1">
                             <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold"
+                              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"
                               style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                             >
-                              <span>{award.emoji}</span>
-                              <span>{award.title}</span>
+                              {award.title}
                             </span>
                             <div className="text-sm font-black text-slate-800 truncate">
                               {rec.title}
@@ -323,8 +320,6 @@ function MediaAwardsModal({
   const [burstSlotId, setBurstSlotId] = useState<string | null>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
-  const [customEmoji, setCustomEmoji] = useState('🏅');
-  const [customTone, setCustomTone] = useState<AwardTone>('gold');
 
   const catRecords = useMemo(
     () =>
@@ -358,14 +353,12 @@ function MediaAwardsModal({
               id: `${activeCat}-${Date.now()}-0`,
               category: activeCat,
               title: presets[0].title,
-              emoji: presets[0].emoji,
               tone: presets[0].tone,
             },
             {
               id: `${activeCat}-${Date.now()}-1`,
               category: activeCat,
               title: presets[presets.length - 1].title,
-              emoji: presets[presets.length - 1].emoji,
               tone: presets[presets.length - 1].tone,
             },
           ];
@@ -389,7 +382,7 @@ function MediaAwardsModal({
     const id = `${activeCat}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     onChange((prev) => [
       ...prev,
-      { id, category: activeCat, title: preset.title, emoji: preset.emoji, tone: preset.tone },
+      { id, category: activeCat, title: preset.title, tone: preset.tone },
     ]);
     setActiveSlotId(id);
     setShowAddMenu(false);
@@ -401,7 +394,7 @@ function MediaAwardsModal({
     const id = `${activeCat}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     onChange((prev) => [
       ...prev,
-      { id, category: activeCat, title: t, emoji: customEmoji.trim() || '🏅', tone: customTone },
+      { id, category: activeCat, title: t, tone: 'gold' },
     ]);
     setCustomTitle('');
     setActiveSlotId(id);
@@ -539,7 +532,6 @@ function MediaAwardsModal({
                           : 'bg-white text-slate-700 border-amber-200/80 hover:border-amber-400 hover:bg-amber-50'
                       }`}
                     >
-                      <span>{p.emoji}</span>
                       <span>{p.title}</span>
                       {exists && <Check size={11} />}
                     </button>
@@ -547,46 +539,20 @@ function MediaAwardsModal({
                 })}
               </div>
 
-              <div className="pt-2 border-t border-amber-200/60 flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={customEmoji}
-                  onChange={(e) => setCustomEmoji(e.target.value)}
-                  maxLength={4}
-                  className="w-12 px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-center text-sm"
-                  placeholder="🏅"
-                />
+              <div className="pt-2 border-t border-amber-200/60 flex items-center gap-2">
                 <input
                   type="text"
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && addCustom()}
                   placeholder="或自定义脑洞奖项名（如：年度电子布洛芬）"
-                  className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-400"
+                  className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-400"
                 />
-                <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
-                  {([
-                    ['gold', '金榜'],
-                    ['rose', '红心'],
-                    ['slate', '锐评'],
-                  ] as const).map(([t, label]) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setCustomTone(t)}
-                      className={`px-2 py-1 rounded-lg transition-colors ${
-                        customTone === t ? 'bg-amber-100 text-amber-800' : 'text-slate-400'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
                 <button
                   type="button"
                   onClick={addCustom}
                   disabled={!customTitle.trim()}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold disabled:opacity-40 hover:bg-amber-600 transition-colors"
+                  className="shrink-0 px-3.5 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold disabled:opacity-40 hover:bg-amber-600 transition-colors"
                 >
                   添加
                 </button>
@@ -654,11 +620,10 @@ function MediaAwardsModal({
 
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <span
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold"
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold"
                       style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                     >
-                      <span>{slot.emoji}</span>
-                      <span>{slot.title}</span>
+                      {slot.title}
                     </span>
                     <button
                       type="button"
@@ -687,8 +652,8 @@ function MediaAwardsModal({
                             className="w-11 h-14 rounded-lg object-cover shrink-0 border border-white shadow-sm"
                           />
                         ) : (
-                          <div className="w-11 h-14 rounded-lg bg-slate-100 flex items-center justify-center text-base shrink-0">
-                            {slot.emoji}
+                          <div className="w-11 h-14 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                            <Trophy size={16} />
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
@@ -697,17 +662,6 @@ function MediaAwardsModal({
                             {ex.score ? `★ ${ex.score.toFixed(1)}` : rec.dateStr}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChange((prev) =>
-                              prev.map((a) => (a.id === slot.id ? { ...a, recordId: undefined } : a)),
-                            )
-                          }
-                          className="text-[11px] font-bold text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg hover:bg-white/80"
-                        >
-                          撤回
-                        </button>
                       </div>
 
                       <div className="flex items-center gap-1.5">
