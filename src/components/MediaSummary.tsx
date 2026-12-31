@@ -20,6 +20,7 @@ import {
   getCoverProxyUrl,
   normalizeCreatorList,
 } from './MediaFormSection';
+import { MediaAwardsSection } from './MediaAwards';
 import {
   EXPORT_WIDTH,
   EXPORT_CARD_NORMALIZE_CSS,
@@ -33,6 +34,7 @@ import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './Summ
 import {
   SummaryDateRange,
   SummaryFilterPanel,
+  PastYearSelect,
   resolveSummaryDateBounds,
   summaryPresetsWithAll,
 } from './SummaryDateRange';
@@ -420,16 +422,30 @@ export function MediaSummary({ records }: MediaSummaryProps) {
           <SummaryFilterPanel
             range={
               <SummaryDateRange
-                label="时间范围"
+                label={rangeLabel}
                 presets={summaryPresetsWithAll}
-                preset={range}
-                onPreset={setRange}
+                preset={range as (typeof summaryPresetsWithAll)[number][0]}
+                onPreset={(p) => setRange(p)}
                 start={customStart}
                 end={customEnd}
                 maxStart={today}
                 maxEnd={today}
                 onStart={setCustomStart}
                 onEnd={setCustomEnd}
+                extra={
+                  <PastYearSelect
+                    years={[
+                      ...new Set(
+                        allMediaRecords
+                          .map((r) => Number((r.dateStr || '').slice(0, 4)))
+                          .filter((y) => y > 1900),
+                      ),
+                    ].sort((a, b) => b - a)}
+                    thisYear={Number(today.slice(0, 4))}
+                    range={range}
+                    onChange={(y) => setRange(y as typeof range)}
+                  />
+                }
               />
             }
           >
@@ -529,7 +545,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             {stats.covers.length > 0 && (
               <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                  <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                     <Sparkles size={15} className="text-rose-500" />
                     封面墙
                   </h2>
@@ -565,7 +581,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             {/* 2. 国家/地区世界地图 + 语言分布 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7 p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                   <Globe size={15} className="text-rose-500" />
                   国家/地区文化版图
                 </h2>
@@ -585,18 +601,18 @@ export function MediaSummary({ records }: MediaSummaryProps) {
               </div>
 
               <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-4">
-                <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                   <Languages size={15} className="text-rose-500" />
                   语言分布
                 </h2>
                 {stats.origLanguages.length > 0 ? (
                   <div className="space-y-2.5">
-                    <div className="text-[11px] font-bold text-slate-400">原著 / 原声语言</div>
+                    <div className="text-xs font-bold text-slate-400">原著 / 原声语言</div>
                     {stats.origLanguages.slice(0, 6).map((item, idx) => {
                       const pct = Math.round((item.count / Math.max(1, stats.total)) * 100);
                       return (
                         <div key={item.name} className="space-y-1">
-                          <div className="flex justify-between text-xs font-bold">
+                          <div className="flex justify-between text-sm font-bold">
                             <span className="text-slate-700">{item.name}</span>
                             <span className="text-slate-400">
                               {item.count} 部 · {pct}%
@@ -618,12 +634,12 @@ export function MediaSummary({ records }: MediaSummaryProps) {
 
                 {stats.readLanguages.length > 0 && (
                   <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <div className="text-[11px] font-bold text-slate-400">图书阅读语言</div>
+                    <div className="text-xs font-bold text-slate-400">图书阅读语言</div>
                     <div className="flex flex-wrap gap-1.5">
                       {stats.readLanguages.map((l) => (
                         <span
                           key={l.name}
-                          className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/60"
+                          className="px-3 py-1 rounded-full text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200/60"
                         >
                           {l.name} · {l.count} 本
                         </span>
@@ -638,7 +654,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {stats.genres.length > 0 && (
                 <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                  <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                  <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                     <Layers size={15} className="text-rose-500" />
                     题材与流派构成
                   </h2>
@@ -648,7 +664,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                       const pct = Math.round((g.count / maxG) * 100);
                       return (
                         <div key={g.name} className="space-y-1">
-                          <div className="flex justify-between text-xs font-bold">
+                          <div className="flex justify-between text-sm font-bold">
                             <span className="text-slate-700">
                               {idx + 1}. {g.name}
                             </span>
@@ -670,7 +686,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
               <div className="space-y-4">
                 {stats.creators.length > 0 && (
                   <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                    <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                    <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                       <Users size={15} className="text-rose-500" />
                       最常相遇的创作者
                     </h2>
@@ -678,7 +694,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                       {stats.creators.map((c, idx) => (
                         <span
                           key={c.name}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold border ${
                             idx === 0
                               ? 'bg-rose-500 text-white border-rose-500'
                               : 'bg-rose-50/70 text-rose-700 border-rose-200/70'
@@ -694,14 +710,14 @@ export function MediaSummary({ records }: MediaSummaryProps) {
 
                 {stats.decades.length > 0 && (
                   <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-2.5">
-                    <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                    <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                       <Calendar size={15} className="text-rose-500" />
                       作品年代分布
                     </h2>
                     {stats.decades.map((d, idx) => {
                       const pct = Math.round((d.count / Math.max(1, stats.total)) * 100);
                       return (
-                        <div key={d.name} className="flex items-center gap-3 text-xs font-bold">
+                        <div key={d.name} className="flex items-center gap-3 text-sm font-bold">
                           <span className="w-16 text-slate-600 shrink-0">{d.name}</span>
                           <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
                             <div
@@ -721,7 +737,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             {/* 4. 最爱作品 TOP 5 */}
             {stats.topWorks.length > 0 && (
               <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                   <Star size={15} className="text-amber-500 fill-amber-500" />
                   最爱作品 · TOP 5
                 </h2>
@@ -745,13 +761,13 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                           />
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-bold text-slate-800 truncate">{r.title}</div>
-                          <div className="text-[11px] text-slate-400 truncate">
+                          <div className="text-[15px] font-bold text-slate-800 truncate">{r.title}</div>
+                          <div className="text-xs text-slate-400 truncate">
                             {[catMeta.label, creators, ex.year].filter(Boolean).join(' · ')}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-amber-600">
+                          <div className="text-sm font-black text-amber-600">
                             ★ {(ex.score || 0).toFixed(1)}
                           </div>
                         </div>
@@ -761,6 +777,9 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 </div>
               </div>
             )}
+
+            {/* 5. 私人颁奖台 */}
+            <MediaAwardsSection records={filtered} periodKey={rangeLabel} />
           </>
         )}
       </div>

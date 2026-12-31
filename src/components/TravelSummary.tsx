@@ -9,6 +9,7 @@ import type { EventRecord, RecordTag, TravelMetadata, CalendarRecord, FoodMetada
 import { provinceData } from '../utils/cityData';
 import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
 import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import { SummaryAwardsSection } from './SummaryAwards';
 import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
 import { dayKey, validDay } from './memoryModel';
 import './SharedMemories.css';
@@ -1252,6 +1253,9 @@ export const TravelSummary: React.FC<TravelSummaryProps> = ({ records, tags, isT
             )}
           </div>
         )}
+
+        {/* Private Awards */}
+        <SummaryAwardsSection scope="travel" records={filteredRecords} periodKey={rangeLabel} />
 
         {/* Footer */}
         <div className="mt-4 pb-2 text-center export-hide">

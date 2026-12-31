@@ -11,7 +11,9 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award } from 'lucide-react';
+import { evaluateBadges, fetchCloudUnlockedMap, type EvaluatedBadge } from './config/badgesConfig';
+import { BadgeGalleryModal } from './components/BadgeGalleryModal';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { FunctionHub } from './components/FunctionHub';
@@ -187,6 +189,41 @@ function App() {
     localStorage.setItem('alibi_media_mode', isMediaMode.toString());
   }, [isMediaMode]);
 
+  // -- Commemorative Badges & Gallery --
+  const [isBadgeGalleryOpen, setIsBadgeGalleryOpen] = useState(false);
+  const [badgeToast, setBadgeToast] = useState<EvaluatedBadge | null>(null);
+  const [badgeSyncTick, setBadgeSyncTick] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchCloudUnlockedMap(userId).then((cloud) => {
+      if (active && cloud) setBadgeSyncTick((t) => t + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  const badgeEvaluation = useMemo(() => {
+    const map = new Map<string, EventRecord>();
+    for (const r of records) {
+      if (r.type === 'special') map.set(r.id, r as EventRecord);
+    }
+    for (const r of shared.personal) {
+      map.set(r.id, r);
+    }
+    return evaluateBadges([...map.values()], userId || undefined);
+  }, [records, shared.personal, userId, badgeSyncTick]);
+
+  useEffect(() => {
+    if (badgeEvaluation.newlyUnlocked.length > 0 && records.length > 0) {
+      setBadgeToast(badgeEvaluation.newlyUnlocked[0]);
+      const timer = setTimeout(() => setBadgeToast(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [badgeEvaluation.newlyUnlocked, records.length]);
+
   // -- Automated Tag Completion for Theater Mode --
   useEffect(() => {
     if (isTheaterMode && userId) {
@@ -361,26 +398,164 @@ function App() {
                   </span>
                   <button aria-label="关闭" onClick={()=>setPanel(null)} className="ml-auto rounded-full bg-slate-400/10 text-slate-500 p-2"><X size={18}/></button>
                 </div>
+                {panel==='reports' ? (
+                  <div className="space-y-4">
+                    {/* Tier 1: Hero Personal Summary Card */}
+                    <button
+                      type="button"
+                      onClick={() => { setPanel(null); navigate('/personal-summary'); }}
+                      className="w-full text-left p-4 rounded-2xl bg-gradient-to-r from-rose-400 via-rose-400/95 to-amber-400 text-white shadow-lg shadow-rose-300/30 hover:brightness-[1.03] active:scale-[0.99] transition-all flex items-center gap-3.5"
+                    >
+                      <span className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
+                        <Sparkles size={22} className="text-white" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[16px] font-black tracking-tight leading-tight">个人总结</div>
+                        <div className="text-[11.5px] font-medium text-white/85 mt-0.5">
+                          全局生活切片、足迹地图与年度回顾
+                        </div>
+                      </div>
+                      <span className="text-white/80 text-lg font-bold pr-0.5">›</span>
+                    </button>
+
+                    {/* Tier 2: Compact 2-Column Topic Summaries */}
+                    {(isHabitMode || isTheaterMode || isFoodMode || isTravelMode || isMediaMode) ? (
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-bold text-slate-400 px-1 tracking-wide">专题总结</div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {isHabitMode && (
+                            <button
+                              type="button"
+                              onClick={() => { setPanel(null); navigate('/habit-summary'); }}
+                              className="flex items-center gap-2.5 p-3 rounded-2xl bg-blue-50/75 hover:bg-blue-50 border border-blue-100/90 text-left transition-all active:scale-[0.98]"
+                            >
+                              <span className="w-8 h-8 rounded-xl bg-blue-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-500/20">
+                                <CalendarCheck size={16} />
+                              </span>
+                              <span className="text-[13px] font-bold text-slate-700 truncate">打卡总结</span>
+                            </button>
+                          )}
+                          {isTheaterMode && (
+                            <button
+                              type="button"
+                              onClick={() => { setPanel(null); navigate('/theater-summary'); }}
+                              className="flex items-center gap-2.5 p-3 rounded-2xl bg-purple-50/75 hover:bg-purple-50 border border-purple-100/90 text-left transition-all active:scale-[0.98]"
+                            >
+                              <span className="w-8 h-8 rounded-xl bg-purple-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-purple-500/20">
+                                <Theater size={16} />
+                              </span>
+                              <span className="text-[13px] font-bold text-slate-700 truncate">观演总结</span>
+                            </button>
+                          )}
+                          {isFoodMode && (
+                            <button
+                              type="button"
+                              onClick={() => { setPanel(null); navigate('/food-summary'); }}
+                              className="flex items-center gap-2.5 p-3 rounded-2xl bg-amber-50/80 hover:bg-amber-50 border border-amber-100/90 text-left transition-all active:scale-[0.98]"
+                            >
+                              <span className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">
+                                <Utensils size={16} />
+                              </span>
+                              <span className="text-[13px] font-bold text-slate-700 truncate">美食总结</span>
+                            </button>
+                          )}
+                          {isTravelMode && (
+                            <button
+                              type="button"
+                              onClick={() => { setPanel(null); navigate('/travel-summary'); }}
+                              className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50/75 hover:bg-emerald-50 border border-emerald-100/90 text-left transition-all active:scale-[0.98]"
+                            >
+                              <span className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                                <Palmtree size={16} />
+                              </span>
+                              <span className="text-[13px] font-bold text-slate-700 truncate">旅行总结</span>
+                            </button>
+                          )}
+                          {isMediaMode && (
+                            <button
+                              type="button"
+                              onClick={() => { setPanel(null); navigate('/media-summary'); }}
+                              className="flex items-center gap-2.5 p-3 rounded-2xl bg-rose-50/75 hover:bg-rose-50 border border-rose-100/90 text-left transition-all active:scale-[0.98]"
+                            >
+                              <span className="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-rose-500/20">
+                                <Glasses size={16} />
+                              </span>
+                              <span className="text-[13px] font-bold text-slate-700 truncate">书影音总结</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setPanel(null); setIsFunctionHubOpen(true); }}
+                        className="w-full py-3 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs font-bold text-slate-500 hover:text-slate-700"
+                      >
+                        开启记录模式以查看专题总结
+                      </button>
+                    )}
+
+                    {/* Tier 3: Commemorative Sticker Gallery Showcase */}
+                    {(() => {
+                      const unlocked = badgeEvaluation.badges.filter((b) => b.unlocked);
+                      const total = badgeEvaluation.badges.length;
+                      const pct = total > 0 ? Math.round((unlocked.length / total) * 100) : 0;
+                      const preview = unlocked.slice(-3).reverse();
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => { setPanel(null); setIsBadgeGalleryOpen(true); }}
+                          className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-amber-50/80 via-orange-50/40 to-rose-50/60 border border-amber-200/70 hover:border-amber-300 text-left transition-all active:scale-[0.99] flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <span className="w-9 h-9 rounded-xl bg-white text-amber-500 border border-amber-100 shadow-sm flex items-center justify-center shrink-0">
+                              <Award size={19} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[13.5px] font-extrabold text-slate-800">纪念贴纸图鉴</span>
+                                <span className="text-[10.5px] font-bold text-amber-700 bg-amber-100/80 px-1.5 py-0.5 rounded-full">
+                                  {unlocked.length}/{total}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-amber-100/90 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-400 transition-all"
+                                  style={{ width: `${Math.max(pct, unlocked.length > 0 ? 8 : 0)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          {preview.length > 0 ? (
+                            <div className="flex items-center -space-x-2 shrink-0 pr-0.5">
+                              {preview.map((b) => (
+                                <img
+                                  key={b.id}
+                                  src={b.image}
+                                  alt={b.name}
+                                  className="w-8 h-8 object-contain drop-shadow-sm"
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-amber-400 text-base font-bold pr-1">›</span>
+                          )}
+                        </button>
+                      );
+                    })()}
+                  </div>
+                ) : (
                 <div className="journal-options grid gap-2.5 text-sm font-bold">
                 <div className="contents"
                   onClick={e=>{if((e.target as Element).closest('button')) setPanel(null)}}>
-                  {panel==='reports' ? <>
-                    <button data-tone="rose" onClick={()=>{setPanel(null);navigate('/personal-summary')}}><Sparkles className="text-rose-500"/>个人总结</button>
-                    {isHabitMode && <button data-tone="blue" onClick={()=>navigate('/habit-summary')}><CalendarCheck className="text-blue-500"/>打卡总结</button>}
-                    {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
-                    {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
-                    {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
-                    {isMediaMode && <button data-tone="amber" onClick={()=>navigate('/media-summary')}><Glasses className="text-rose-500"/>书影音总结</button>}
-                    {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode||isMediaMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
-                  </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
                     <button data-tone="purple" onClick={()=>openSpaces('profile')}><UserIcon size={18}/>个人资料</button>
                     <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>功能实验室</button>
                     {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
                     <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
-                  </>}
                 </div>
                 </div>
+                )}
               </div>
             </dialog>}
             {/* Main Content Area */}
@@ -447,6 +622,35 @@ function App() {
                 setIsMediaMode={setIsMediaMode}
                 onClose={() => setIsFunctionHubOpen(false)}
               />
+            )}
+
+            <BadgeGalleryModal
+              isOpen={isBadgeGalleryOpen}
+              onClose={() => setIsBadgeGalleryOpen(false)}
+              badges={badgeEvaluation.badges}
+            />
+
+            {badgeToast && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBadgeToast(null);
+                  setIsBadgeGalleryOpen(true);
+                }}
+                className="fixed bottom-20 md:bottom-6 right-4 z-[120] flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-rose-200 shadow-xl shadow-rose-500/15 text-left animate-in fade-in slide-in-from-bottom-3 duration-300"
+              >
+                <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                  <Award size={19} />
+                </span>
+                <div>
+                  <div className="text-xs font-extrabold text-slate-800">
+                    解锁纪念贴纸 · {badgeToast.name}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-500">
+                    点击打开图鉴查看 ({badgeToast.threshold}{badgeToast.unit})
+                  </div>
+                </div>
+              </button>
             )}
 
 

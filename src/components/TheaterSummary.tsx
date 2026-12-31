@@ -8,6 +8,7 @@ import type { EventRecord, RecordTag, TheaterMetadata } from '../types';
 import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng, snapshotECharts } from '../utils/longImageExport';
 import { provinceData } from '../utils/cityData';
 import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import { SummaryAwardsSection } from './SummaryAwards';
 import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
 import { dayKey, validDay } from './memoryModel';
 import './SharedMemories.css';
@@ -779,6 +780,9 @@ export const TheaterSummary: React.FC<TheaterSummaryProps> = ({ records, tags })
             </div>
           </div>
         </div>
+        {/* Private Awards */}
+        <SummaryAwardsSection scope="theater" records={filteredRecords} periodKey={rangeLabel} />
+
         {/* Global Footer Disclaimer */}
         <div className="mt-4 pb-2 text-center px-4 export-hide">
           <p className="text-[12px] text-[#bbb] leading-relaxed">

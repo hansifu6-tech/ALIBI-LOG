@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {CalendarDays} from 'lucide-react'
 import {MemoryDate} from './MemoryDate'
 import {stepDay} from './memoryModel'
@@ -27,23 +27,69 @@ export function PastYearSelect({
   onChange: (year: string) => void
 }) {
   const pastYears = years.filter((y) => y < thisYear)
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
   if (pastYears.length === 0) return null
+  const isPastActive = /^\d{4}$/.test(range) && Number(range) < thisYear
+
   return (
-    <select
-      aria-label="往年"
-      value={/^\d{4}$/.test(range) ? range : ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-600 focus:outline-none focus:border-blue-300"
-    >
-      <option value="" disabled>
-        往年
-      </option>
-      {pastYears.map((y) => (
-        <option key={y} value={String(y)}>
-          {y} 年
-        </option>
-      ))}
-    </select>
+    <div ref={wrapRef} className="relative inline-block">
+      <button
+        type="button"
+        aria-label="往年"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+          isPastActive
+            ? 'text-white border-transparent shadow-sm'
+            : 'bg-gray-50 text-gray-500 border-gray-100 hover:bg-gray-100'
+        }`}
+        style={isPastActive ? { backgroundColor: 'var(--space, #2563eb)' } : undefined}
+      >
+        {isPastActive ? `${range} 年` : '往年'}
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full mt-1.5 z-50 min-w-[96px] rounded-xl bg-white border border-slate-200/90 shadow-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150">
+          {pastYears.map((y) => {
+            const active = range === String(y)
+            return (
+              <button
+                key={y}
+                type="button"
+                onClick={() => {
+                  onChange(String(y))
+                  setOpen(false)
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold text-left transition-colors ${
+                  active ? 'text-white' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+                style={active ? { backgroundColor: 'var(--space, #2563eb)' } : undefined}
+              >
+                {y} 年
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -121,7 +167,7 @@ export function SummaryDateRange<T extends string>({presets,preset,onPreset,star
       </button>)}
       {extra}
     </div>
-    {preset==='custom'&&<div className="flex flex-wrap gap-3 pt-1 [&_.memory-date-field]:flex [&_.memory-date-field]:items-center [&_.memory-date-field]:gap-2 [&_.memory-date-field>span]:text-xs [&_.memory-date-field>span]:font-bold [&_.memory-date-field>span]:text-slate-500 [&_.anniversary]:flex [&_.anniversary]:items-center [&_.anniversary]:gap-1.5 [&_.anniversary_label]:relative [&_.anniversary_label]:inline-flex [&_.anniversary_label]:items-center [&_.anniversary_select]:appearance-none [&_.anniversary_select]:bg-slate-50 [&_.anniversary_select]:border [&_.anniversary_select]:border-slate-200 [&_.anniversary_select]:rounded-lg [&_.anniversary_select]:pl-2.5 [&_.anniversary_select]:pr-6 [&_.anniversary_select]:py-1.5 [&_.anniversary_select]:text-xs [&_.anniversary_select]:font-bold [&_.anniversary_select]:text-slate-700 [&_.anniversary_svg]:pointer-events-none [&_.anniversary_svg]:absolute [&_.anniversary_svg]:right-1.5 [&_.anniversary_svg]:text-slate-400 summary-range-dates">
+    {preset==='custom'&&<div className="flex flex-wrap gap-3 pt-1 summary-range-dates">
       <MemoryDate label="开始" value={start} max={maxStart} onChange={onStart}/>
       <MemoryDate label="结束" value={end} max={maxEnd} onChange={onEnd}/>
     </div>}
