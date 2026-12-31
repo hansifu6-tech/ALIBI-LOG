@@ -600,7 +600,7 @@ export function RecordDecorOverlay({
           decoding="async"
           className={
             sticker.theme === 'badge'
-              ? 'absolute -top-6 -right-5 w-[68px] h-[68px] object-contain rotate-12 drop-shadow-[0_3px_6px_rgba(15,23,42,0.12)]'
+              ? 'absolute -top-5 -right-4 w-[60px] h-[60px] object-contain rotate-12 drop-shadow-[0_3px_6px_rgba(15,23,42,0.12)]'
               : 'absolute -top-5 -right-4 w-[54px] h-[54px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
           }
         />
