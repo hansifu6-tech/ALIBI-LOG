@@ -174,7 +174,7 @@ export function SummaryAwardsSection({ scope, records, periodKey }: SummaryAward
               <Trophy size={16} style={{ color: meta.accent }} />
               私人颁奖台
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">为本期{meta.label}记录评选专属奖项</p>
+            <p className="text-xs text-slate-400 mt-0.5">为本时间段{meta.label}记录评选专属奖项</p>
           </div>
           <button
             type="button"

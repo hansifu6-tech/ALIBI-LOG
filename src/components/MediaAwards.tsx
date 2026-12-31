@@ -169,7 +169,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
               <Trophy size={16} className="text-rose-500" />
               私人颁奖台
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">为本期书影音评选专属奖项</p>
+            <p className="text-xs text-slate-400 mt-0.5">为本时间段书影音评选专属奖项</p>
           </div>
           <button
             type="button"
