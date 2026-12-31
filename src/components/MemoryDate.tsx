@@ -74,17 +74,17 @@ export function MemoryDate({
   const displayStr = `${year}年${String(month).padStart(2, '0')}月${String(day).padStart(2, '0')}日`;
 
   return (
-    <div ref={wrapRef} className="memory-date-field relative inline-flex items-center gap-2.5">
-      <span className="text-sm font-bold text-slate-500">{label}</span>
+    <div ref={wrapRef} className="memory-date-field relative inline-flex items-center gap-2">
+      <span className="text-xs font-bold text-slate-500">{label}</span>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100/80 border text-sm font-bold text-slate-700 transition-colors"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border text-xs font-bold text-slate-700 transition-colors"
         style={{
           borderColor: open ? 'var(--space, #2563eb)' : '#e2e8f0',
         }}
       >
-        <CalendarDays size={15} style={{ color: 'var(--space, #2563eb)' }} />
+        <CalendarDays size={13} style={{ color: 'var(--space, #2563eb)' }} />
         <span>{displayStr}</span>
       </button>
 

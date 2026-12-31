@@ -56,10 +56,10 @@ export function PastYearSelect({
         aria-label="往年"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`px-4 py-2 rounded-xl text-sm font-bold border transition-all ${
+        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
           isPastActive
             ? 'text-white border-transparent shadow-sm'
-            : 'bg-gray-50 text-gray-600 border-gray-100 hover:bg-gray-100'
+            : 'bg-gray-50 text-gray-500 border-gray-100 hover:bg-gray-100'
         }`}
         style={isPastActive ? { backgroundColor: 'var(--space, #2563eb)' } : undefined}
       >
@@ -67,7 +67,7 @@ export function PastYearSelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 min-w-[108px] rounded-xl bg-white border border-slate-200/90 shadow-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute left-0 top-full mt-1.5 z-50 min-w-[96px] rounded-xl bg-white border border-slate-200/90 shadow-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150">
           {pastYears.map((y) => {
             const active = range === String(y)
             return (
@@ -78,7 +78,7 @@ export function PastYearSelect({
                   onChange(String(y))
                   setOpen(false)
                 }}
-                className={`px-3.5 py-2 rounded-lg text-sm font-bold text-left transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold text-left transition-colors ${
                   active ? 'text-white' : 'text-slate-600 hover:bg-slate-100'
                 }`}
                 style={active ? { backgroundColor: 'var(--space, #2563eb)' } : undefined}
@@ -156,21 +156,21 @@ interface SummaryDateRangeProps<T extends string> {
 
 export function SummaryDateRange<T extends string>({presets,preset,onPreset,start,end,maxStart,maxEnd,onStart,onEnd,label,extra}:SummaryDateRangeProps<T>){
   return <div className="space-y-4 min-w-0">
-    <h4 className="text-base font-black text-gray-800 tracking-wide flex items-center gap-2">
-      <CalendarDays size={16} style={{ color: 'var(--space, #2563eb)' }} /> 时间范围
+    <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
+      <CalendarDays size={14} style={{ color: 'var(--space, #2563eb)' }} /> 时间范围
     </h4>
     <div className="flex flex-wrap gap-2">
       {presets.map(([key,name])=><button key={key} type="button" aria-pressed={preset===key} onClick={()=>onPreset(key)}
-        className={`px-4 py-2 rounded-xl text-sm font-bold border transition-all ${preset===key?'text-white border-transparent shadow-sm':'bg-gray-50 text-gray-600 border-gray-100 hover:bg-gray-100'}`}
+        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${preset===key?'text-white border-transparent shadow-sm':'bg-gray-50 text-gray-500 border-gray-100 hover:bg-gray-100'}`}
         style={preset===key?{backgroundColor:'var(--space, #2563eb)'}:undefined}>
         {name}
       </button>)}
       {extra}
     </div>
-    {preset==='custom'&&<div className="flex flex-wrap gap-3.5 pt-1 summary-range-dates">
+    {preset==='custom'&&<div className="flex flex-wrap gap-3 pt-1 summary-range-dates">
       <MemoryDate label="开始" value={start} max={maxStart} onChange={onStart}/>
       <MemoryDate label="结束" value={end} max={maxEnd} onChange={onEnd}/>
     </div>}
-    <p className="text-[13px] text-slate-400 font-medium">当前统计范围：{label}</p>
+    <p className="text-xs text-slate-400 font-medium">当前统计范围：{label}</p>
   </div>
 }
