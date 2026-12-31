@@ -89,7 +89,11 @@ export function MemoryDate({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-2 z-[60] w-[300px] rounded-2xl bg-white border border-slate-200/90 shadow-xl p-3.5 animate-in fade-in zoom-in-95 duration-150">
+        <div
+          className={`absolute top-full mt-2 z-[60] w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white border border-slate-200/90 shadow-xl p-3.5 animate-in fade-in zoom-in-95 duration-150 ${
+            label === '结束' ? 'right-0 sm:right-auto sm:left-0' : 'left-0'
+          }`}
+        >
           {/* Month / Year nav */}
           <div className="flex items-center justify-between gap-1 mb-3">
             <button

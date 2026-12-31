@@ -1,4 +1,5 @@
 import type { EventRecord } from '../types';
+import { supabase } from '../supabase';
 
 export type BadgeCategoryId = 'total' | 'media' | 'food' | 'show' | 'travel' | 'shared';
 export type BadgeStampStyle = 'wax' | 'rubber' | 'riso' | 'postmark';
@@ -221,6 +222,59 @@ export function saveUnlockedMap(map: Record<string, string>, userId?: string) {
   }
 }
 
+export function mergeUnlockedMaps(
+  a: Record<string, string>,
+  b: Record<string, string>,
+): Record<string, string> {
+  const merged: Record<string, string> = { ...a };
+  for (const [id, date] of Object.entries(b)) {
+    if (!merged[id] || (date && date < merged[id])) {
+      merged[id] = date;
+    }
+  }
+  return merged;
+}
+
+export async function fetchCloudUnlockedMap(userId?: string): Promise<Record<string, string> | null> {
+  if (!userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('summary_awards')
+      .select('awards')
+      .eq('user_id', userId)
+      .eq('scope', 'badges')
+      .eq('period_key', 'unlocked')
+      .maybeSingle();
+    if (error || !data || !data.awards || typeof data.awards !== 'object' || Array.isArray(data.awards)) {
+      return null;
+    }
+    const cloud = data.awards as Record<string, string>;
+    const merged = mergeUnlockedMaps(loadUnlockedMap(userId), cloud);
+    saveUnlockedMap(merged, userId);
+    return merged;
+  } catch {
+    return null;
+  }
+}
+
+export async function pushCloudUnlockedMap(map: Record<string, string>, userId?: string): Promise<void> {
+  if (!userId) return;
+  try {
+    await supabase.from('summary_awards').upsert(
+      {
+        user_id: userId,
+        scope: 'badges',
+        period_key: 'unlocked',
+        awards: map,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,scope,period_key' },
+    );
+  } catch {
+    // gracefully fall back to localStorage
+  }
+}
+
 export function evaluateBadges(
   records: EventRecord[],
   userId?: string,
@@ -249,6 +303,9 @@ export function evaluateBadges(
     };
   });
 
-  if (changed) saveUnlockedMap(stored, userId);
+  if (changed) {
+    saveUnlockedMap(stored, userId);
+    void pushCloudUnlockedMap(stored, userId);
+  }
   return { badges, newlyUnlocked };
 }

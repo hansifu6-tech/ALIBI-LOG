@@ -12,7 +12,7 @@ import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
 import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award } from 'lucide-react';
-import { evaluateBadges, type EvaluatedBadge } from './config/badgesConfig';
+import { evaluateBadges, fetchCloudUnlockedMap, type EvaluatedBadge } from './config/badgesConfig';
 import { BadgeGalleryModal } from './components/BadgeGalleryModal';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
@@ -192,6 +192,19 @@ function App() {
   // -- Commemorative Badges & Gallery --
   const [isBadgeGalleryOpen, setIsBadgeGalleryOpen] = useState(false);
   const [badgeToast, setBadgeToast] = useState<EvaluatedBadge | null>(null);
+  const [badgeSyncTick, setBadgeSyncTick] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchCloudUnlockedMap(userId).then((cloud) => {
+      if (active && cloud) setBadgeSyncTick((t) => t + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
   const badgeEvaluation = useMemo(() => {
     const map = new Map<string, EventRecord>();
     for (const r of records) {
@@ -201,7 +214,7 @@ function App() {
       map.set(r.id, r);
     }
     return evaluateBadges([...map.values()], userId || undefined);
-  }, [records, shared.personal, userId]);
+  }, [records, shared.personal, userId, badgeSyncTick]);
 
   useEffect(() => {
     if (badgeEvaluation.newlyUnlocked.length > 0 && records.length > 0) {
