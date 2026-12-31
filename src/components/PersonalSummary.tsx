@@ -9,6 +9,7 @@ import {dayKey, eventSpan, stepDay, summarizeMemories, validDay} from './memoryM
 import {computeHabitProgress, getHabitStart} from './habitStats'
 import {MemoryDetail,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {MemoryThemes} from './MemoryThemes'
+import {SummaryEpilogue} from './SummaryEpilogue'
 import {PersonalWordCloud} from './PersonalWordCloud'
 import './MemoryMoments.css'
 import './PersonalSummary.css'
@@ -75,6 +76,12 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
           <div className="memory-hero-main"><div><span className="memory-hero-caption">{start} 至 {end}</span><h2>日子里的小事<span>在 <strong>{activeDays}</strong> 天里都有迹可循</span></h2></div><div className="memory-heart" aria-hidden="true"><Sparkles size={39}/><Heart size={24}/></div></div>
           <div className="memory-stats"><Stat number={rows.length} label="条事件记录"/><Stat number={stats.places.length} label="处地点"/><Stat number={stats.cities.length} label="座城市"/>{enabled('打卡模式')&&<Stat number={totalChecks} label="次习惯打卡"/>}</div>
         </section>
+        <SummaryEpilogue
+          mode="personal"
+          rangeLabel={`${start} 至 ${end}`}
+          rows={rows}
+          stats={{ events: rows.length, activeDays, places: stats.places.length, cities: stats.cities.length, checks: totalChecks }}
+        />
         <Card title="留下记录的日子" icon={<CalendarDays size={22}/>}>
           <div className="memory-heat-heading"><span className="memory-muted">每格一天，颜色越深，事件与打卡越多</span><select aria-label="热力图年份" value={activeYear} onChange={e=>{setYear(e.target.value);select('')}}>{Array.from({length:Number(end.slice(0,4))-Number(start.slice(0,4))+1},(_,i)=>Number(end.slice(0,4))-i).map(y=><option key={y} value={y}>{y} 年</option>)}</select></div>
           <Heatmap year={activeYear} start={start} end={end} days={diary} checks={checks} choose={()=>{}} onDay={select}/>
