@@ -172,33 +172,51 @@ function extractCityNames(record: EventRecord): string[] {
   return out;
 }
 
-export function computeBadgeStats(records: EventRecord[]): Record<BadgeCategoryId, number> {
-  let total = 0;
-  let media = 0;
-  let food = 0;
-  let show = 0;
-  let shared = 0;
+export function computeBadgeMilestones(records: EventRecord[]): {
+  counts: Record<BadgeCategoryId, number>;
+  dates: Record<BadgeCategoryId, string[]>;
+} {
+  const sorted = [...records].sort((a, b) => (a.dateStr || '').localeCompare(b.dateStr || ''));
+  const dates: Record<BadgeCategoryId, string[]> = {
+    total: [],
+    media: [],
+    food: [],
+    show: [],
+    travel: [],
+    shared: [],
+  };
   const cities = new Set<string>();
 
-  for (const r of records) {
-    total += 1;
-    if (r.parent_tag === '书影音模式') media += 1;
-    if (r.parent_tag === '美食模式') food += 1;
-    if (r.parent_tag === '演出模式') show += 1;
-    if (r.participants && r.participants.length > 1) {
-      shared += 1;
+  for (const r of sorted) {
+    const d = r.dateStr || '';
+    dates.total.push(d);
+    if (r.parent_tag === '书影音模式') dates.media.push(d);
+    if (r.parent_tag === '美食模式') dates.food.push(d);
+    if (r.parent_tag === '演出模式') dates.show.push(d);
+    if (r.participants && r.participants.length > 1) dates.shared.push(d);
+    for (const c of extractCityNames(r)) {
+      if (!cities.has(c)) {
+        cities.add(c);
+        dates.travel.push(d);
+      }
     }
-    for (const c of extractCityNames(r)) cities.add(c);
   }
 
   return {
-    total,
-    media,
-    food,
-    show,
-    travel: cities.size,
-    shared,
+    counts: {
+      total: dates.total.length,
+      media: dates.media.length,
+      food: dates.food.length,
+      show: dates.show.length,
+      travel: dates.travel.length,
+      shared: dates.shared.length,
+    },
+    dates,
   };
+}
+
+export function computeBadgeStats(records: EventRecord[]): Record<BadgeCategoryId, number> {
+  return computeBadgeMilestones(records).counts;
 }
 
 function storageKey(userId?: string) {
@@ -279,21 +297,30 @@ export function evaluateBadges(
   records: EventRecord[],
   userId?: string,
 ): { badges: EvaluatedBadge[]; newlyUnlocked: EvaluatedBadge[] } {
-  const stats = computeBadgeStats(records);
+  const { counts, dates } = computeBadgeMilestones(records);
   const stored = loadUnlockedMap(userId);
   const today = new Date().toISOString().slice(0, 10);
   const newlyUnlocked: EvaluatedBadge[] = [];
   let changed = false;
 
   const badges: EvaluatedBadge[] = ALL_BADGES.map((b) => {
-    const currentValue = stats[b.category] || 0;
+    const currentValue = counts[b.category] || 0;
     const reached = currentValue >= b.threshold;
+    const historicDate = reached ? (dates[b.category][b.threshold - 1] || today) : undefined;
     let unlockedAt = stored[b.id];
-    if (reached && !unlockedAt) {
-      unlockedAt = today;
-      stored[b.id] = today;
-      changed = true;
-      newlyUnlocked.push({ ...b, unlocked: true, unlockedAt, currentValue });
+
+    if (reached && historicDate) {
+      if (!unlockedAt) {
+        unlockedAt = historicDate;
+        stored[b.id] = historicDate;
+        changed = true;
+        newlyUnlocked.push({ ...b, unlocked: true, unlockedAt, currentValue });
+      } else if (historicDate < unlockedAt) {
+        // Backfill more accurate historical milestone date without re-triggering toast
+        unlockedAt = historicDate;
+        stored[b.id] = historicDate;
+        changed = true;
+      }
     }
     return {
       ...b,
