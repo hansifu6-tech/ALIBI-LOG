@@ -188,15 +188,7 @@ export function SummaryAwardsSection({ scope, records, periodKey }: SummaryAward
               <Trophy size={21} />
             </div>
             <div>
-              <h2 className="text-base font-black text-slate-800 flex items-center gap-1.5">
-                私人颁奖台
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: meta.tint, color: meta.accent }}
-                >
-                  可入海报
-                </span>
-              </h2>
+              <h2 className="text-base font-black text-slate-800">私人颁奖台</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 为本期{meta.label}记录评选最喜欢、最惊喜或自定义奖项
               </p>
@@ -233,61 +225,65 @@ export function SummaryAwardsSection({ scope, records, periodKey }: SummaryAward
             </button>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-x-3.5 gap-y-5 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1.5">
             {filledAwards.map((award) => {
               const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
               if (!rec) return null;
               const photo = getRecordPhoto(rec);
               const sub = getRecordSubtitle(rec, scope);
+              const ex = (rec.extra_data || {}) as Record<string, unknown>;
+              const rawScore = Number(ex.score ?? ex.rating);
+              const scoreText = Number.isFinite(rawScore) && rawScore > 0 ? `★ ${rawScore.toFixed(1)}` : rec.dateStr?.slice(5).replace('-', '.') || '';
               const tone = TONE_STYLE[award.tone] || TONE_STYLE.gold;
               return (
-                <div key={award.id} className="flex flex-col items-center text-center gap-1.5">
-                  <div className="relative inline-flex items-center justify-center max-w-full">
-                    <span
-                      className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
-                      style={{ backgroundColor: tone.ring }}
-                      aria-hidden="true"
-                    >
-                      <Award size={13} />
-                    </span>
-                    {photo ? (
-                      <img
-                        src={photo}
-                        alt={rec.title}
-                        className="h-[132px] sm:h-[168px] w-auto max-w-full rounded-xl border border-slate-200/70 shadow-sm block"
-                      />
-                    ) : (
-                      <div
-                        className="h-[132px] sm:h-[168px] w-[98px] sm:w-[126px] rounded-xl border shadow-sm p-2.5 flex flex-col items-center justify-center text-center gap-1.5"
-                        style={{
-                          background: `linear-gradient(160deg, ${meta.tint}99 0%, #ffffff 70%)`,
-                          borderColor: meta.border,
-                        }}
+                <div
+                  key={award.id}
+                  className="relative rounded-2xl bg-white border p-3.5 flex items-start justify-between gap-3 shadow-sm"
+                  style={{ borderColor: tone.border }}
+                >
+                  <span
+                    className="absolute -top-2.5 -left-2.5 z-10 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
+                    style={{ backgroundColor: tone.ring }}
+                    aria-hidden="true"
+                  >
+                    <Award size={13} />
+                  </span>
+
+                  <div className="min-w-0 flex-1 space-y-1.5 pl-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold leading-tight break-words"
+                        style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                       >
-                        <div className="text-xs font-black text-slate-800 leading-snug break-words line-clamp-3">
-                          {rec.title}
-                        </div>
-                        {sub && (
-                          <div className="text-[10px] font-semibold text-slate-400 line-clamp-2 break-words">
-                            {sub}
-                          </div>
-                        )}
+                        {award.title}
+                      </span>
+                      {scoreText && (
+                        <span className="text-[11px] font-bold text-slate-400 shrink-0">
+                          {scoreText}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm font-black text-slate-800 leading-snug break-words">
+                      {rec.title}
+                    </div>
+                    {sub && (
+                      <div className="text-xs font-medium text-slate-400 leading-snug break-words">
+                        {sub}
                       </div>
                     )}
+                    {award.blurb && (
+                      <p className="text-xs text-slate-600 leading-relaxed break-words pt-0.5">
+                        “{award.blurb}”
+                      </p>
+                    )}
                   </div>
-                  <span
-                    className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-extrabold leading-tight break-words max-w-full mt-0.5"
-                    style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
-                  >
-                    {award.title}
-                  </span>
-                  <div className="text-[13px] font-black text-slate-800 leading-snug break-words w-full">
-                    {rec.title}
-                  </div>
-                  {award.blurb && (
-                    <p className="text-xs text-slate-500 leading-snug break-words w-full">
-                      “{award.blurb}”
-                    </p>
+
+                  {photo && (
+                    <img
+                      src={photo}
+                      alt={rec.title}
+                      className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-100 shadow-sm mt-0.5"
+                    />
                   )}
                 </div>
               );

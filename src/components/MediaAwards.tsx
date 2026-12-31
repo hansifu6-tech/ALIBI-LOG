@@ -169,12 +169,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
               <Trophy size={21} />
             </div>
             <div>
-              <h2 className="text-base font-black text-slate-800 flex items-center gap-1.5">
-                私人颁奖台
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                  可入海报
-                </span>
-              </h2>
+              <h2 className="text-base font-black text-slate-800">私人颁奖台</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 为本期书影音评选年度书王、票价血赚、含登量超标或自定义脑洞奖项
               </p>
