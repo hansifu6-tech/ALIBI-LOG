@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, X, Sparkles } from 'lucide-react';
+import { Award, X } from 'lucide-react';
 import {
   BADGE_CATEGORIES,
   type EvaluatedBadge,
@@ -48,8 +48,6 @@ function BadgeImage({ badge, sizeClass = 'w-14 h-14' }: { badge: EvaluatedBadge;
 }
 
 export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModalProps) {
-  const [selected, setSelected] = useState<EvaluatedBadge | null>(null);
-
   if (!isOpen) return null;
 
   const unlockedCount = badges.filter((b) => b.unlocked).length;
@@ -87,38 +85,6 @@ export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModal
           </button>
         </div>
 
-        {/* Selected unlocked badge spotlight */}
-        {selected && selected.unlocked && (
-          <div
-            className="mx-5 mt-4 p-3.5 rounded-2xl border flex items-center gap-3.5 animate-in fade-in slide-in-from-top-1 duration-150"
-            style={{
-              backgroundColor: `${selected.tint}66`,
-              borderColor: `${selected.color}33`,
-            }}
-          >
-            <BadgeImage badge={selected} sizeClass="w-16 h-16" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-extrabold text-slate-800">{selected.name}</span>
-                <Sparkles size={13} style={{ color: selected.color }} />
-              </div>
-              <p className="text-xs font-semibold text-slate-600 mt-0.5">
-                达成里程碑：{selected.threshold} {selected.unit}
-              </p>
-              {selected.unlockedAt && (
-                <p className="text-[11px] text-slate-400 mt-0.5">解锁于 {selected.unlockedAt}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-
         {/* Categories Grid */}
         <div className="px-5 py-4 overflow-y-auto custom-scrollbar flex-1 space-y-5">
           {BADGE_CATEGORIES.map((cat) => {
@@ -141,15 +107,12 @@ export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModal
 
                 <div className="grid grid-cols-4 gap-2.5">
                   {catBadges.map((badge) => (
-                    <button
+                    <div
                       key={badge.id}
-                      type="button"
-                      disabled={!badge.unlocked}
-                      onClick={() => badge.unlocked && setSelected(badge)}
-                      className={`rounded-2xl border p-2.5 flex flex-col items-center gap-1.5 text-center transition-all ${
+                      className={`rounded-2xl border p-2.5 flex flex-col items-center gap-1 text-center ${
                         badge.unlocked
-                          ? 'bg-white hover:shadow-md hover:-translate-y-0.5 cursor-pointer'
-                          : 'bg-slate-50/80 border-slate-100 cursor-default'
+                          ? 'bg-white'
+                          : 'bg-slate-50/80 border-slate-100'
                       }`}
                       style={
                         badge.unlocked
@@ -175,7 +138,12 @@ export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModal
                       <span className="text-[10px] font-medium text-slate-400">
                         {badge.unlocked ? `${badge.threshold}${badge.unit}` : '未解锁'}
                       </span>
-                    </button>
+                      {badge.unlocked && badge.unlockedAt && (
+                        <span className="text-[9.5px] font-medium text-slate-400/90 leading-none">
+                          {badge.unlockedAt.replace(/-/g, '.')}
+                        </span>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
