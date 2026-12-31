@@ -20,6 +20,7 @@ import {
   getCoverProxyUrl,
   normalizeCreatorList,
 } from './MediaFormSection';
+import { MediaAwardsSection } from './MediaAwards';
 import {
   EXPORT_WIDTH,
   EXPORT_CARD_NORMALIZE_CSS,
@@ -761,6 +762,9 @@ export function MediaSummary({ records }: MediaSummaryProps) {
                 </div>
               </div>
             )}
+
+            {/* 5. 私人颁奖台 */}
+            <MediaAwardsSection records={filtered} periodKey={rangeLabel} />
           </>
         )}
       </div>
