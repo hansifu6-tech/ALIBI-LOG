@@ -34,6 +34,7 @@ import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './Summ
 import {
   SummaryDateRange,
   SummaryFilterPanel,
+  PastYearSelect,
   resolveSummaryDateBounds,
   summaryPresetsWithAll,
 } from './SummaryDateRange';
@@ -421,16 +422,30 @@ export function MediaSummary({ records }: MediaSummaryProps) {
           <SummaryFilterPanel
             range={
               <SummaryDateRange
-                label="时间范围"
+                label={rangeLabel}
                 presets={summaryPresetsWithAll}
-                preset={range}
-                onPreset={setRange}
+                preset={range as (typeof summaryPresetsWithAll)[number][0]}
+                onPreset={(p) => setRange(p)}
                 start={customStart}
                 end={customEnd}
                 maxStart={today}
                 maxEnd={today}
                 onStart={setCustomStart}
                 onEnd={setCustomEnd}
+                extra={
+                  <PastYearSelect
+                    years={[
+                      ...new Set(
+                        allMediaRecords
+                          .map((r) => Number((r.dateStr || '').slice(0, 4)))
+                          .filter((y) => y > 1900),
+                      ),
+                    ].sort((a, b) => b - a)}
+                    thisYear={Number(today.slice(0, 4))}
+                    range={range}
+                    onChange={(y) => setRange(y as typeof range)}
+                  />
+                }
               />
             }
           >

@@ -74,37 +74,37 @@ export function MemoryDate({
   const displayStr = `${year}年${String(month).padStart(2, '0')}月${String(day).padStart(2, '0')}日`;
 
   return (
-    <div ref={wrapRef} className="memory-date-field relative inline-flex items-center gap-2">
-      <span className="text-xs font-bold text-slate-500">{label}</span>
+    <div ref={wrapRef} className="memory-date-field relative inline-flex items-center gap-2.5">
+      <span className="text-sm font-bold text-slate-500">{label}</span>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border text-xs font-bold text-slate-700 transition-colors"
+        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100/80 border text-sm font-bold text-slate-700 transition-colors"
         style={{
           borderColor: open ? 'var(--space, #2563eb)' : '#e2e8f0',
         }}
       >
-        <CalendarDays size={13} style={{ color: 'var(--space, #2563eb)' }} />
+        <CalendarDays size={15} style={{ color: 'var(--space, #2563eb)' }} />
         <span>{displayStr}</span>
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-2 z-[60] w-[264px] rounded-2xl bg-white border border-slate-200/90 shadow-xl p-3 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute left-0 top-full mt-2 z-[60] w-[300px] rounded-2xl bg-white border border-slate-200/90 shadow-xl p-3.5 animate-in fade-in zoom-in-95 duration-150">
           {/* Month / Year nav */}
-          <div className="flex items-center justify-between gap-1 mb-2.5">
+          <div className="flex items-center justify-between gap-1 mb-3">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
               aria-label="上个月"
             >
-              <ChevronLeft size={15} />
+              <ChevronLeft size={17} />
             </button>
-            <div className="flex items-center gap-1.5 text-xs font-black text-slate-800">
+            <div className="flex items-center gap-2 text-sm font-black text-slate-800">
               <button
                 type="button"
                 onClick={() => setViewYear((y) => Math.max(1970, y - 1))}
-                className="px-1.5 py-0.5 rounded hover:bg-slate-100 text-slate-400"
+                className="px-2 py-1 rounded-lg hover:bg-slate-100 text-slate-400 text-base leading-none"
                 title="上一年"
               >
                 «
@@ -116,7 +116,7 @@ export function MemoryDate({
                 type="button"
                 onClick={() => setViewYear((y) => Math.min(maxYear, y + 1))}
                 disabled={viewYear >= maxYear}
-                className="px-1.5 py-0.5 rounded hover:bg-slate-100 text-slate-400 disabled:opacity-30"
+                className="px-2 py-1 rounded-lg hover:bg-slate-100 text-slate-400 text-base leading-none disabled:opacity-30"
                 title="下一年"
               >
                 »
@@ -125,24 +125,24 @@ export function MemoryDate({
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
               aria-label="下个月"
             >
-              <ChevronRight size={15} />
+              <ChevronRight size={17} />
             </button>
           </div>
 
           {/* Weekday header */}
-          <div className="grid grid-cols-7 gap-0.5 text-center mb-1">
+          <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
             {WEEKDAYS.map((w) => (
-              <span key={w} className="text-[10px] font-bold text-slate-400 py-0.5">
+              <span key={w} className="text-xs font-bold text-slate-400 py-1">
                 {w}
               </span>
             ))}
           </div>
 
           {/* Days grid */}
-          <div className="grid grid-cols-7 gap-0.5 text-center">
+          <div className="grid grid-cols-7 gap-1 text-center">
             {Array.from({ length: firstDow }, (_, i) => (
               <span key={`empty-${i}`} />
             ))}
@@ -157,7 +157,7 @@ export function MemoryDate({
                   type="button"
                   disabled={disabled}
                   onClick={() => selectDay(d)}
-                  className={`h-7 rounded-lg text-xs font-bold transition-all ${
+                  className={`h-9 rounded-xl text-sm font-bold transition-all ${
                     selected
                       ? 'text-white shadow-sm'
                       : disabled

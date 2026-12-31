@@ -13,7 +13,7 @@ import {
 import type { DailyRecord } from '../types'
 import { getPosterSafeColor } from '../utils/colors'
 import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport'
-import {SummaryDateRange,SummaryFilterPanel,summaryPresets} from './SummaryDateRange'
+import {SummaryDateRange,SummaryFilterPanel,PastYearSelect,summaryPresetsWithAll} from './SummaryDateRange'
 import { computeHabitProgress } from './habitStats'
 import { showNotice } from './Feedback'
 import './SharedMemories.css'
@@ -23,7 +23,6 @@ interface HabitSummaryProps {
   records: DailyRecord[]
 }
 
-type RangePreset = 'month' | '30d' | 'year' | 'custom'
 
 const fmtDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -38,7 +37,7 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
   const today = useMemo(() => new Date(), [])
   const todayStr = useMemo(() => fmtDate(today), [today])
 
-  const [preset, setPreset] = useState<RangePreset>('month')
+  const [preset, setPreset] = useState<string>('month')
   const [customStart, setCustomStart] = useState(() =>
     fmtDate(new Date(today.getFullYear(), today.getMonth(), 1))
   )
@@ -79,8 +78,22 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
         endDate: `${now.getFullYear()}-12-31`,
       }
     }
+    if (/^\d{4}$/.test(preset)) {
+      return {
+        startDate: `${preset}-01-01`,
+        endDate: `${preset}-12-31`,
+      }
+    }
+    if (preset === 'all') {
+      const allDates = records
+        .flatMap((r) => r.completedDates || [])
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .sort()
+      const earliest = allDates[0] || fmtDate(new Date(now.getFullYear(), 0, 1))
+      return { startDate: earliest, endDate: fmtDate(now) }
+    }
     return { startDate: customStart, endDate: customEnd }
-  }, [preset, customStart, customEnd])
+  }, [preset, customStart, customEnd, records])
 
   const handleCustomStartChange = (next: string) => {
     if (next > customEnd) {
@@ -408,9 +421,15 @@ export const HabitSummary: React.FC<HabitSummaryProps> = ({ records }) => {
       <div ref={summaryAreaRef} className="memory-body">
         {/* Filter Panel */}
         {showFilterPanel && (
-          <SummaryFilterPanel range={<SummaryDateRange presets={summaryPresets} preset={preset} onPreset={setPreset}
+          <SummaryFilterPanel range={<SummaryDateRange presets={summaryPresetsWithAll} preset={preset as (typeof summaryPresetsWithAll)[number][0]} onPreset={(p)=>setPreset(p)}
             start={customStart} end={customEnd} maxStart={todayStr} maxEnd="2099-12-31"
-            onStart={handleCustomStartChange} onEnd={handleCustomEndChange} label={rangeLabel+'（跨度限 1 年内）'}/>}>
+            onStart={handleCustomStartChange} onEnd={handleCustomEndChange} label={rangeLabel}
+            extra={<PastYearSelect
+              years={[...new Set(records.flatMap((r)=>r.completedDates||[]).map((d)=>Number(d.slice(0,4))).filter((y)=>y>1900))].sort((a,b)=>b-a)}
+              thisYear={today.getFullYear()}
+              range={preset}
+              onChange={(y)=>setPreset(y)}
+            />}/>}>
               {/* Habit Selection */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
