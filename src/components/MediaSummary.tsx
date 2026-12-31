@@ -530,7 +530,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             {stats.covers.length > 0 && (
               <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                  <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                     <Sparkles size={15} className="text-rose-500" />
                     封面墙
                   </h2>
@@ -566,7 +566,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             {/* 2. 国家/地区世界地图 + 语言分布 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7 p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                   <Globe size={15} className="text-rose-500" />
                   国家/地区文化版图
                 </h2>
@@ -586,7 +586,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
               </div>
 
               <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-4">
-                <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                   <Languages size={15} className="text-rose-500" />
                   语言分布
                 </h2>
@@ -639,7 +639,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {stats.genres.length > 0 && (
                 <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                  <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                  <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                     <Layers size={15} className="text-rose-500" />
                     题材与流派构成
                   </h2>
@@ -671,7 +671,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
               <div className="space-y-4">
                 {stats.creators.length > 0 && (
                   <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                    <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                    <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                       <Users size={15} className="text-rose-500" />
                       最常相遇的创作者
                     </h2>
@@ -695,7 +695,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
 
                 {stats.decades.length > 0 && (
                   <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-2.5">
-                    <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                    <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                       <Calendar size={15} className="text-rose-500" />
                       作品年代分布
                     </h2>
@@ -722,7 +722,7 @@ export function MediaSummary({ records }: MediaSummaryProps) {
             {/* 4. 最爱作品 TOP 5 */}
             {stats.topWorks.length > 0 && (
               <div className="p-5 rounded-3xl bg-white border border-slate-200/70 shadow-sm space-y-3">
-                <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
                   <Star size={15} className="text-amber-500 fill-amber-500" />
                   最爱作品 · TOP 5
                 </h2>

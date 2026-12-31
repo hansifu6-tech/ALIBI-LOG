@@ -174,7 +174,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
               <Trophy size={21} />
             </div>
             <div>
-              <h2 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
+              <h2 className="text-base font-black text-slate-800 flex items-center gap-1.5">
                 私人颁奖台
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
                   可入海报
@@ -197,7 +197,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
       ) : (
         <div className="p-5 rounded-3xl bg-white border border-amber-200/70 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
+            <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
               <Trophy size={16} className="text-amber-500" />
               私人颁奖台
             </h2>
@@ -216,7 +216,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
               const meta = getMediaCategoryMeta(cat);
               return (
                 <div key={cat} className="space-y-3">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500">
+                  <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-600">
                     <span>{meta.label}大赏</span>
                     <span className="text-slate-300">·</span>
                     <span className="text-slate-400 font-semibold">{items.length} 项</span>
@@ -256,16 +256,16 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                             )}
                           </div>
                           <span
-                            className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold leading-tight break-words max-w-full mt-0.5"
+                            className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-extrabold leading-tight break-words max-w-full mt-0.5"
                             style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                           >
                             {award.title}
                           </span>
-                          <div className="text-[11.5px] font-black text-slate-800 leading-snug break-words w-full">
+                          <div className="text-[13px] font-black text-slate-800 leading-snug break-words w-full">
                             {rec.title}
                           </div>
                           {award.blurb && (
-                            <p className="text-[10.5px] text-slate-500 leading-snug break-words w-full">
+                            <p className="text-xs text-slate-500 leading-snug break-words w-full">
                               “{award.blurb}”
                             </p>
                           )}
