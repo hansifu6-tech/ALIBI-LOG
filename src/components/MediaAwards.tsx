@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Trophy, Plus, Sparkles, X, Trash2, Quote, GripVertical, Check, Award } from 'lucide-react';
 import type { EventRecord, MediaCategory, MediaMetadata } from '../types';
 import { MEDIA_CATEGORIES, getMediaCategoryMeta, getCoverProxyUrl } from './MediaFormSection';
+import { loadLocalAwards, fetchCloudAwards, pushCloudAwards } from '../utils/awardsSync';
 
 export type AwardTone = 'gold' | 'rose' | 'slate';
 
@@ -100,25 +101,12 @@ const TONE_STYLE: Record<AwardTone, { bg: string; border: string; badgeBg: strin
   },
 };
 
-function storageKey(periodKey: string) {
-  return `alibi_media_awards_v1_${periodKey}`;
-}
-
 function loadAwards(periodKey: string): MediaAwardEntry[] {
-  try {
-    const raw = localStorage.getItem(storageKey(periodKey));
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+  return loadLocalAwards<MediaAwardEntry>('media', periodKey);
 }
 
 function saveAwards(periodKey: string, list: MediaAwardEntry[]) {
-  try {
-    localStorage.setItem(storageKey(periodKey), JSON.stringify(list));
-  } catch {
-    // ignore quota
-  }
+  void pushCloudAwards('media', periodKey, list);
 }
 
 interface MediaAwardsSectionProps {
@@ -131,7 +119,14 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
+    let active = true;
     setAwards(loadAwards(periodKey));
+    fetchCloudAwards<MediaAwardEntry>('media', periodKey).then((cloud) => {
+      if (active && cloud) setAwards(cloud);
+    });
+    return () => {
+      active = false;
+    };
   }, [periodKey]);
 
   const updateAwards = (updater: (prev: MediaAwardEntry[]) => MediaAwardEntry[]) => {

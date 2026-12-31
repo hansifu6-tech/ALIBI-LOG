@@ -6,6 +6,7 @@ import type { EventRecord, RecordTag, FoodMetadata } from '../types';
 import { FoodMap } from './FoodMap';
 import { EXPORT_WIDTH, EXPORT_CARD_NORMALIZE_CSS, collectDocumentStyles, prependExportHeader, rasterizeElementToPng } from '../utils/longImageExport';
 import { SummaryExportButton, SummaryFilter, SummaryPreviewDialog } from './SummaryFilter';
+import { SummaryAwardsSection } from './SummaryAwards';
 import { PastYearSelect, SummaryDateRange, SummaryFilterPanel, resolveSummaryDateBounds, summaryPresetsWithAll } from './SummaryDateRange';
 import { dayKey, validDay } from './memoryModel';
 import './SharedMemories.css';
@@ -721,6 +722,9 @@ export const FoodSummary: React.FC<FoodSummaryProps> = ({ records, tags }) => {
             )}
           </div>
         )}
+
+        {/* Private Awards */}
+        <SummaryAwardsSection scope="food" records={filteredRecords} periodKey={rangeLabel} />
 
         {/* Global Footer Disclaimer */}
         <div className="mt-4 pb-2 text-center export-hide">
