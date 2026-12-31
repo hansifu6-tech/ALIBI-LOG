@@ -29,7 +29,6 @@ export const MEDIA_AWARD_PRESETS: Record<MediaCategory, AwardPreset[]> = {
     { title: '陪我度过低谷', tone: 'rose' },
     { title: '最温暖', tone: 'rose' },
     { title: '最感动', tone: 'rose' },
-    { title: '最难忘的角色', tone: 'gold' },
   ],
   movie: [
     { title: '最喜欢', tone: 'gold' },
@@ -40,7 +39,6 @@ export const MEDIA_AWARD_PRESETS: Record<MediaCategory, AwardPreset[]> = {
     { title: '剧情最佳', tone: 'gold' },
     { title: '视听最佳', tone: 'gold' },
     { title: '后劲最大', tone: 'rose' },
-    { title: '最难忘的角色', tone: 'gold' },
   ],
   tv: [
     { title: '最喜欢', tone: 'gold' },
@@ -50,7 +48,6 @@ export const MEDIA_AWARD_PRESETS: Record<MediaCategory, AwardPreset[]> = {
     { title: '最温暖', tone: 'rose' },
     { title: '剧情最佳', tone: 'gold' },
     { title: '最希望重刷', tone: 'gold' },
-    { title: '最难忘的角色', tone: 'gold' },
   ],
   music: [
     { title: '最喜欢', tone: 'gold' },
@@ -76,7 +73,6 @@ export const MEDIA_AWARD_PRESETS: Record<MediaCategory, AwardPreset[]> = {
     { title: '剧情最佳', tone: 'gold' },
     { title: '美术最佳', tone: 'rose' },
     { title: '最想二周目', tone: 'gold' },
-    { title: '最难忘的角色', tone: 'rose' },
   ],
 };
 
@@ -215,67 +211,162 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
             </button>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-6">
             {groupedShowcase.map(({ cat, items }) => {
               const meta = getMediaCategoryMeta(cat);
+              const podiumItems = items.slice(0, 3);
+              const restItems = items.slice(3);
+              // Visual podium order: [2nd, 1st (center tallest), 3rd] when 3 items; [1st, 2nd] when 2; [1st] when 1
+              const podiumDisplay =
+                podiumItems.length === 3
+                  ? [
+                      { award: podiumItems[1], rank: 2 },
+                      { award: podiumItems[0], rank: 1 },
+                      { award: podiumItems[2], rank: 3 },
+                    ]
+                  : podiumItems.map((award, idx) => ({ award, rank: idx + 1 }));
+
               return (
-                <div key={cat} className="space-y-2.5">
+                <div key={cat} className="space-y-3">
                   <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500">
                     <span>{meta.label}大赏</span>
                     <span className="text-slate-300">·</span>
                     <span className="text-slate-400 font-semibold">{items.length} 项</span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {items.map((award) => {
-                      const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
-                      if (!rec) return null;
-                      const ex = (rec.extra_data || {}) as MediaMetadata;
-                      const creators = normalizeCreatorList(ex.creators)
-                        .map((c) => c.name)
-                        .join(' / ');
-                      const tone = TONE_STYLE[award.tone] || TONE_STYLE.gold;
-                      return (
-                        <div
-                          key={award.id}
-                          className="rounded-2xl border p-3.5 flex gap-3 items-start"
-                          style={{ background: tone.bg, borderColor: tone.border }}
-                        >
-                          {ex.coverUrl ? (
-                            <img
-                              src={getCoverProxyUrl(ex.coverUrl)}
-                              alt={rec.title}
-                              className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white shadow-sm"
-                            />
-                          ) : (
-                            <div className="w-12 h-16 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
-                              <Trophy size={18} />
+
+                  {/* Stepped Podium Stage for top 1–3 awards */}
+                  <div className="rounded-3xl bg-gradient-to-b from-amber-50/55 via-rose-50/25 to-amber-50/40 border border-amber-100/90 px-3 pt-5 pb-0 overflow-hidden">
+                    <div className="flex items-end justify-center gap-2.5 sm:gap-5 max-w-2xl mx-auto">
+                      {podiumDisplay.map(({ award, rank }) => {
+                        const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
+                        if (!rec) return null;
+                        const ex = (rec.extra_data || {}) as MediaMetadata;
+                        const tone = TONE_STYLE[award.tone] || TONE_STYLE.gold;
+                        const isCenter = rank === 1;
+                        const pedestalH =
+                          rank === 1 ? 'min-h-[82px]' : rank === 2 ? 'min-h-[64px]' : 'min-h-[54px]';
+                        return (
+                          <div
+                            key={award.id}
+                            className={`flex flex-col items-center text-center ${
+                              podiumDisplay.length === 1
+                                ? 'w-48'
+                                : podiumDisplay.length === 2
+                                  ? 'w-1/2 max-w-[200px]'
+                                  : 'w-1/3 max-w-[180px]'
+                            }`}
+                          >
+                            {/* Cover floating above pedestal */}
+                            <div className="relative mb-2">
+                              {isCenter && (
+                                <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-amber-500 drop-shadow-sm">
+                                  <Trophy size={15} />
+                                </span>
+                              )}
+                              {ex.coverUrl ? (
+                                <img
+                                  src={getCoverProxyUrl(ex.coverUrl)}
+                                  alt={rec.title}
+                                  className={`${
+                                    isCenter ? 'w-16 h-22 sm:w-20 sm:h-28' : 'w-14 h-20 sm:w-16 sm:h-22'
+                                  } rounded-xl object-cover border-2 border-white shadow-md`}
+                                />
+                              ) : (
+                                <div
+                                  className={`${
+                                    isCenter ? 'w-16 h-22 sm:w-20 sm:h-28' : 'w-14 h-20 sm:w-16 sm:h-22'
+                                  } rounded-xl bg-white border-2 border-amber-100 shadow-sm flex items-center justify-center p-1.5 text-[11px] font-black text-slate-600`}
+                                >
+                                  {rec.title}
+                                </div>
+                              )}
                             </div>
-                          )}
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <span
-                              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"
-                              style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
+
+                            {/* Pedestal block */}
+                            <div
+                              className={`w-full ${pedestalH} rounded-t-2xl border-x border-t px-2 py-2.5 flex flex-col items-center justify-start gap-1 shadow-inner`}
+                              style={{
+                                background: isCenter
+                                  ? 'linear-gradient(180deg, #fef3c7 0%, #fffbeb 100%)'
+                                  : 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+                                borderColor: isCenter ? '#fcd34d' : '#e2e8f0',
+                              }}
                             >
-                              {award.title}
-                            </span>
-                            <div className="text-sm font-black text-slate-800 truncate">
-                              {rec.title}
+                              <span
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold max-w-full truncate"
+                                style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
+                              >
+                                {award.title}
+                              </span>
+                              <div className="text-[11.5px] font-black text-slate-800 line-clamp-1 w-full">
+                                {rec.title}
+                              </div>
+                              {award.blurb && (
+                                <p className="text-[10px] text-slate-500 line-clamp-2 leading-snug">
+                                  “{award.blurb}”
+                                </p>
+                              )}
                             </div>
-                            {(creators || ex.year) && (
-                              <div className="text-[11px] text-slate-400 truncate">
-                                {[creators, ex.year].filter(Boolean).join(' · ')}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Additional awards (4th+) in clean 2-column honor cards */}
+                  {restItems.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {restItems.map((award) => {
+                        const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
+                        if (!rec) return null;
+                        const ex = (rec.extra_data || {}) as MediaMetadata;
+                        const creators = normalizeCreatorList(ex.creators)
+                          .map((c) => c.name)
+                          .join(' / ');
+                        const tone = TONE_STYLE[award.tone] || TONE_STYLE.gold;
+                        return (
+                          <div
+                            key={award.id}
+                            className="rounded-2xl border p-3.5 flex gap-3 items-start"
+                            style={{ background: tone.bg, borderColor: tone.border }}
+                          >
+                            {ex.coverUrl ? (
+                              <img
+                                src={getCoverProxyUrl(ex.coverUrl)}
+                                alt={rec.title}
+                                className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white shadow-sm"
+                              />
+                            ) : (
+                              <div className="w-12 h-16 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                                <Trophy size={18} />
                               </div>
                             )}
-                            {award.blurb && (
-                              <p className="text-xs text-slate-600 leading-relaxed pt-0.5">
-                                “{award.blurb}”
-                              </p>
-                            )}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <span
+                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"
+                                style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
+                              >
+                                {award.title}
+                              </span>
+                              <div className="text-sm font-black text-slate-800 truncate">
+                                {rec.title}
+                              </div>
+                              {(creators || ex.year) && (
+                                <div className="text-[11px] text-slate-400 truncate">
+                                  {[creators, ex.year].filter(Boolean).join(' · ')}
+                                </div>
+                              )}
+                              {award.blurb && (
+                                <p className="text-xs text-slate-600 leading-relaxed pt-0.5">
+                                  “{award.blurb}”
+                                </p>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -453,7 +544,8 @@ function MediaAwardsModal({
             <div>
               <h3 className="text-[16px] font-black text-slate-800 leading-tight">私人颁奖台</h3>
               <p className="text-[11px] font-medium text-slate-400">
-                把下方作品卡片拖进奖项槽（或先点槽位再点作品）即可颁奖
+                <span className="hidden sm:inline">把下方作品封面拖进奖项槽，或点选槽位后点击作品颁奖</span>
+                <span className="sm:hidden">点选奖项槽，再点下方作品封面即可颁奖</span>
               </p>
             </div>
           </div>
@@ -671,6 +763,18 @@ function MediaAwardsModal({
                             {ex.score ? `★ ${ex.score.toFixed(1)}` : rec.dateStr}
                           </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange((prev) =>
+                              prev.map((a) => (a.id === slot.id ? { ...a, recordId: undefined } : a)),
+                            )
+                          }
+                          className="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg hover:bg-white/80 transition-colors shrink-0"
+                          title="移出获奖作品（保留奖项）"
+                        >
+                          <X size={14} />
+                        </button>
                       </div>
 
                       <div className="flex items-center gap-1.5">
@@ -709,7 +813,11 @@ function MediaAwardsModal({
           {/* Candidate Works Pool */}
           <div className="space-y-2.5 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between text-xs font-extrabold text-slate-500">
-              <span>候选作品池（{catRecords.length} 部 · 按住拖拽到上方奖项槽）</span>
+              <span>
+                候选作品池（{catRecords.length} 部 ·{' '}
+                <span className="hidden sm:inline">拖拽或点击颁奖</span>
+                <span className="sm:hidden">点击作品直接颁奖</span>）
+              </span>
               {activeSlotId && (
                 <span className="text-amber-600 animate-pulse">点选任意作品直接颁奖 →</span>
               )}
