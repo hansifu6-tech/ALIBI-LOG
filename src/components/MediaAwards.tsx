@@ -234,7 +234,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                           key={award.id}
                           className="flex flex-col items-center text-center gap-1.5"
                         >
-                          <div className="relative w-full aspect-[3/4]">
+                          <div className="relative w-full h-[132px] sm:h-[184px]">
                             {/* Top-left straddling mini medal on the cover */}
                             <span
                               className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
