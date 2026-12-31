@@ -565,7 +565,13 @@ export function RecordDecorOverlay({
   const showStamp = mode === 'all' || mode === 'stamp';
   const tape = showTop && d.tape ? TAPE_OPTIONS.find((t) => t.id === d.tape) : undefined;
   const mappedStickerId = showTop && d.sticker ? (LEGACY_STICKER_MAP[d.sticker] || d.sticker) : undefined;
-  const sticker = mappedStickerId ? STICKER_OPTIONS.find((s) => s.id === mappedStickerId) : undefined;
+  const sticker = mappedStickerId
+    ? STICKER_OPTIONS.find((s) => s.id === mappedStickerId) ||
+      (() => {
+        const b = findBadgeStamp(mappedStickerId);
+        return b ? { id: b.id, label: b.name, theme: 'badge' as ThemeId, img: b.image } : undefined;
+      })()
+    : undefined;
   const stamp = showStamp && d.stamp ? STAMP_OPTIONS.find((s) => s.id === d.stamp) : undefined;
   if (!tape && !sticker && !stamp) return null;
 
@@ -600,19 +606,6 @@ export function RecordDecorOverlay({
           <StampSvg option={stamp} size={74} />
         </div>
       )}
-      {!stamp && d.stamp && (() => {
-        const badge = findBadgeStamp(d.stamp);
-        if (!badge) return null;
-        return (
-          <img
-            src={badge.image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute -right-3 -bottom-3.5 w-[56px] h-[56px] object-contain -rotate-[10deg] drop-shadow-[0_4px_8px_rgba(15,23,42,0.16)]"
-          />
-        );
-      })()}
     </div>
   );
 }
@@ -625,19 +618,6 @@ export function CalendarDayStamp({
   size?: number;
 }) {
   if (!stampId) return null;
-  const badge = findBadgeStamp(stampId);
-  if (badge) {
-    return (
-      <img
-        src={badge.image}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute z-20 left-1.5 bottom-1.5 w-7 h-7 -rotate-[8deg] md:left-auto md:bottom-auto md:-top-2.5 md:-right-2.5 md:w-9 md:h-9 md:rotate-[10deg] object-contain drop-shadow-[0_3px_6px_rgba(15,23,42,0.18)]"
-      />
-    );
-  }
   const stamp = STAMP_OPTIONS.find((s) => s.id === stampId);
   if (!stamp) return null;
   return (
@@ -662,20 +642,13 @@ export function DayStampModal({
   onClose: () => void;
 }) {
   const [theme, setTheme] = useState<ThemeId>('all');
-  const unlockedBadges = getUnlockedBadgeOptions();
   const themes = DECOR_THEMES.filter(
-    (t) =>
-      t.id === 'all' ||
-      (t.id === 'badge' && unlockedBadges.length > 0) ||
-      STAMP_OPTIONS.some((s) => s.theme === t.id),
+    (t) => t.id === 'all' || STAMP_OPTIONS.some((s) => s.theme === t.id),
   );
   const stamps =
-    theme === 'badge'
-      ? []
-      : theme === 'all'
-        ? STAMP_OPTIONS
-        : STAMP_OPTIONS.filter((s) => s.theme === theme);
-  const showBadges = theme === 'all' || theme === 'badge';
+    theme === 'all'
+      ? STAMP_OPTIONS
+      : STAMP_OPTIONS.filter((s) => s.theme === theme);
 
   return (
     <div
@@ -737,28 +710,6 @@ export function DayStampModal({
         </div>
 
         <div className="p-4 pt-2 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2">
-          {showBadges &&
-            unlockedBadges.map((b) => {
-              const active = value === b.id;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => {
-                    onSelect(active ? undefined : b.id);
-                    onClose();
-                  }}
-                  className={`flex flex-col items-center justify-center gap-1 p-2 rounded-xl border transition-all min-h-[78px] ${
-                    active
-                      ? 'border-rose-400 bg-rose-50/70 shadow-sm'
-                      : 'border-slate-200/80 bg-white hover:border-rose-200 hover:bg-slate-50/60'
-                  }`}
-                >
-                  <img src={b.image} alt={b.name} className="w-11 h-11 object-contain drop-shadow-sm" />
-                  <span className="text-[10px] font-semibold text-slate-600 truncate w-full text-center">{b.name}</span>
-                </button>
-              );
-            })}
           {stamps.map((s) => {
             const active = value === s.id;
             return (
@@ -820,8 +771,10 @@ export function RecordDecorPicker({
   const availableThemes = DECOR_THEMES.filter((t) => {
     if (t.id === 'all') return true;
     if (tab === 'tape') return TAPE_OPTIONS.some((x) => x.theme === t.id);
-    if (tab === 'sticker') return STICKER_OPTIONS.some((x) => x.theme === t.id);
-    if (t.id === 'badge') return unlockedBadges.length > 0;
+    if (tab === 'sticker') {
+      if (t.id === 'badge') return unlockedBadges.length > 0;
+      return STICKER_OPTIONS.some((x) => x.theme === t.id);
+    }
     return STAMP_OPTIONS.some((x) => x.theme === t.id);
   });
 
@@ -830,14 +783,14 @@ export function RecordDecorPicker({
     : 'all';
 
   const tapes = activeTheme === 'all' ? TAPE_OPTIONS : TAPE_OPTIONS.filter((x) => x.theme === activeTheme);
-  const stickers = activeTheme === 'all' ? STICKER_OPTIONS : STICKER_OPTIONS.filter((x) => x.theme === activeTheme);
-  const stamps =
+  const stickers =
     activeTheme === 'badge'
       ? []
       : activeTheme === 'all'
-        ? STAMP_OPTIONS
-        : STAMP_OPTIONS.filter((x) => x.theme === activeTheme);
-  const showBadges = tab === 'stamp' && (activeTheme === 'all' || activeTheme === 'badge');
+        ? STICKER_OPTIONS
+        : STICKER_OPTIONS.filter((x) => x.theme === activeTheme);
+  const showBadgeStickers = tab === 'sticker' && (activeTheme === 'all' || activeTheme === 'badge');
+  const stamps = activeTheme === 'all' ? STAMP_OPTIONS : STAMP_OPTIONS.filter((x) => x.theme === activeTheme);
 
   return (
     <div className="space-y-3 pt-2">
@@ -947,6 +900,25 @@ export function RecordDecorPicker({
 
       {tab === 'sticker' && (
         <div className="grid grid-cols-4 gap-2">
+          {showBadgeStickers &&
+            unlockedBadges.map((b) => {
+              const active = current.sticker === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => update('sticker', b.id)}
+                  className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border transition-all ${
+                    active
+                      ? 'border-rose-400 bg-rose-50/60 shadow-sm'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <img src={b.image} alt={b.name} className="w-11 h-11 object-contain drop-shadow-sm" />
+                  <span className="text-[10px] font-semibold text-slate-600 truncate w-full text-center">{b.name}</span>
+                </button>
+              );
+            })}
           {stickers.map((s) => {
             const active = current.sticker === s.id;
             return (
@@ -970,25 +942,6 @@ export function RecordDecorPicker({
 
       {tab === 'stamp' && (
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-          {showBadges &&
-            unlockedBadges.map((b) => {
-              const active = current.stamp === b.id;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => update('stamp', b.id)}
-                  className={`flex flex-col items-center justify-center gap-1 p-2 rounded-xl border transition-all min-h-[78px] ${
-                    active
-                      ? 'border-rose-400 bg-rose-50/60 shadow-sm'
-                      : 'border-slate-200/80 bg-white hover:border-slate-300'
-                  }`}
-                >
-                  <img src={b.image} alt={b.name} className="w-11 h-11 object-contain drop-shadow-sm" />
-                  <span className="text-[10px] font-semibold text-slate-600 truncate w-full text-center">{b.name}</span>
-                </button>
-              );
-            })}
           {stamps.map((s) => {
             const active = current.stamp === s.id;
             return (
