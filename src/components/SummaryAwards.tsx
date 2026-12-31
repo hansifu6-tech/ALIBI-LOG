@@ -225,20 +225,15 @@ export function SummaryAwardsSection({ scope, records, periodKey }: SummaryAward
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 pt-1.5">
             {filledAwards.map((award) => {
               const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
               if (!rec) return null;
-              const photo = getRecordPhoto(rec);
-              const sub = getRecordSubtitle(rec, scope);
-              const ex = (rec.extra_data || {}) as Record<string, unknown>;
-              const rawScore = Number(ex.score ?? ex.rating);
-              const scoreText = Number.isFinite(rawScore) && rawScore > 0 ? `★ ${rawScore.toFixed(1)}` : rec.dateStr?.slice(5).replace('-', '.') || '';
               const tone = TONE_STYLE[award.tone] || TONE_STYLE.gold;
               return (
                 <div
                   key={award.id}
-                  className="relative rounded-2xl bg-white border p-3.5 flex items-start justify-between gap-3 shadow-sm"
+                  className="relative rounded-2xl bg-white border p-3.5 flex flex-col gap-1.5 shadow-sm"
                   style={{ borderColor: tone.border }}
                 >
                   <span
@@ -249,41 +244,21 @@ export function SummaryAwardsSection({ scope, records, periodKey }: SummaryAward
                     <Award size={13} />
                   </span>
 
-                  <div className="min-w-0 flex-1 space-y-1.5 pl-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold leading-tight break-words"
-                        style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
-                      >
-                        {award.title}
-                      </span>
-                      {scoreText && (
-                        <span className="text-[11px] font-bold text-slate-400 shrink-0">
-                          {scoreText}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-sm font-black text-slate-800 leading-snug break-words">
-                      {rec.title}
-                    </div>
-                    {sub && (
-                      <div className="text-xs font-medium text-slate-400 leading-snug break-words">
-                        {sub}
-                      </div>
-                    )}
-                    {award.blurb && (
-                      <p className="text-xs text-slate-600 leading-relaxed break-words pt-0.5">
-                        “{award.blurb}”
-                      </p>
-                    )}
+                  <div className="pl-1">
+                    <span
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold leading-tight break-words"
+                      style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
+                    >
+                      {award.title}
+                    </span>
                   </div>
-
-                  {photo && (
-                    <img
-                      src={photo}
-                      alt={rec.title}
-                      className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-100 shadow-sm mt-0.5"
-                    />
+                  <div className="pl-1 text-sm font-black text-slate-800 leading-snug break-words">
+                    {rec.title}
+                  </div>
+                  {award.blurb && (
+                    <p className="pl-1 text-xs text-slate-500 leading-relaxed break-words">
+                      “{award.blurb}”
+                    </p>
                   )}
                 </div>
               );
@@ -373,7 +348,7 @@ function SummaryAwardsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <style>{`
@@ -691,7 +666,7 @@ function SummaryAwardsModal({
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {records.map((r) => {
                 const photo = getRecordPhoto(r);
                 const awarded = awards.some((a) => a.recordId === r.id);
@@ -715,38 +690,29 @@ function SummaryAwardsModal({
                         if (firstEmpty) assignRecordToSlot(firstEmpty.id, r.id);
                       }
                     }}
-                    className={`group relative rounded-xl border p-2 bg-white transition-all cursor-grab active:cursor-grabbing select-none flex flex-col gap-1.5 ${
+                    className={`group relative rounded-xl border px-3 py-2.5 bg-white transition-all cursor-grab active:cursor-grabbing select-none flex items-center gap-2 ${
                       activeSlotId
-                        ? 'border-amber-300 hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 cursor-pointer'
+                        ? 'border-amber-300 hover:border-amber-500 hover:shadow-sm cursor-pointer'
                         : 'border-slate-200/80 hover:border-slate-300 hover:shadow-sm'
                     }`}
                   >
-                    <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-slate-100">
-                      {photo ? (
-                        <img
-                          src={photo}
-                          alt={r.title}
-                          draggable={false}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div
-                          className="w-full h-full flex items-center justify-center text-[11px] font-bold text-slate-600 p-1.5 text-center break-words"
-                          style={{ backgroundColor: `${meta.tint}88` }}
-                        >
-                          {r.title}
-                        </div>
-                      )}
-                      {awarded && (
-                        <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-amber-400 text-white text-[10px] flex items-center justify-center shadow">
-                          <Trophy size={11} />
-                        </span>
-                      )}
-                      <span className="absolute bottom-1 left-1 opacity-0 group-hover:opacity-90 transition-opacity bg-black/50 text-white rounded p-0.5">
-                        <GripVertical size={11} />
-                      </span>
+                    <GripVertical size={12} className="text-slate-300 shrink-0 hidden sm:block" />
+                    {photo && (
+                      <img
+                        src={photo}
+                        alt={r.title}
+                        draggable={false}
+                        className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-100"
+                      />
+                    )}
+                    <div className="text-xs font-bold text-slate-700 leading-snug break-words flex-1 min-w-0">
+                      {r.title}
                     </div>
-                    <div className="text-[11px] font-bold text-slate-700 truncate">{r.title}</div>
+                    {awarded && (
+                      <span className="w-5 h-5 rounded-full bg-amber-400 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Trophy size={10} />
+                      </span>
+                    )}
                   </div>
                 );
               })}
