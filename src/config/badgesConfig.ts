@@ -95,39 +95,39 @@ const TIER_SPECS: Record<
 > = {
   total: [
     { tier: 1, threshold: 50, name: '羽笔初记' },
-    { tier: 2, threshold: 100, name: '星页手帐' },
+    { tier: 2, threshold: 100, name: '星光打字机' },
     { tier: 3, threshold: 500, name: '时砂档案' },
     { tier: 4, threshold: 1000, name: '岁月典籍' },
   ],
   media: [
     { tier: 1, threshold: 10, name: '纸页初遇' },
-    { tier: 2, threshold: 50, name: '光影放映' },
-    { tier: 3, threshold: 150, name: '声画交织' },
+    { tier: 2, threshold: 50, name: '黑胶留声' },
+    { tier: 3, threshold: 150, name: '光影放映' },
     { tier: 4, threshold: 500, name: '星河书架' },
   ],
   food: [
-    { tier: 1, threshold: 10, name: '暖茶寻味' },
-    { tier: 2, threshold: 50, name: '烟火食客' },
-    { tier: 3, threshold: 150, name: '甜点盛宴' },
-    { tier: 4, threshold: 500, name: '食神桂冠' },
+    { tier: 1, threshold: 10, name: '金黄可颂' },
+    { tier: 2, threshold: 50, name: '烟火拉面' },
+    { tier: 3, threshold: 150, name: '草莓盛宴' },
+    { tier: 4, threshold: 500, name: '主厨桂冠' },
   ],
   show: [
-    { tier: 1, threshold: 5, name: '初入剧场' },
-    { tier: 2, threshold: 20, name: '帷幕星光' },
+    { tier: 1, threshold: 5, name: '谢幕玫瑰' },
+    { tier: 2, threshold: 20, name: '帷幕望远' },
     { tier: 3, threshold: 50, name: '聚光灯下' },
     { tier: 4, threshold: 150, name: '穹顶回响' },
   ],
   travel: [
     { tier: 1, threshold: 3, name: '方向启程' },
-    { tier: 2, threshold: 10, name: '星标行囊' },
+    { tier: 2, threshold: 10, name: '云端列车' },
     { tier: 3, threshold: 25, name: '山海扬帆' },
-    { tier: 4, threshold: 50, name: '云端环游' },
+    { tier: 4, threshold: 50, name: '环游地球' },
   ],
   shared: [
     { tier: 1, threshold: 5, name: '双叶初萌' },
-    { tier: 2, threshold: 20, name: '碰杯时刻' },
+    { tier: 2, threshold: 20, name: '星光气球' },
     { tier: 3, threshold: 100, name: '云端同行' },
-    { tier: 4, threshold: 300, name: '繁星纪念' },
+    { tier: 4, threshold: 300, name: '星光摩天轮' },
   ],
 };
 

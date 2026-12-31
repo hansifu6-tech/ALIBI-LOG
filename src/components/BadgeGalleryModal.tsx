@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Award, X, Sparkles } from 'lucide-react';
 import {
   BADGE_CATEGORIES,
-  type BadgeStampStyle,
   type EvaluatedBadge,
 } from '../config/badgesConfig';
 
@@ -12,53 +11,15 @@ interface BadgeGalleryModalProps {
   badges: EvaluatedBadge[];
 }
 
-function LockedSilhouette({ style }: { style: BadgeStampStyle }) {
-  if (style === 'wax') {
-    return (
-      <svg viewBox="0 0 64 64" className="w-14 h-14 shrink-0" aria-hidden="true">
-        <path
-          d="M32 4 C42 4 50 9 55 17 C60 25 60 36 55 45 C50 54 41 60 31 60 C21 60 12 55 8 46 C3 37 4 25 9 16 C14 8 22 4 32 4 Z"
-          fill="#e2e8f0"
-        />
-      </svg>
-    );
-  }
-  if (style === 'postmark') {
-    return (
-      <svg viewBox="0 0 64 64" className="w-14 h-14 shrink-0" aria-hidden="true">
-        <rect
-          x="7"
-          y="7"
-          width="50"
-          height="50"
-          rx="8"
-          fill="#e2e8f0"
-          stroke="#cbd5e1"
-          strokeWidth="2"
-          strokeDasharray="5 3"
-        />
-      </svg>
-    );
-  }
-  if (style === 'riso') {
-    return (
-      <svg viewBox="0 0 64 64" className="w-14 h-14 shrink-0" aria-hidden="true">
-        <polygon points="32,4 57,18 57,46 32,60 7,46 7,18" fill="#e2e8f0" />
-      </svg>
-    );
-  }
+function LockedSilhouette({ badge }: { badge: EvaluatedBadge }) {
   return (
-    <svg viewBox="0 0 64 64" className="w-14 h-14 shrink-0" aria-hidden="true">
-      <circle
-        cx="32"
-        cy="32"
-        r="27"
-        fill="#e2e8f0"
-        stroke="#cbd5e1"
-        strokeWidth="2"
-        strokeDasharray="4 3"
-      />
-    </svg>
+    <img
+      src={badge.image}
+      alt=""
+      aria-hidden="true"
+      className="w-14 h-14 object-contain shrink-0 select-none pointer-events-none"
+      style={{ filter: 'brightness(0) opacity(0.14)' }}
+    />
   );
 }
 
@@ -172,12 +133,6 @@ export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModal
                       style={{ backgroundColor: cat.color }}
                     />
                     <span className="text-[13.5px] font-extrabold text-slate-800">{cat.label}</span>
-                    <span
-                      className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
-                      style={{ backgroundColor: cat.tint, color: cat.color }}
-                    >
-                      {cat.styleLabel}
-                    </span>
                   </div>
                   <span className="text-[11px] font-semibold text-slate-400">
                     {catUnlocked} / {catBadges.length}
@@ -208,7 +163,7 @@ export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModal
                       {badge.unlocked ? (
                         <BadgeImage badge={badge} sizeClass="w-14 h-14" />
                       ) : (
-                        <LockedSilhouette style={badge.style} />
+                        <LockedSilhouette badge={badge} />
                       )}
                       <span
                         className={`text-[11.5px] font-bold leading-tight truncate max-w-full ${
