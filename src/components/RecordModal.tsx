@@ -11,13 +11,13 @@ import { presetColors } from '../utils/colors';
 import { provinceData } from '../utils/cityData';
 import type { CalendarColor } from '../utils/colors';
 
-function DetailGroup({name, label, hint, children}: {
-  name:string; label:string; hint?:React.ReactNode; children:React.ReactNode
+function DetailGroup({name, label, hint, tone: customTone, children}: {
+  name:string; label:string; hint?:React.ReactNode; tone?:string; children:React.ReactNode
 }) {
   const key = 'alibi.details.' + name
   const [expanded,setExpanded] = useState(() => localStorage.getItem(key)==='1')
   const icons: Record<string,string> = {dates:'📅',habitColor:'🎨',dishes:'🍜',place:'📍',actors:'🎭',color:'🎨',decor:'🔍'}
-  const tone = name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'gray':'blue'
+  const tone = customTone || (name==='dishes'?'orange':name==='actors'?'purple':name==='place'?'gray':'blue')
   return <section className="journal-detail col-span-full min-w-0" data-tone={tone}>
     <button type="button" aria-expanded={expanded} onClick={()=>{
       setExpanded(!expanded)
@@ -30,7 +30,8 @@ function DetailGroup({name, label, hint, children}: {
     <div hidden={!expanded} className="p-3 space-y-3">{children}</div>
   </section>
 }
-import type { CalendarRecord, RecordTag, DailyRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, TravelAttraction } from '../types';
+import type { CalendarRecord, RecordTag, DailyRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, TravelAttraction, MediaMetadata } from '../types';
+import { MediaFormSection, localizeMediaCover } from './MediaFormSection';
 import { uploadImages } from '../hooks/useSupabaseData';
 import { modulesConfig } from '../config/modulesConfig';
 
@@ -65,6 +66,7 @@ interface RecordModalProps {
   isHabitMode: boolean;
   isFoodMode: boolean;
   isTravelMode: boolean;
+  isMediaMode?: boolean;
 }
 
 const WEEKDAYS = [
@@ -100,10 +102,11 @@ export function RecordModal({
   isHabitMode,
   isFoodMode,
   isTravelMode,
+  isMediaMode = true,
   isTheaterMode
 }: RecordModalProps) {
   // Map modes for dynamic lookup
-  const modes = { isHabitMode, isTheaterMode, isFoodMode, isTravelMode };
+  const modes = { isHabitMode, isTheaterMode, isFoodMode, isTravelMode, isMediaMode };
 
   // Tag rename state
   const [renamingTagId, setRenamingTagId] = useState<string | null>(null);
@@ -122,7 +125,10 @@ export function RecordModal({
     if (stateKey && !isModeEnabled) {
       setActiveTab('general');
     }
-  }, [isHabitMode, isTheaterMode, isFoodMode, isTravelMode, activeTab]);
+  }, [isHabitMode, isTheaterMode, isFoodMode, isTravelMode, isMediaMode, activeTab]);
+
+  // Media Metadata State
+  const [mediaMeta, setMediaMeta] = useState<MediaMetadata>({ category: 'book', readingLanguage: '中文' });
 
   // Default color fallback
   const defaultColors = presetColors && presetColors.length > 0 ? presetColors : [{ bg: '#3b82f6', text: '#ffffff' }];
@@ -377,6 +383,26 @@ export function RecordModal({
             setTravelAttractions([]);
             setTravelLinkedRecordIds([]);
           }
+
+          if (spec.parent_tag === '书影音模式') {
+            const mExtra = spec.extra_data as MediaMetadata | undefined;
+            setMediaMeta({
+              category: mExtra?.category || 'book',
+              creators: mExtra?.creators || [],
+              year: mExtra?.year,
+              genres: mExtra?.genres || [],
+              regions: mExtra?.regions || [],
+              originalLanguage: mExtra?.originalLanguage,
+              readingLanguage: mExtra?.readingLanguage || (mExtra?.category === 'book' ? '中文' : undefined),
+              coverUrl: mExtra?.coverUrl,
+              externalUrl: mExtra?.externalUrl,
+              source: mExtra?.source,
+              watchMode: mExtra?.watchMode,
+              score: mExtra?.score,
+            });
+          } else {
+            setMediaMeta({ category: 'book', readingLanguage: '中文' });
+          }
         }
       } else {
         setDailyContent('');
@@ -439,6 +465,7 @@ export function RecordModal({
 
         // Reset Travel States
         setTravelEndDate('');
+        setMediaMeta({ category: 'book', readingLanguage: '中文' });
         setTravelDestinations([]);
         setTravelDestProvince('');
         setTravelDestType('domestic');
@@ -565,6 +592,27 @@ export function RecordModal({
       setTheaterVenue(p.name||''); setTheaterAddress(p.address||'')
       setTheaterPoiId(p.poiId||''); setTheaterLat(p.lat); setTheaterLng(p.lng)
       setTheaterProvince(p.province||''); setTheaterCity(p.city||'')
+    }else if((category==='书影音' || category==='影视' || p.mediaCategory) && isMediaMode){
+      setActiveTab('media')
+      let parsedCreators: { name: string; canonicalId?: string }[] | undefined
+      if (p.mediaCreatorsJson) {
+        try { parsedCreators = JSON.parse(p.mediaCreatorsJson) } catch {}
+      }
+      if (!parsedCreators && p.mediaCreators) {
+        parsedCreators = p.mediaCreators.split('/').map((s) => ({ name: s.trim() })).filter((c) => c.name)
+      }
+      const cat = (p.mediaCategory as any) || (category === '影视' ? 'movie' : 'book')
+      setMediaMeta({
+        category: cat,
+        creators: parsedCreators,
+        year: p.mediaYear ? Number(p.mediaYear) || undefined : undefined,
+        regions: p.mediaRegions ? p.mediaRegions.split('/').map((s) => s.trim()).filter(Boolean) : undefined,
+        genres: p.mediaGenres ? p.mediaGenres.split('/').map((s) => s.trim()).filter(Boolean) : undefined,
+        originalLanguage: p.mediaOrigLang || undefined,
+        readingLanguage: cat === 'book' ? '中文' : undefined,
+        coverUrl: p.mediaCover || undefined,
+        externalUrl: p.mediaExtUrl || undefined,
+      })
     }else{
       setActiveTab('general')
       setNormalLocationName(p.name||''); setNormalLocationAddress(p.address||'')
@@ -1070,7 +1118,7 @@ export function RecordModal({
 
   // AMap Init for Normal / Theater tabs
   useEffect(() => {
-    if (isOpen && activeTab === 'general') {
+    if (isOpen && (activeTab === 'general' || activeTab === 'media')) {
       initNormalAutoComplete();
     }
     if (isOpen && activeTab === 'theatre') {
@@ -1301,6 +1349,34 @@ export function RecordModal({
             flights: (() => { const valid = travelFlights.filter(f => f.flightNo.trim() || f.airline.trim() || f.departAirport.trim() || f.arriveAirport.trim()); return valid.length > 0 ? valid.map(f => ({ airline: f.airline.trim(), flightNo: f.flightNo.trim(), departAirport: f.departAirport.trim(), arriveAirport: f.arriveAirport.trim() })) : undefined; })(),
             hotels: travelHotels.length > 0 ? travelHotels : undefined,
             destType: travelDestType,
+          };
+        }
+
+        // Media mode: build extra_data & localize cover to Supabase Storage
+        if (activeTab === 'media') {
+          const localizedCover = await localizeMediaCover(mediaMeta.coverUrl);
+          extra_data = {
+            category: mediaMeta.category || 'book',
+            creators: mediaMeta.creators?.length ? mediaMeta.creators : undefined,
+            year: mediaMeta.year || undefined,
+            genres: mediaMeta.genres?.length ? mediaMeta.genres : undefined,
+            regions: mediaMeta.regions?.length ? mediaMeta.regions : undefined,
+            originalLanguage: mediaMeta.originalLanguage || undefined,
+            readingLanguage: mediaMeta.category === 'book' ? (mediaMeta.readingLanguage || '中文') : undefined,
+            coverUrl: localizedCover || undefined,
+            externalUrl: mediaMeta.externalUrl || undefined,
+            source: mediaMeta.source || 'manual',
+            watchMode: mediaMeta.category === 'movie' ? mediaMeta.watchMode : undefined,
+            location: normalLocationName ? {
+              name: normalLocationName || undefined,
+              address: normalLocationAddress || undefined,
+              poiId: normalPoiId || undefined,
+              lat: normalLat,
+              lng: normalLng,
+              city: normalProvince ? [normalProvince, normalCity === '全国' ? '' : normalCity] : (normalCity !== '全国' ? normalCity : undefined),
+            } : undefined,
+            score: mediaMeta.score || undefined,
+            thought: reflection.trim() || undefined,
           };
         }
 
@@ -1889,6 +1965,15 @@ export function RecordModal({
           ) : (
             <div className="space-y-4">
               <div className="space-y-4 border-b border-gray-100  pb-4">
+                {activeTab === 'media' ? (
+                  <MediaFormSection
+                    title={specialTitle}
+                    onTitleChange={setSpecialTitle}
+                    value={mediaMeta}
+                    onChange={setMediaMeta}
+                    renderRating={(val, onChg) => <DecimalRating value={val} onChange={onChg} />}
+                  />
+                ) : (
                 <div className="space-y-3">
                   <label className={editorLabel}>
                     {activeTab === 'food' ? '🍱 餐厅' : activeTab === 'theatre' ? '🎭 演出内容' : activeTab === 'travel' ? '🌴 旅行主题' : '📝 事件名称'}
@@ -2028,6 +2113,7 @@ export function RecordModal({
                     )}
                   </div>
                 </div>
+                )}
 
                 {activeTab === 'food' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1 duration-300">
@@ -2143,8 +2229,8 @@ export function RecordModal({
                     </DetailGroup></div>
                 )}
                 {/* Normal Mode: Address/Location Field */}
-                {activeTab === 'general' && (
-                  <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'}>
+                {(activeTab === 'general' || activeTab === 'media') && (
+                  <DetailGroup name="place" label="地点" hint={normalLocationName || '添加地点'} tone={activeTab === 'media' ? 'amber' : undefined}>
                     {/* Province / City selectors + auto-locate */}
                     <div className="flex gap-2 items-center">
                       <select
@@ -2153,7 +2239,7 @@ export function RecordModal({
                           setNormalProvince(e.target.value);
                           setNormalCity('全国');
                         }}
-                        className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400"
+                        className={`flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 ${activeTab === 'media' ? 'focus:ring-rose-400' : 'focus:ring-blue-400'}`}
                       >
                         <option value="">选择省份</option>
                         {provinceData.map(p => (
@@ -2164,7 +2250,7 @@ export function RecordModal({
                         value={normalCity}
                         onChange={(e) => setNormalCity(e.target.value)}
                         disabled={!normalProvince}
-                        className="flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400 disabled:opacity-50"
+                        className={`flex-1 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 disabled:opacity-50 ${activeTab === 'media' ? 'focus:ring-rose-400' : 'focus:ring-blue-400'}`}
                       >
                         <option value="全国">选择城市</option>
                         {normalProvince && provinceData.find(p => p.name === normalProvince)?.cities.map(c => (
@@ -2175,7 +2261,7 @@ export function RecordModal({
                         type="button"
                         onClick={handleNormalManualLocation}
                         disabled={isNormalLocationLoading}
-                        className="shrink-0 p-2.5 rounded-xl border border-gray-200  bg-white  text-blue-500 hover:bg-blue-50  transition-all active:scale-95 disabled:opacity-50"
+                        className={`shrink-0 p-2.5 rounded-xl border border-gray-200  bg-white  transition-all active:scale-95 disabled:opacity-50 ${activeTab === 'media' ? 'text-rose-500 hover:bg-rose-50' : 'text-blue-500 hover:bg-blue-50'}`}
                         title="自动定位"
                       >
                         <LocateFixed size={16} className={isNormalLocationLoading ? 'animate-spin' : ''} />
@@ -2191,7 +2277,7 @@ export function RecordModal({
                           value={normalLocationName}
                           onChange={e => handleNormalPoiSearch(e.target.value)}
                           onFocus={() => { if (normalSuggestions.length > 0) setShowNormalSuggestions(true); }}
-                          className="w-full pl-9 pr-3 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 focus:ring-blue-400"
+                          className={`w-full pl-9 pr-3 p-2.5 rounded-xl border border-gray-200  bg-white  text-sm text-gray-800  outline-none focus:ring-1 ${activeTab === 'media' ? 'focus:ring-rose-400' : 'focus:ring-blue-400'}`}
                           placeholder="搜索地点名称..."
                         />
                       </div>
@@ -2238,6 +2324,7 @@ export function RecordModal({
                 </div>
                 )}
 
+                {activeTab !== 'media' && (
                 <div className="space-y-3">
                   {tagControls('mode','当前模式标签')}
                   <div className="flex flex-wrap gap-2">
@@ -2390,6 +2477,7 @@ export function RecordModal({
                     );
                   })()}
                 </div>
+                )}
 
                 {/* ── Phase 210: Global Tags Section ── */}
                 <div className="space-y-3">
@@ -3699,7 +3787,7 @@ export function RecordModal({
                     value={reflection}
                     onChange={(e) => setReflection(e.target.value)}
                     className="w-full min-h-[120px] p-3.5 rounded-xl border border-gray-200  bg-white  focus:ring-1 focus:ring-purple-400 outline-none transition-all placeholder:text-gray-400 text-sm text-slate-900  resize-none"
-                    placeholder={activeTab === 'food' ? "例如：排了两小时终于吃上了…" : activeTab === 'theatre' ? "例如：今年看过最精彩的演出，舞台设计令人惊艳..." : activeTab === 'travel' ? "例如：在大自然中放松了身心…" : "例如：今天天气很好，玩得很开心…"}
+                    placeholder={activeTab === 'food' ? "例如：排了两小时终于吃上了…" : activeTab === 'theatre' ? "例如：今年看过最精彩的演出，舞台设计令人惊艳..." : activeTab === 'travel' ? "例如：在大自然中放松了身心…" : activeTab === 'media' ? "例如：看完久久不能平静，强烈推荐…" : "例如：今天天气很好，玩得很开心…"}
                   />
                 </div>
 

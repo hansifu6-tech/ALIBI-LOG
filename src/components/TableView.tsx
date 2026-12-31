@@ -2,8 +2,9 @@ import {FavoriteButton} from './Favorites'
 import {RecordShortcut} from './QuickShare'
 import {sharedFacts,SharedFacts,MemberNotes,visibleParticipants,MemberTags,MemberThought,Rating} from './SharedDetails'
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Pencil, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2 } from 'lucide-react';
-import type { CalendarRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
+import { Pencil, ChevronDown, ChevronRight, ChevronUp, CheckSquare, Square, Theater, Utensils, Palmtree, FileText, Settings2, Glasses } from 'lucide-react';
+import type { CalendarRecord, EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, MediaMetadata } from '../types';
+import { getMediaCategoryMeta, creatorNamesText } from './MediaFormSection';
 
 interface TableViewProps {
   preview?:(url:string)=>void
@@ -11,6 +12,7 @@ interface TableViewProps {
   isTheaterMode: boolean;
   isFoodMode: boolean;
   isTravelMode: boolean;
+  isMediaMode?: boolean;
   onEditRecord: (record: CalendarRecord, dateStr: string) => void;
 }
 
@@ -53,6 +55,12 @@ const SECTIONS: SectionConfig[] = [
     borderColor: 'border-emerald-200 ', textColor: 'text-emerald-700 ',
     accent: 'bg-emerald-50 ', accentBorder: 'border-l-emerald-400',
   },
+  {
+    key: 'media', label: '书影音记录', icon: <Glasses size={16} />,
+    bgHeader: 'bg-rose-50 ', bgRow: 'hover:bg-rose-50/50 ',
+    borderColor: 'border-rose-200 ', textColor: 'text-rose-600 ',
+    accent: 'bg-rose-50 ', accentBorder: 'border-l-rose-400',
+  },
 ];
 
 function getParentTag(r: CalendarRecord): string {
@@ -61,6 +69,7 @@ function getParentTag(r: CalendarRecord): string {
   if (ev.parent_tag === '演出模式') return 'theater';
   if (ev.parent_tag === '美食模式') return 'food';
   if (ev.parent_tag === '旅行模式') return 'travel';
+  if (ev.parent_tag === '书影音模式') return 'media';
   return 'normal';
 }
 
@@ -131,12 +140,29 @@ function getTravelFields(r: EventRecord): FieldDef[] {
   ];
 }
 
+function getMediaFields(r: EventRecord): FieldDef[] {
+  const m = r.extra_data as MediaMetadata | undefined;
+  const cat = getMediaCategoryMeta(m?.category);
+  const creators = creatorNamesText(m?.creators);
+  return [
+    { label: '日期', value: r.dateStr },
+    { label: '类型', value: cat.label },
+    ...(creators ? [{ label: cat.creatorLabel, value: creators }] : []),
+    ...(m?.year ? [{ label: '年份', value: String(m.year) }] : []),
+    ...(m?.regions?.length ? [{ label: '国家/地区', value: m.regions.join(' / ') }] : []),
+    ...(m?.originalLanguage ? [{ label: '语言', value: m.originalLanguage }] : []),
+    ...(m?.genres?.length ? [{ label: '题材', value: m.genres.join(' / ') }] : []),
+    ...(m?.score ? [{ label: '评分', value: renderStars(m.score, '#f59e0b') }] : []),
+    ...(m?.thought || r.reflection ? [{ label: '感想', value: m?.thought || r.reflection || '' }] : []),
+  ];
+}
+
 const fieldGetters: Record<string, (r: EventRecord) => FieldDef[]> = {
-  normal: getNormalFields, food: getFoodFields, theater: getTheaterFields, travel: getTravelFields,
+  normal: getNormalFields, food: getFoodFields, theater: getTheaterFields, travel: getTravelFields, media: getMediaFields,
 };
 
 /* ──────── Parent tags to exclude from sub-tag display ──────── */
-const PARENT_TAGS = new Set(['普通模式', '演出模式', '美食模式', '旅行模式']);
+const PARENT_TAGS = new Set(['普通模式', '演出模式', '美食模式', '旅行模式', '书影音模式']);
 
 /* ──────── Data-Driven Column Definitions ──────── */
 interface ColumnDef {
@@ -306,6 +332,38 @@ const ALL_COLUMNS: Record<string, ColumnDef[]> = {
       render: r => <td className={TD}>{r.imageUrls?.length > 0 ? `${r.imageUrls.length}张` : '-'}</td>,
       sortValue: r => r.imageUrls?.length || 0 },
   ],
+  media: [
+    { key: '日期', label: '日期', defaultOn: true,
+      render: r => <td className={`${TD} whitespace-nowrap font-mono`}>{r.dateStr}</td>,
+      sortValue: r => r.dateStr || '' },
+    { key: '作品名称', label: '作品名称', defaultOn: true, titleStyle: true,
+      render: r => <td className={TD_TITLE}>{r.title}</td>,
+      sortValue: r => r.title || '' },
+    { key: '类型', label: '类型', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={TD}>{getMediaCategoryMeta(m?.category).label}</td>; },
+      sortValue: r => getMediaCategoryMeta((r.extra_data as MediaMetadata | undefined)?.category).label },
+    { key: '创作者', label: '创作者', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={`${TD} truncate max-w-[140px]`}>{creatorNamesText(m?.creators) || '-'}</td>; },
+      sortValue: r => creatorNamesText((r.extra_data as MediaMetadata | undefined)?.creators) },
+    { key: '年份', label: '年份', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={TD}>{m?.year || '-'}</td>; },
+      sortValue: r => (r.extra_data as MediaMetadata | undefined)?.year || 0 },
+    { key: '国家/地区', label: '国家/地区', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={TD}>{m?.regions?.join(' / ') || '-'}</td>; },
+      sortValue: r => (r.extra_data as MediaMetadata | undefined)?.regions?.join(', ') || '' },
+    { key: '语言', label: '语言', defaultOn: false,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={TD}>{m?.originalLanguage || '-'}</td>; },
+      sortValue: r => (r.extra_data as MediaMetadata | undefined)?.originalLanguage || '' },
+    { key: '题材', label: '题材', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={`${TD} truncate max-w-[120px]`}>{m?.genres?.join(' / ') || '-'}</td>; },
+      sortValue: r => (r.extra_data as MediaMetadata | undefined)?.genres?.join(', ') || '' },
+    { key: '评分', label: '评分', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={TD}>{m?.score ? renderStars(m.score, '#f59e0b') : '-'}</td>; },
+      sortValue: r => (r.extra_data as MediaMetadata | undefined)?.score || 0 },
+    { key: '感想', label: '感想', defaultOn: true,
+      render: r => { const m = r.extra_data as MediaMetadata | undefined; return <td className={`${TD} truncate max-w-[150px]`}>{m?.thought || r.reflection || '-'}</td>; },
+      sortValue: r => (r.extra_data as MediaMetadata | undefined)?.thought || r.reflection || '' },
+  ],
 };
 
 // Build default visible columns per section
@@ -370,10 +428,10 @@ interface SortState { col: string; dir: 'asc' | 'desc' }
 
 /* ──────── Main Component ──────── */
 export const TableView: React.FC<TableViewProps> = React.memo(({
-  records, isTheaterMode, isFoodMode, isTravelMode, onEditRecord, preview,
+  records, isTheaterMode, isFoodMode, isTravelMode, isMediaMode = true, onEditRecord, preview,
 }) => {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [pages, setPages] = useState<Record<string, number>>({ normal: 1, food: 1, theater: 1, travel: 1 });
+  const [pages, setPages] = useState<Record<string, number>>({ normal: 1, food: 1, theater: 1, travel: 1, media: 1 });
   const [sortStates, setSortStates] = useState<Record<string, SortState>>({});
   const [visibleCols, setVisibleCols] = useState<Record<string, Set<string>>>(() => {
     const init: Record<string, Set<string>> = {};
@@ -416,7 +474,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
   }, []);
 
   const grouped = useMemo(() => {
-    const g: Record<string, EventRecord[]> = { normal: [], food: [], theater: [], travel: [] };
+    const g: Record<string, EventRecord[]> = { normal: [], food: [], theater: [], travel: [], media: [] };
     records.forEach(r => {
       if (r.type !== 'special') return;
       const ev = r as EventRecord;
@@ -431,6 +489,7 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
     if (s.key === 'theater' && !isTheaterMode && !synced) return false;
     if (s.key === 'food' && !isFoodMode && !synced) return false;
     if (s.key === 'travel' && !isTravelMode && !synced) return false;
+    if (s.key === 'media' && !isMediaMode && !synced) return false;
     return true;
   });
 
@@ -454,12 +513,12 @@ export const TableView: React.FC<TableViewProps> = React.memo(({
         const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
         const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
         const shared=!!items[0]?.participants
-        const infoKeys=['标题',...new Set(rawItems.flatMap(r=>sharedFacts(r).map(([key])=>key))),'图片',...(['food','theater'].includes(section.key)?['平均评分']:[])]
+        const infoKeys=['标题',...new Set(rawItems.flatMap(r=>sharedFacts(r).map(([key])=>key))),'图片',...(['food','theater','media'].includes(section.key)?['平均评分']:[])]
         const sharedColumns:ColumnDef[]=infoKeys.map(key=>({
           key,label:key,defaultOn:key!=='平均评分',
           render:r=><td>{String(getSortValue(r,section.key,key))}</td>,sortValue:r=>getSortValue(r,section.key,key)
         }))
-        const memberKeys=[...(['food','theater'].includes(section.key)?['评分']:[]),'标签',section.key==='food'?'感想 / 菜品评分':'感想']
+        const memberKeys=[...(['food','theater','media'].includes(section.key)?['评分']:[]),'标签',section.key==='food'?'感想 / 菜品评分':'感想']
         const allCols = shared?sharedColumns:(ALL_COLUMNS[section.key] || []);
         const hidden=sharedHidden[section.key]||['平均评分']
         const visCols = shared?new Set([...infoKeys,...memberKeys].filter(key=>!hidden.includes(key))):visibleCols[section.key] || new Set<string>();

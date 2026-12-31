@@ -3,8 +3,9 @@ import {RecordDecorOverlay} from './RecordDecor'
 import {FavoriteButton} from './Favorites'
 import {MemberNotes,sharedFacts} from './SharedDetails'
 import React, { useState, useMemo, useRef, useCallback, useEffect, memo } from 'react';
-import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel } from 'lucide-react';
-import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata } from '../types';
+import { MapPin, Ticket, Clock, Edit3, Users, Building2, Utensils, Sticker, Theater, UtensilsCrossed, Search, CalendarSearch, X, Palmtree, Landmark, TrainFront, Plane, Hotel, Glasses } from 'lucide-react';
+import type { EventRecord, TheaterMetadata, FoodMetadata, TravelMetadata, MediaMetadata } from '../types';
+import { getMediaCategoryMeta, getCoverProxyUrl, creatorNamesText } from './MediaFormSection';
 
 const getCardBoxStyle = (color?: { bg?: string; text?: string }): React.CSSProperties | undefined =>
   color?.bg
@@ -298,6 +299,8 @@ function TimelineViewInner({
         return <Utensils size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#ffa500' }} />;
       case '旅行模式':
         return <Palmtree size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#10b981' }} />;
+      case '书影音模式':
+        return <Glasses size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#f43f5e' }} />;
       default:
         return <Sticker size={16} strokeWidth={2} className="shrink-0" style={{ color: customColor || '#94a3b8' }} />;
     }
@@ -1113,21 +1116,100 @@ function TimelineViewInner({
                                 </div>
                               );
                             })()}
+
+                            {/* --- Media Metadata Details --- */}
+                            {(() => {
+                              if (record.parent_tag !== '书影音模式') return null;
+                              const extra = record.extra_data as MediaMetadata | undefined;
+                              if (!extra) return null;
+                              const catMeta = getMediaCategoryMeta(extra.category);
+                              const CatIcon = catMeta.icon;
+                              const creatorsStr = creatorNamesText(extra.creators);
+                              const hasInfo = !!(extra.coverUrl || creatorsStr || extra.year || extra.regions?.length || extra.originalLanguage || extra.genres?.length || extra.watchMode || extra.location?.name);
+                              if (!hasInfo) return null;
+
+                              return (
+                                <div
+                                  className="mt-3 flex items-start gap-3.5 py-3 px-3.5 bg-rose-50/40 rounded-lg border border-rose-200/50 text-rose-900/80 [&_div]:!text-current [&_span]:!text-current [&_svg]:!text-current"
+                                  style={getCardBoxStyle(record.color)}
+                                >
+                                  {extra.coverUrl && (
+                                    <img
+                                      src={getCoverProxyUrl(extra.coverUrl)}
+                                      alt={record.title}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onPreviewImage(getCoverProxyUrl(extra.coverUrl));
+                                      }}
+                                      className="w-14 h-20 rounded-md object-cover shadow-sm border border-black/5 shrink-0 cursor-zoom-in bg-white"
+                                    />
+                                  )}
+                                  <div className="flex-1 min-w-0 space-y-1.5 text-xs">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/75 border border-current/15">
+                                        <CatIcon size={11} />
+                                        {catMeta.label}
+                                      </span>
+                                      {extra.category === 'movie' && extra.watchMode && (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/75 border border-current/15">
+                                          {extra.watchMode === 'cinema' ? '🎬 影院看' : '🏠 家里看'}
+                                        </span>
+                                      )}
+                                      {extra.year && (
+                                        <span className="text-[11px] font-semibold opacity-80">{extra.year}</span>
+                                      )}
+                                      {extra.regions && extra.regions.length > 0 && (
+                                        <span className="text-[11px] opacity-80">· {extra.regions.join(' / ')}</span>
+                                      )}
+                                      {extra.originalLanguage && (
+                                        <span className="text-[11px] opacity-75">· {extra.originalLanguage}</span>
+                                      )}
+                                    </div>
+                                    {creatorsStr && (
+                                      <div className="truncate font-medium opacity-90">
+                                        {catMeta.creatorLabel}：{creatorsStr}
+                                      </div>
+                                    )}
+                                    {extra.location?.name && (
+                                      <div className="flex items-center gap-1 opacity-80 truncate">
+                                        <MapPin size={11} className="shrink-0" />
+                                        <span className="truncate">{extra.location.name}</span>
+                                      </div>
+                                    )}
+                                    {extra.genres && extra.genres.length > 0 && (
+                                      <div className="flex flex-wrap gap-1 pt-0.5">
+                                        {extra.genres.map((g, i) => (
+                                          <span
+                                            key={i}
+                                            className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/65 border border-current/15"
+                                          >
+                                            {g}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })()}
                             </div>
                                 {/* Star Rating Display (Theater & Food) */}
                                 {(() => {
                                   if(record.participants)return null;
                                   const theaterExtra = record.extra_data as TheaterMetadata | undefined;
                                   const foodExtra = record.extra_data as FoodMetadata | undefined;
+                                  const mediaExtra = record.extra_data as MediaMetadata | undefined;
                                   
                                   const score = (record.parent_tag === '演出模式' && isTheaterMode) 
                                     ? theaterExtra?.score 
                                     : (record.parent_tag === '美食模式') 
                                       ? foodExtra?.rating 
-                                      : null;
+                                      : (record.parent_tag === '书影音模式')
+                                        ? mediaExtra?.score
+                                        : null;
 
                                   if (!score) return null;
-                                  const isFood = record.parent_tag === '美食模式';
+                                  const isFood = record.parent_tag === '美食模式' || record.parent_tag === '书影音模式';
 
                                   return (
                                     <div className="mt-3 shrink-0 flex flex-col items-end">

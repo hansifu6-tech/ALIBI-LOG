@@ -13,8 +13,8 @@ import {PersonalWordCloud} from './PersonalWordCloud'
 import './MemoryMoments.css'
 import './PersonalSummary.css'
 
-const modes=['普通模式','美食模式','演出模式','旅行模式']
-const colors=['#5577ad','#c57938','#9061ae','#378b72']
+const modes=['普通模式','美食模式','演出模式','旅行模式','书影音模式']
+const colors=['#5577ad','#c57938','#9061ae','#378b72','#f43f5e']
 const tone=(mode?:string)=>colors[Math.max(0,modes.indexOf(mode||''))]
 
 export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enabled:(mode:string)=>boolean}){
@@ -82,7 +82,7 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         </Card>
         <div className="personal-columns">
         <Card title="生活足迹" icon={<Footprints size={22}/>} tone="green">
-          <div className="personal-map-key">{modes.filter(enabled).map(mode=><span key={mode} style={{color:tone(mode)}}>● {mode.replace('模式','')}</span>)}</div>
+          <div className="personal-map-key">{modes.filter(mode=>enabled(mode)&&mapPoints.some(p=>(p.records[0]?.parent_tag||'普通模式')===mode)).map(mode=><span key={mode} style={{color:tone(mode)}}>● {mode.replace('模式','')}</span>)}</div>
           <FootprintMap places={mapPoints} pick={p=>setPlace(p.key)} color={p=>tone(p.records[0]?.parent_tag)}/>
           {activePlace&&<div className="personal-detail"><b>{activePlace.name}</b><ul>{activePlace.records.map(r=><li key={r.id}>{r.title} · {eventSpan(r)?.start}</li>)}</ul></div>}
         </Card>

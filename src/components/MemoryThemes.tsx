@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import type {EventRecord,ParticipantView} from '../types'
-import {Utensils,Ticket,Plane,MapPin,Star,ChevronRight,BookOpen,Layers} from 'lucide-react'
+import {Utensils,Ticket,Plane,MapPin,Star,ChevronRight,BookOpen,Layers,Glasses} from 'lucide-react'
+import {creatorNamesText,getMediaCategoryMeta} from './MediaFormSection'
 import {eventSpan,stepDay,summarizeMemories} from './memoryModel'
 import './MemoryThemes.css'
 const text=(v:unknown)=>typeof v==='string'?v.trim():''
@@ -13,8 +14,8 @@ export function themeStats(rows:EventRecord[],mode:string,start:string,end:strin
  const titles=unique(data.map(r=>text(r.title)))
  const days=new Set<string>()
  if(mode==='旅行模式')for(const r of data){const span=eventSpan(r);if(span)for(let d=span.start<start?start:span.start;d<=span.end&&d<=end;d=stepDay(d,1))days.add(d)}
- const rank=mode==='美食模式'?top(extras.map((x,i)=>text(x.restaurant)||data[i].title)):mode==='演出模式'?top(extras.map(x=>text(x.theater)||text(x.poiName))):top(extras.flatMap(x=>Array.isArray(x.destinations)?x.destinations.filter((d:unknown)=>typeof d==='string'):[]))
- const metrics=mode==='美食模式'?[[data.length,'次用餐'],[unique(extras.map((x,i)=>text(x.restaurant)||data[i].title)).length,'家餐厅'],[unique(extras.flatMap(x=>(x.dishes||[]).map((d:{name:string})=>text(d.name)))).length,'道菜品']]:mode==='演出模式'?[[data.length,'场演出'],[titles.length,'部剧目'],[unique(extras.map(x=>text(x.theater)||text(x.poiName))).length,'座剧场']]:[[data.length,'次旅行'],[days.size,'天旅途'],[unique(extras.flatMap(x=>Array.isArray(x.destinations)?x.destinations.filter((d:unknown)=>typeof d==='string'):[])).length,'个目的地']]
+ const rank=mode==='美食模式'?top(extras.map((x,i)=>text(x.restaurant)||data[i].title)):mode==='演出模式'?top(extras.map(x=>text(x.theater)||text(x.poiName))):mode==='书影音模式'?top(extras.flatMap(x=>Array.isArray(x.genres)?x.genres.filter((g:unknown)=>typeof g==='string'):[])):top(extras.flatMap(x=>Array.isArray(x.destinations)?x.destinations.filter((d:unknown)=>typeof d==='string'):[]))
+ const metrics=mode==='美食模式'?[[data.length,'次用餐'],[unique(extras.map((x,i)=>text(x.restaurant)||data[i].title)).length,'家餐厅'],[unique(extras.flatMap(x=>(x.dishes||[]).map((d:{name:string})=>text(d.name)))).length,'道菜品']]:mode==='演出模式'?[[data.length,'场演出'],[titles.length,'部剧目'],[unique(extras.map(x=>text(x.theater)||text(x.poiName))).length,'座剧场']]:mode==='书影音模式'?[[data.length,'部作品'],[unique(extras.flatMap(x=>Array.isArray(x.regions)?x.regions.filter((g:unknown)=>typeof g==='string'):[])).length,'个国家/地区'],[unique(extras.map(x=>text(x.originalLanguage)).filter(Boolean)).length,'种语言']]:[[data.length,'次旅行'],[days.size,'天旅途'],[unique(extras.flatMap(x=>Array.isArray(x.destinations)?x.destinations.filter((d:unknown)=>typeof d==='string'):[])).length,'个目的地']]
  const selected=[...data].sort((a,b)=>(average(b)??-1)-(average(a)??-1)||b.dateStr.localeCompare(a.dateStr)).slice(0,2)
  return {data,rank,metrics,selected}
 }
@@ -26,13 +27,13 @@ function personalScore(record:EventRecord){
 }
 export function MemoryThemes({rows,enabled,start,end,personal=false}:{rows:EventRecord[];enabled:(mode:string)=>boolean;start:string;end:string;preview?:(url:string)=>void;personal?:boolean}){
  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
- const sections=[{mode:'美食模式',title:personal?'美食记录':'一起吃过的美食',Icon:Utensils,tone:'food',rank:'常去的餐厅'},{mode:'演出模式',title:personal?'演出记录':'一起看过的演出',Icon:Ticket,tone:'theatre',rank:'常去的剧场'},{mode:'旅行模式',title:personal?'旅行记录':'一起走过的旅途',Icon:Plane,tone:'travel',rank:'到访目的地'}]
+ const sections=[{mode:'美食模式',title:personal?'美食记录':'一起吃过的美食',Icon:Utensils,tone:'food',rank:'常去的餐厅'},{mode:'演出模式',title:personal?'演出记录':'一起看过的演出',Icon:Ticket,tone:'theatre',rank:'常去的剧场'},{mode:'旅行模式',title:personal?'旅行记录':'一起走过的旅途',Icon:Plane,tone:'travel',rank:'到访目的地'},{mode:'书影音模式',title:personal?'书影音记录':'一起看过的书影音',Icon:Glasses,tone:'media',rank:'常看题材'}]
  if(personal)sections.unshift({mode:'普通模式',title:'普通记录',Icon:BookOpen,tone:'normal',rank:'常用标签'})
  const hasSelections=sections.some(({mode})=>enabled(mode)&&rows.some(r=>mode==='普通模式'?!sections.slice(1).some(s=>s.mode===r.parent_tag):r.parent_tag===mode))
  const allCollapsed=sections.every(({mode})=>!enabled(mode)||collapsed[mode]||!rows.some(r=>mode==='普通模式'?!sections.slice(1).some(s=>s.mode===r.parent_tag):r.parent_tag===mode))
  const cards=sections.map(({mode,title,Icon,tone,rank})=>{
  if(!enabled(mode))return null
- const regular=rows.filter(r=>!['美食模式','演出模式','旅行模式'].includes(r.parent_tag||''))
+ const regular=rows.filter(r=>!['美食模式','演出模式','旅行模式','书影音模式'].includes(r.parent_tag||''))
  const regularStats=mode==='普通模式'?summarizeMemories(regular,start,end,end):undefined
  const uuidRe=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  const stats=mode==='普通模式'
@@ -40,7 +41,7 @@ export function MemoryThemes({rows,enabled,start,end,personal=false}:{rows:Event
    : themeStats(rows,mode,start,end)
  if(personal)stats.selected=[...stats.data].sort((a,b)=>(personalScore(b)||0)-(personalScore(a)||0)||b.dateStr.localeCompare(a.dateStr)).slice(0,2)
  if(!stats.data.length&&!personal)return null
- return <section key={mode} className={'memory-card memory-theme '+tone}><h2>{personal?<span className="personal-theme-icon"><Icon size={19}/></span>:<Icon size={22}/> }{title}{!!stats.selected.length&&<button type="button" className="theme-header-toggle" aria-expanded={!collapsed[mode]} aria-label={collapsed[mode]?'展开精选回忆':'收起精选回忆'} onClick={()=>setCollapsed(v=>({...v,[mode]:!v[mode]}))}><ChevronRight size={17} style={{transform:collapsed[mode]?undefined:'rotate(90deg)'}}/></button>}</h2><div className="theme-metrics">{stats.metrics.map(([n,label])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>{!!stats.rank.length&&<div className="theme-ranking"><b>{rank}</b>{stats.rank.map(([name,n])=><span key={name}>{name}<small>{n} 次</small></span>)}</div>}{!stats.selected.length&&<p className="memory-muted">所选时间内没有此类记录。</p>}{!!stats.selected.length&&!collapsed[mode]&&<div className="theme-selection-toggle"><div className="theme-selection-heading">精选回忆{!personal&&<span>优先展示已公开的高分记录</span>}</div><div className="theme-selections">{stats.selected.map(r=>{const x=r.extra_data||{},score=personal?personalScore(r):average(r),thought=text(x.thought)||text(x.comment)||text(r.reflection);return <article key={r.id} className="theme-experience"><div className="theme-record-title"><span><b>{r.title}</b><small>{eventSpan(r)?.start}{mode==='旅行模式'&&eventSpan(r)?.end!==eventSpan(r)?.start?' — '+eventSpan(r)?.end:''}</small></span></div>{score!=null&&<Stars score={score}/>} {(x.theater||x.address||x.destinations?.length)&&<div className="theme-location"><MapPin size={14}/>{mode==='旅行模式'?(x.destinations||[]).join(' · '):x.theater||x.address}</div>}{mode==='美食模式'&&x.dishes?.length>0&&<div className="theme-tags">{x.dishes.map((d:{name:string},i:number)=><span key={i}>{d.name}</span>)}</div>}<div className="theme-people">{personal?(thought&&<PersonalThought text={thought}/>):publicPeople(r).map(p=><Bubble key={p.id} p={p}/>)}</div></article>})}</div></div>}</section>
+ return <section key={mode} className={'memory-card memory-theme '+tone}><h2>{personal?<span className="personal-theme-icon"><Icon size={19}/></span>:<Icon size={22}/> }{title}{!!stats.selected.length&&<button type="button" className="theme-header-toggle" aria-expanded={!collapsed[mode]} aria-label={collapsed[mode]?'展开精选回忆':'收起精选回忆'} onClick={()=>setCollapsed(v=>({...v,[mode]:!v[mode]}))}><ChevronRight size={17} style={{transform:collapsed[mode]?undefined:'rotate(90deg)'}}/></button>}</h2><div className="theme-metrics">{stats.metrics.map(([n,label])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>{!!stats.rank.length&&<div className="theme-ranking"><b>{rank}</b>{stats.rank.map(([name,n])=><span key={name}>{name}<small>{n} 次</small></span>)}</div>}{!stats.selected.length&&<p className="memory-muted">所选时间内没有此类记录。</p>}{!!stats.selected.length&&!collapsed[mode]&&<div className="theme-selection-toggle"><div className="theme-selection-heading">精选回忆{!personal&&<span>优先展示已公开的高分记录</span>}</div><div className="theme-selections">{stats.selected.map(r=>{const x=r.extra_data||{},score=personal?personalScore(r):average(r),thought=text(x.thought)||text(x.comment)||text(r.reflection);return <article key={r.id} className="theme-experience"><div className="theme-record-title"><span><b>{r.title}</b><small>{eventSpan(r)?.start}{mode==='旅行模式'&&eventSpan(r)?.end!==eventSpan(r)?.start?' — '+eventSpan(r)?.end:''}</small></span></div>{score!=null&&<Stars score={score}/>} {(x.theater||x.address||x.destinations?.length)&&<div className="theme-location"><MapPin size={14}/>{mode==='旅行模式'?(x.destinations||[]).join(' · '):x.theater||x.address}</div>}{(mode==='书影音模式'&&(x.category||x.creators?.length))&&<div className="theme-location"><Glasses size={14}/>{[getMediaCategoryMeta(x.category).label,creatorNamesText(x.creators),x.year].filter(Boolean).join(' · ')}</div>}{mode==='美食模式'&&x.dishes?.length>0&&<div className="theme-tags">{x.dishes.map((d:{name:string},i:number)=><span key={i}>{d.name}</span>)}</div>}<div className="theme-people">{personal?(thought&&<PersonalThought text={thought}/>):publicPeople(r).map(p=><Bubble key={p.id} p={p}/>)}</div></article>})}</div></div>}</section>
  })
  if(!personal)return <>{cards}</>
  return <>
@@ -49,7 +50,7 @@ export function MemoryThemes({rows,enabled,start,end,personal=false}:{rows:Event
      {hasSelections&&<button type="button" className="export-hide" onClick={()=>setCollapsed(Object.fromEntries(sections.map(({mode})=>[mode,!allCollapsed])))}>{allCollapsed?'全部展开':'全部收起'}</button>}
    </div>
    <div className="personal-slices">
-     <div className="personal-slice-column">{cards[0]}{cards[2]}</div>
+     <div className="personal-slice-column">{cards[0]}{cards[2]}{cards[4]}</div>
      <div className="personal-slice-column">{cards[1]}{cards[3]}</div>
    </div>
  </>

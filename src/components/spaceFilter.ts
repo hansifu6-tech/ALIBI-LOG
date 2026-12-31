@@ -2,7 +2,7 @@ import { FUNCTION_MAP, type EventRecord, type RecordTag } from '../types'
 
 // Only labels visible to this member in this particular space belong in this feed.
 export type SpaceEvent = EventRecord & { globalTags?: string[] }
-export const modes = ['普通模式','演出模式','美食模式','旅行模式']
+export const modes = ['普通模式','演出模式','美食模式','旅行模式','书影音模式']
 export function spaceFilter(events: SpaceEvent[], hidden: string[], picked: string[]) {
   const catalog = new Map<string, RecordTag>()
   const counts: Record<string,number> = {}

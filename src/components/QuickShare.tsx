@@ -52,7 +52,7 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
  const [busy,setBusy]=useState(false)
  const [statusText,setStatusText]=useState('保存中…')
  const [error,warn]=useState('')
- const mode=record.parent_tag==='美食模式'?'food':record.parent_tag==='演出模式'?'theatre':'general'
+ const mode=record.parent_tag==='美食模式'?'food':record.parent_tag==='演出模式'||record.parent_tag==='书影音模式'?'theatre':'general'
  async function save(){
    if(busy||scope.saveError)return
    setBusy(true)

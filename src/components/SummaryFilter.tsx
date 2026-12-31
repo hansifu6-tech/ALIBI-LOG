@@ -8,9 +8,20 @@ export function SummaryFilter({ open, toggle }: { open: boolean; toggle: () => v
       type="button"
       aria-expanded={open}
       onClick={toggle}
-      className={`summary-filter flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all shadow-sm hover:shadow-md ${
-        open ? 'bg-blue-600 text-white' : 'bg-white text-blue-600'
-      }`}
+      className="summary-filter flex items-center gap-2 px-5 py-2 rounded-lg text-base font-bold transition-all shadow-sm hover:shadow-md border"
+      style={
+        open
+          ? {
+              backgroundColor: 'var(--space, #2563eb)',
+              borderColor: 'var(--space, #2563eb)',
+              color: '#ffffff',
+            }
+          : {
+              backgroundColor: '#ffffff',
+              borderColor: 'color-mix(in srgb, var(--space, #2563eb) 24%, transparent)',
+              color: 'var(--space, #2563eb)',
+            }
+      }
     >
       <Filter size={20} />
       <span>筛选记录</span>
@@ -30,7 +41,12 @@ export function SummaryExportButton({
   return (
     <button
       type="button"
-      className="summary-filter flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-blue-500/20 transition-all active:scale-95 disabled:opacity-50"
+      className="summary-filter flex items-center gap-2 px-4 py-2 text-white rounded-xl transition-all active:scale-95 disabled:opacity-50"
+      style={{
+        background:
+          'linear-gradient(135deg, var(--space, #2563eb), color-mix(in srgb, var(--space, #2563eb) 80%, #1e1b4b))',
+        boxShadow: '0 6px 16px color-mix(in srgb, var(--space, #2563eb) 26%, transparent)',
+      }}
       aria-label="导出海报"
       title="导出海报"
       disabled={busy || disabled}

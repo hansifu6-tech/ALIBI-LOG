@@ -111,11 +111,12 @@ interface SummaryDateRangeProps<T extends string> {
 export function SummaryDateRange<T extends string>({presets,preset,onPreset,start,end,maxStart,maxEnd,onStart,onEnd,label,extra}:SummaryDateRangeProps<T>){
   return <div className="space-y-4 min-w-0">
     <h4 className="text-sm font-black text-gray-800 uppercase tracking-widest flex items-center gap-2">
-      <CalendarDays size={14} className="text-blue-500" /> 时间范围
+      <CalendarDays size={14} style={{ color: 'var(--space, #2563eb)' }} /> 时间范围
     </h4>
     <div className="flex flex-wrap gap-2">
       {presets.map(([key,name])=><button key={key} type="button" aria-pressed={preset===key} onClick={()=>onPreset(key)}
-        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${preset===key?'bg-blue-600 text-white border-transparent shadow-sm':'bg-gray-50 text-gray-500 border-gray-100 hover:border-blue-200'}`}>
+        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${preset===key?'text-white border-transparent shadow-sm':'bg-gray-50 text-gray-500 border-gray-100 hover:bg-gray-100'}`}
+        style={preset===key?{backgroundColor:'var(--space, #2563eb)'}:undefined}>
         {name}
       </button>)}
       {extra}

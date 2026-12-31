@@ -187,18 +187,19 @@ export function Spaces({converted,userId,children,journal,view,setView}:{convert
        {journal.error&&<p className="text-center text-sm text-rose-600 p-3">{journal.error}</p>}
        {view==='calendar'?<Calendar key={space.id} spaceId={space.id} records={visibleEvents} tags={[]} onOpenModal={journal.open} onUpdateRecord={()=>{}} hideAllSpecialEvents={false} showRainbowBorder={false} isHabitMode={false}/>
        :view==='timeline'?<TimelineView records={visibleEvents} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})} onPreviewImage={journal.preview} hideAllSpecialEvents={false} isTheaterMode={enabled('演出模式')}/>
-       :<TableView preview={journal.preview} records={visibleEvents} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})}/>}
+       :<TableView preview={journal.preview} records={visibleEvents} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} isMediaMode={enabled('书影音模式')} onEditRecord={(record,dateStr)=>journal.open(null,{record,dateStr})}/>}
      </main>
      {(message||error)&&!page&&<div role="status" className="fixed z-[58] bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-slate-800 text-white shadow-lg text-sm px-4 py-3">{message||error}</div>}
    </div>}
    {space&&page==='filter'&&<GlobalFilter isOpen onClose={()=>go(null)} tags={tags} counts={counts}
       selectedFunctionIds={parents.filter(shown)} setSelectedFunctionIds={updateSelection(parents)}
       selectedSubTagIds={sub.filter(id=>picked.includes(id))} setSelectedSubTagIds={updateSelection(sub)}
-      isHabitMode={false} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')}/>}
+      isHabitMode={false} isTheaterMode={enabled('演出模式')} isFoodMode={enabled('美食模式')} isTravelMode={enabled('旅行模式')} isMediaMode={enabled('书影音模式')}/>}
    {space&&page==='modes'&&<FunctionHub shared onClose={()=>go('settings')} isHabitMode={false} setIsHabitMode={()=>{}}
       isTheaterMode={enabled('演出模式')} setIsTheaterMode={toggleMode('演出模式')}
       isFoodMode={enabled('美食模式')} setIsFoodMode={toggleMode('美食模式')}
-      isTravelMode={enabled('旅行模式')} setIsTravelMode={toggleMode('旅行模式')}/>}
+      isTravelMode={enabled('旅行模式')} setIsTravelMode={toggleMode('旅行模式')}
+      isMediaMode={enabled('书影音模式')} setIsMediaMode={toggleMode('书影音模式')}/>}
    {page==='switch'&&anchor&&<FloatingPanel kind="spaces" label="切换空间" anchor={anchor} dismiss={()=>go(null)}>
      <div className="grid gap-2 text-sm font-semibold">
        <div className="flex items-center gap-2 px-2 py-1 text-slate-600"><Layers size={16}/>切换空间

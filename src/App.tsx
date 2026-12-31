@@ -11,7 +11,7 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses } from 'lucide-react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { FunctionHub } from './components/FunctionHub';
@@ -22,12 +22,14 @@ import type { CalendarRecord, DailyRecord, EventRecord } from './types';
 const loadTheaterSummary = () => import('./components/TheaterSummary')
 const loadFoodSummary = () => import('./components/FoodSummary')
 const loadTravelSummary = () => import('./components/TravelSummary')
+const loadMediaSummary = () => import('./components/MediaSummary')
 const loadPersonalSummary = () => import('./components/PersonalSummary')
 const loadHabitSummary = () => import('./components/HabitSummary')
 
 const TheaterSummary = lazy(() => loadTheaterSummary().then(m => ({ default: m.TheaterSummary })));
 const FoodSummary = lazy(() => loadFoodSummary().then(m => ({ default: m.FoodSummary })));
 const TravelSummary = lazy(() => loadTravelSummary().then(m => ({ default: m.TravelSummary })));
+const MediaSummary = lazy(() => loadMediaSummary().then(m => ({ default: m.MediaSummary })));
 const PersonalSummary = lazy(() => loadPersonalSummary().then(m => ({ default: m.PersonalSummary })));
 const HabitSummary = lazy(() => loadHabitSummary().then(m => ({ default: m.HabitSummary })));
 
@@ -175,6 +177,16 @@ function App() {
     localStorage.setItem('alibi_travel_mode', isTravelMode.toString());
   }, [isTravelMode]);
 
+  // -- Media Mode Global Toggle (default ON) --
+  const [isMediaMode, setIsMediaMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem('alibi_media_mode');
+    return saved === null ? true : saved === 'true';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('alibi_media_mode', isMediaMode.toString());
+  }, [isMediaMode]);
+
   // -- Automated Tag Completion for Theater Mode --
   useEffect(() => {
     if (isTheaterMode && userId) {
@@ -183,11 +195,11 @@ function App() {
   }, [isTheaterMode, userId, ensureTheaterTags]);
 
   const filterTags=useMemo(()=>{
-    const enabled=['普通模式',...(isTheaterMode?['演出模式']:[]),...(isFoodMode?['美食模式']:[]),...(isTravelMode?['旅行模式']:[])]
+    const enabled=['普通模式',...(isTheaterMode?['演出模式']:[]),...(isFoodMode?['美食模式']:[]),...(isTravelMode?['旅行模式']:[]),...(isMediaMode?['书影音模式']:[])]
     for(const record of shared.personal)if(record.parent_tag&&!enabled.includes(record.parent_tag))enabled.push(record.parent_tag)
     return allAvailableTags.filter(t=>t.tag_type==='general'||enabled.some(name=>
       t.tag_type==='function'?t.name===name:t.tag_type===FUNCTION_MAP[name]))
-  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode,shared.personal])
+  },[allAvailableTags,isTheaterMode,isFoodMode,isTravelMode,isMediaMode,shared.personal])
   const selection=useMemo(()=>makeSelection(filterTags,[...selectedFunctionIds,...selectedSubTagIds]),[filterTags,selectedFunctionIds,selectedSubTagIds])
   const filteredRecords = useMemo(() => {
     // 1. Module Level Gatekeeping (Safety Gates)
@@ -200,17 +212,27 @@ function App() {
         if (ev.parent_tag === '演出模式' && !isTheaterMode) return false;
         if (ev.parent_tag === '美食模式' && !isFoodMode) return false;
         if (ev.parent_tag === '旅行模式' && !isTravelMode) return false;
+        if (ev.parent_tag === '书影音模式' && !isMediaMode) return false;
       }
       return true;
     });
     
-    if(!selection.filtered)return gatedRecords
+    const selectedMediaCats = selectedSubTagIds
+      .filter((id) => id.startsWith('media:'))
+      .map((id) => id.slice(6));
+
+    if(!selection.filtered && selectedMediaCats.length === 0)return gatedRecords
     return gatedRecords.filter(event=>{
       if(event.type==='daily')return true
+      if(event.parent_tag==='书影音模式' && selectedMediaCats.length > 0){
+        const cat = (event.extra_data as any)?.category || 'book';
+        if(!selectedMediaCats.includes(cat)) return false;
+      }
+      if(!selection.filtered) return true;
       return selection.matches(event.parent_tag||'普通模式',(id,name)=>
         event.tagIds?.includes(id)||(!event.tagIds?.length&&event.tag_names?.includes(name)))
     })
-  },[records,selection,isTheaterMode,isHabitMode,isFoodMode,isTravelMode])
+  },[records,selection,selectedSubTagIds,isTheaterMode,isHabitMode,isFoodMode,isTravelMode,isMediaMode])
 
   const handleOpenModal = (date: Date | null, recordToEdit?: { record: CalendarRecord; dateStr: string }) => {
     setSelectedDate(date);
@@ -274,7 +296,8 @@ function App() {
         <Route path="/theater-summary" element={<Suspense fallback={<SummaryLoading />}><TheaterSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} /></Suspense>} />
         <Route path="/food-summary" element={<Suspense fallback={<SummaryLoading />}><FoodSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} /></Suspense>} />
         <Route path="/travel-summary" element={<Suspense fallback={<SummaryLoading />}><TravelSummary records={records.filter(r => r.type === 'special') as EventRecord[]} tags={tags} isTheaterMode={isTheaterMode} isFoodMode={isFoodMode} allRecords={records} /></Suspense>} />
-        <Route path="/personal-summary" element={<Suspense fallback={<SummaryLoading />}><PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:true} /></Suspense>} />
+        <Route path="/media-summary" element={<Suspense fallback={<SummaryLoading />}><MediaSummary records={records.filter(r => r.type === 'special') as EventRecord[]} /></Suspense>} />
+        <Route path="/personal-summary" element={<Suspense fallback={<SummaryLoading />}><PersonalSummary records={records} enabled={mode=>mode==='打卡模式'?isHabitMode:mode==='美食模式'?isFoodMode:mode==='演出模式'?isTheaterMode:mode==='旅行模式'?isTravelMode:mode==='书影音模式'?isMediaMode:true} /></Suspense>} />
         <Route path="/habit-summary" element={<Suspense fallback={<SummaryLoading />}><HabitSummary records={records.filter(r => r.type === 'daily') as DailyRecord[]} /></Suspense>} />
         <Route path="/" element={
           <Spaces converted={fetchRecords} key={userId} userId={userId} view={viewMode} setView={setViewMode} journal={{
@@ -302,6 +325,7 @@ function App() {
               isHabitMode={!space && isHabitMode}
               isFoodMode={space ? enabled('美食模式') : isFoodMode}
               isTravelMode={space ? enabled('旅行模式') : isTravelMode}
+              isMediaMode={space ? enabled('书影音模式') : isMediaMode}
               records={records}
               onPreviewImage={setPreviewImage}
               showRainbowBorder={showRainbowBorder}
@@ -346,11 +370,12 @@ function App() {
                     {isTheaterMode && <button data-tone="purple" onClick={()=>navigate('/theater-summary')}><Theater className="text-purple-500"/>观演总结</button>}
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
                     {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
-                    {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
+                    {isMediaMode && <button data-tone="amber" onClick={()=>navigate('/media-summary')}><Glasses className="text-rose-500"/>书影音总结</button>}
+                    {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode||isMediaMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
                     <button data-tone="purple" onClick={()=>openSpaces('profile')}><UserIcon size={18}/>个人资料</button>
-                    <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>记录模式与设置</button>
+                    <button data-tone="blue" onClick={()=>setIsFunctionHubOpen(true)}><Settings size={18}/>功能实验室</button>
                     {showScrollTop && <button data-tone="green" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={18}/>回到顶部</button>}
                     <button data-tone="rose" className="text-red-500" onClick={handleSignOut}><LogOut size={18}/>退出登录</button>
                   </>}
@@ -372,6 +397,7 @@ function App() {
                 isHabitMode={isHabitMode}
                 isFoodMode={isFoodMode}
                 isTravelMode={isTravelMode}
+                isMediaMode={isMediaMode}
               />
               {viewMode === 'calendar' ? (
                 <CalendarView
@@ -398,6 +424,7 @@ function App() {
                   isTheaterMode={isTheaterMode}
                   isFoodMode={isFoodMode}
                   isTravelMode={isTravelMode}
+                  isMediaMode={isMediaMode}
                   onEditRecord={(record, dateStr) => handleOpenModal(null, { record, dateStr })}
                 />
               )}
@@ -416,6 +443,8 @@ function App() {
                 setIsFoodMode={setIsFoodMode}
                 isTravelMode={isTravelMode}
                 setIsTravelMode={setIsTravelMode}
+                isMediaMode={isMediaMode}
+                setIsMediaMode={setIsMediaMode}
                 onClose={() => setIsFunctionHubOpen(false)}
               />
             )}

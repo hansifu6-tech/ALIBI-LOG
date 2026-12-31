@@ -35,12 +35,15 @@ import type { SharedJournal } from './sharedJournal'
 import {
   defaults,
   fromRecord,
+  isMediaFavoriteCategory,
   norm,
   sameFavorite,
   type Place,
   type Favorite,
   type Category,
 } from './favoriteModel'
+import { MediaFavoritePicker } from './MediaFavoritePicker'
+import { getCoverProxyUrl, getMediaCategoryMeta, localizeMediaCover } from './MediaFormSection'
 import './Favorites.css'
 
 type Props = {
@@ -322,7 +325,10 @@ function Shelf({
     journal.spaces.find((s) => s.id === f.space)
   const categories = (id?: string | null) =>
     feed?.cats?.[id ? 's' + id : 'u' + me] || defaults
-  const cats = categories(space?.id||f.space)
+  const baseCats = categories(space?.id||f.space)
+  const cats = baseCats.some((c) => c.name === '书影音')
+    ? baseCats
+    : [...baseCats.filter((c) => c.name !== '其他'), { name: '书影音', icon: '👓', color: '#f43f5e' }, ...baseCats.filter((c) => c.name === '其他')]
   const choices = cats.some((c) => c.name === f.category)
     ? cats
     : [...cats, { name: f.category, color: '#64748b', icon: '✨' }]
@@ -332,7 +338,7 @@ function Shelf({
     (r) =>
       (!kind || r.category === kind) &&
       (!status || r.again === (status === 'again')) &&
-      [r.name, r.place.name, r.place.address, r.place.city].some((v) =>
+      [r.name, r.place.name, r.place.address, r.place.city, r.place.note, r.place.mediaCreators, r.place.mediaGenres].some((v) =>
         norm(v).includes(norm(q)),
       ),
   )
@@ -347,8 +353,16 @@ function Shelf({
     saving.current=true
     lock(true)
     try{
-      if(match)await mergeFavorite(match,f,true)
-      else await run('save_v4',f)
+      let payload = f
+      if (f.place.mediaCover && !f.place.mediaCover.includes('supabase.co/storage')) {
+        const localized = await localizeMediaCover(f.place.mediaCover)
+        if (localized && localized !== f.place.mediaCover) {
+          payload = { ...f, place: { ...f.place, mediaCover: localized } }
+          put(payload)
+        }
+      }
+      if(match)await mergeFavorite(match,payload,true)
+      else await run('save_v4',payload)
     }catch{warn('无法检查已有收藏，请重试')}
     finally{saving.current=false;lock(false)}
   }
@@ -397,8 +411,11 @@ function Shelf({
     const c = categories(space?.id||r.space).find((c) => c.name === r.category)
 
     const hue=c?.color||'#64748b'
-    const location=[r.place.city,r.place.name!==r.name?r.place.name:null,r.place.address]
-      .filter(Boolean).join(' · ')||r.place.name||r.place.province
+    const isMedia = isMediaFavoriteCategory(r.category) || !!r.place.mediaCategory || !!r.place.mediaCover
+    const mediaMeta = isMedia ? getMediaCategoryMeta(r.place.mediaCategory as any) : undefined
+    const mediaSub = [mediaMeta?.label, r.place.mediaCreators, r.place.mediaYear].filter(Boolean).join(' · ')
+    const location=!isMedia ? ([r.place.city,r.place.name!==r.name?r.place.name:null,r.place.address]
+      .filter(Boolean).join(' · ')||r.place.name||r.place.province) : ''
     return <button
       className="row favorite-card"
       key={r.id}
@@ -410,15 +427,30 @@ function Shelf({
           style={{background:hue+'18',color:hue}}>
           {c?.icon||'✨'} <span className="truncate">{r.category}</span>
         </span>
-        <span className={`shelf-status-badge shrink-0 ${r.again?'is-again':'is-todo'}`}>
-          {r.again?'💚 值得再来':'✨ 待体验'}
+        <span className="inline-flex items-center gap-1.5 shrink-0">
+          <span className={`shelf-status-badge ${r.again?'is-again':'is-todo'}`}>
+            {isMedia ? (r.again ? '💚 值得重温' : '✨ 想看/想读') : (r.again ? '💚 值得再来' : '✨ 待体验')}
+          </span>
         </span>
       </span>
-      <span className="text-[16px] leading-snug font-bold text-slate-800 break-words w-full">{r.name}</span>
-      {r.place.note&&<span className="text-xs text-slate-500 font-normal line-clamp-2 w-full leading-relaxed">{r.place.note}</span>}
-      {location&&<span className="shelf-location w-full">
-        <MapPin size={14} className="shrink-0 mt-0.5 text-slate-400"/><span className="line-clamp-2">{location}</span>
-      </span>}
+      <span className="flex items-start gap-3 w-full">
+        {r.place.mediaCover && (
+          <img
+            src={getCoverProxyUrl(r.place.mediaCover)}
+            alt={r.name}
+            loading="lazy"
+            className="w-12 h-16 rounded-lg object-cover shrink-0 shadow-xs border border-slate-200/70 bg-white"
+          />
+        )}
+        <span className="flex-1 min-w-0 flex flex-col gap-1 text-left">
+          <span className="text-[16px] leading-snug font-bold text-slate-800 break-words w-full">{r.name}</span>
+          {mediaSub && <span className="text-xs text-rose-600/80 font-medium truncate w-full">{mediaSub}</span>}
+          {r.place.note&&<span className="text-xs text-slate-500 font-normal line-clamp-2 w-full leading-relaxed">{r.place.note}</span>}
+          {location&&<span className="shelf-location w-full">
+            <MapPin size={14} className="shrink-0 mt-0.5 text-slate-400"/><span className="line-clamp-2">{location}</span>
+          </span>}
+        </span>
+      </span>
       {inline&&notice&&notice.id===r.id&&<span role="status" className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700">{notice.error?'ⓘ':'✓'} {notice.text}</span>}
     </button>
   }
@@ -572,20 +604,29 @@ function Shelf({
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex gap-1.5 flex-wrap items-center">
                   {[
-                    { key: '', label: '全部', count: visible.length },
-                    { key: 'todo', label: '待体验', count: todoCount },
-                    { key: 'again', label: '值得再来', count: againCount },
-                  ].map((item) => (
-                    <button
-                      key={item.label}
-                      className="shelf-status-pill"
-                      aria-pressed={status === item.key}
-                      onClick={() => filter(item.key)}
-                    >
-                      <span>{item.label}</span>
-                      <span className="shelf-count">{item.count}</span>
-                    </button>
-                  ))}
+                    { key: '', label: '全部', count: visible.length, color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' },
+                    { key: 'todo', label: '待体验', count: todoCount, color: '#ea580c', bg: '#fff7ed', border: '#fdba74' },
+                    { key: 'again', label: '值得再来', count: againCount, color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' },
+                  ].map((item) => {
+                    const active = status === item.key
+                    return (
+                      <button
+                        key={item.label}
+                        className="shelf-status-pill"
+                        aria-pressed={active}
+                        style={active ? { backgroundColor: item.bg, color: item.color, borderColor: item.border } : undefined}
+                        onClick={() => filter(item.key)}
+                      >
+                        <span>{item.label}</span>
+                        <span
+                          className="shelf-count"
+                          style={active ? { backgroundColor: item.color + '1f', color: item.color } : undefined}
+                        >
+                          {item.count}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
                 <div className="shelf-segmented" role="group" aria-label="视图切换">
                   <button aria-pressed={!map} onClick={()=>setMap(false)}>☷ 列表</button>
@@ -598,6 +639,7 @@ function Shelf({
                   <button
                     className="shelf-cat-pill"
                     aria-pressed={!kind}
+                    style={{ ['--cat-hue' as string]: '#2563eb' }}
                     onClick={() => select('')}
                   >
                     全部类别
@@ -605,13 +647,18 @@ function Shelf({
                   {usedCategories.map((name) => {
                     const c = cats.find((x) => x.name === name)
                     const hue = c?.color || '#64748b'
+                    const active = kind === name
                     return (
                       <button
                         key={name}
                         className="shelf-cat-pill"
-                        aria-pressed={kind === name}
-                        style={{['--cat-hue' as string]: hue}}
-                        onClick={() => select(kind === name ? '' : name)}
+                        aria-pressed={active}
+                        style={
+                          active
+                            ? { backgroundColor: hue, color: '#ffffff', borderColor: hue }
+                            : { ['--cat-hue' as string]: hue }
+                        }
+                        onClick={() => select(active ? '' : name)}
                       >
                         <span>{c?.icon || '✨'}</span>
                         <span>{name}</span>
@@ -740,7 +787,7 @@ function Shelf({
               <div className="space-y-3">
                 <div className={editorLabel}>💫 体验状态</div>
               <div className="flex gap-2 shelf-options experience">
-                {['🧡 待体验', '💚 值得再来'].map((v, i) => (
+                {(isMediaFavoriteCategory(f.category) ? ['🧡 想看 / 想读', '💚 值得重温'] : ['🧡 待体验', '💚 值得再来']).map((v, i) => (
                   <button
                     key={v}
                     aria-pressed={f.again === !!i}
@@ -788,18 +835,31 @@ function Shelf({
 
 
               <div className="space-y-3 border-t border-gray-100 pt-4">
-                <div className={editorLabel}>📍 添加地点 <small className="text-slate-400 font-normal">（可选）</small></div>
-                <Location
-                  value={f.place}
-                  change={(place) => update({place,name:f.name|| (place.poiId?place.name||"":"")})}
-                />
+                {isMediaFavoriteCategory(f.category) ? (
+                  <>
+                    <div className={editorLabel}>👓 关联书影音作品 <small className="text-slate-400 font-normal">（自动拉取封面与信息）</small></div>
+                    <MediaFavoritePicker
+                      name={f.name}
+                      place={f.place}
+                      onSelect={(patch) => update({ name: patch.name ?? f.name, place: patch.place })}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div className={editorLabel}>📍 添加地点 <small className="text-slate-400 font-normal">（可选）</small></div>
+                    <Location
+                      value={f.place}
+                      change={(place) => update({place,name:f.name|| (place.poiId?place.name||"":"")})}
+                    />
+                  </>
+                )}
                 <label className="block space-y-2 pt-2">
                   <span className={editorLabel}>💬 备注 <small className="text-slate-400 font-normal">（可选）</small></span>
                   <textarea
                     className={editorInput + ' min-h-[76px] resize-none leading-relaxed'}
                     maxLength={500}
                     value={f.place.note || ''}
-                    placeholder="比如：谁推荐的、必点菜品、想坐的位置…"
+                    placeholder={isMediaFavoriteCategory(f.category) ? '比如：谁推荐的、为什么想看、周末一起看…' : '比如：谁推荐的、必点菜品、想坐的位置…'}
                     onChange={(e) => update({ place: { ...f.place, note: e.target.value } })}
                   />
                 </label>
