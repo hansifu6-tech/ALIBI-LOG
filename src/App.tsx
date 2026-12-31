@@ -11,7 +11,9 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award } from 'lucide-react';
+import { evaluateBadges, type EvaluatedBadge } from './config/badgesConfig';
+import { BadgeGalleryModal } from './components/BadgeGalleryModal';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { FunctionHub } from './components/FunctionHub';
@@ -186,6 +188,28 @@ function App() {
   useEffect(() => {
     localStorage.setItem('alibi_media_mode', isMediaMode.toString());
   }, [isMediaMode]);
+
+  // -- Commemorative Badges & Gallery --
+  const [isBadgeGalleryOpen, setIsBadgeGalleryOpen] = useState(false);
+  const [badgeToast, setBadgeToast] = useState<EvaluatedBadge | null>(null);
+  const badgeEvaluation = useMemo(() => {
+    const map = new Map<string, EventRecord>();
+    for (const r of records) {
+      if (r.type === 'special') map.set(r.id, r as EventRecord);
+    }
+    for (const r of shared.personal) {
+      map.set(r.id, r);
+    }
+    return evaluateBadges([...map.values()], userId || undefined);
+  }, [records, shared.personal, userId]);
+
+  useEffect(() => {
+    if (badgeEvaluation.newlyUnlocked.length > 0 && records.length > 0) {
+      setBadgeToast(badgeEvaluation.newlyUnlocked[0]);
+      const timer = setTimeout(() => setBadgeToast(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [badgeEvaluation.newlyUnlocked, records.length]);
 
   // -- Automated Tag Completion for Theater Mode --
   useEffect(() => {
@@ -371,6 +395,7 @@ function App() {
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
                     {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
                     {isMediaMode && <button data-tone="amber" onClick={()=>navigate('/media-summary')}><Glasses className="text-rose-500"/>书影音总结</button>}
+                    <button data-tone="rose" onClick={()=>{setPanel(null);setIsBadgeGalleryOpen(true)}}><Award className="text-amber-500"/>纪念章图鉴</button>
                     {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode||isMediaMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
@@ -447,6 +472,35 @@ function App() {
                 setIsMediaMode={setIsMediaMode}
                 onClose={() => setIsFunctionHubOpen(false)}
               />
+            )}
+
+            <BadgeGalleryModal
+              isOpen={isBadgeGalleryOpen}
+              onClose={() => setIsBadgeGalleryOpen(false)}
+              badges={badgeEvaluation.badges}
+            />
+
+            {badgeToast && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBadgeToast(null);
+                  setIsBadgeGalleryOpen(true);
+                }}
+                className="fixed bottom-20 md:bottom-6 right-4 z-[120] flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-rose-200 shadow-xl shadow-rose-500/15 text-left animate-in fade-in slide-in-from-bottom-3 duration-300"
+              >
+                <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                  <Award size={19} />
+                </span>
+                <div>
+                  <div className="text-xs font-extrabold text-slate-800">
+                    解锁纪念章 · {badgeToast.name}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-500">
+                    点击打开图鉴查看 ({badgeToast.threshold}{badgeToast.unit})
+                  </div>
+                </div>
+              </button>
             )}
 
 
