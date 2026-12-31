@@ -234,7 +234,7 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                           key={award.id}
                           className="flex flex-col items-center text-center gap-1.5"
                         >
-                          <div className="relative w-full h-[132px] sm:h-[184px]">
+                          <div className="relative inline-flex items-center justify-center max-w-full">
                             {/* Top-left straddling mini medal on the cover */}
                             <span
                               className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
@@ -243,19 +243,17 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                             >
                               <Award size={13} />
                             </span>
-                            <div className="w-full h-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-sm">
-                              {ex.coverUrl ? (
-                                <img
-                                  src={getCoverProxyUrl(ex.coverUrl)}
-                                  alt={rec.title}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center p-1.5 text-[11px] font-black text-slate-500 break-words">
-                                  {rec.title}
-                                </div>
-                              )}
-                            </div>
+                            {ex.coverUrl ? (
+                              <img
+                                src={getCoverProxyUrl(ex.coverUrl)}
+                                alt={rec.title}
+                                className="h-[132px] sm:h-[184px] w-auto max-w-full rounded-xl border border-slate-200/70 shadow-sm block"
+                              />
+                            ) : (
+                              <div className="h-[132px] sm:h-[184px] w-[96px] sm:w-[132px] rounded-xl bg-slate-100 border border-slate-200/70 shadow-sm flex items-center justify-center p-1.5 text-[11px] font-black text-slate-500 break-words">
+                                {rec.title}
+                              </div>
+                            )}
                           </div>
                           <span
                             className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold leading-tight break-words max-w-full mt-0.5"
