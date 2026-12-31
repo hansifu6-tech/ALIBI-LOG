@@ -385,7 +385,6 @@ function MediaAwardsModal({
       { id, category: activeCat, title: preset.title, tone: preset.tone },
     ]);
     setActiveSlotId(id);
-    setShowAddMenu(false);
   };
 
   const addCustom = () => {
@@ -398,7 +397,6 @@ function MediaAwardsModal({
     ]);
     setCustomTitle('');
     setActiveSlotId(id);
-    setShowAddMenu(false);
   };
 
   const removeAward = (id: string) => {
@@ -514,8 +512,17 @@ function MediaAwardsModal({
           {/* Add Preset / Custom Drawer */}
           {showAddMenu && (
             <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/70 space-y-3 animate-in fade-in slide-in-from-top-1 duration-150">
-              <div className="text-xs font-extrabold text-amber-800">
-                点选灵感奖项（{getMediaCategoryMeta(activeCat).label}专属）
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-amber-800">
+                  点选灵感奖项（{getMediaCategoryMeta(activeCat).label}专属 · 可连续多选）
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAddMenu(false)}
+                  className="text-[11px] font-bold text-amber-700 hover:text-amber-900 px-2 py-0.5 rounded-lg hover:bg-amber-100/70"
+                >
+                  收起
+                </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {presets.map((p) => {
