@@ -222,8 +222,8 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                     <span className="text-slate-400 font-semibold">{items.length} 项</span>
                   </div>
 
-                  {/* 3 columns on mobile, 5–6 columns on desktop; pure white card + corner medal badge; no text truncation */}
-                  <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-3 pt-1.5">
+                  {/* 3 columns on mobile, 5–6 columns on desktop; no outer card box, medal straddling cover corner */}
+                  <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-x-3.5 gap-y-5 pt-2">
                     {items.map((award) => {
                       const rec = award.recordId ? recordMap.get(award.recordId) : undefined;
                       if (!rec) return null;
@@ -232,33 +232,33 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
                       return (
                         <div
                           key={award.id}
-                          className="relative rounded-2xl bg-white border p-2.5 flex flex-col items-center text-center gap-1.5 shadow-sm"
-                          style={{ borderColor: tone.border }}
+                          className="flex flex-col items-center text-center gap-1.5"
                         >
-                          {/* Top-left straddling mini medal */}
-                          <span
-                            className="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
-                            style={{ backgroundColor: tone.ring }}
-                            aria-hidden="true"
-                          >
-                            <Award size={13} />
-                          </span>
-
-                          <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
-                            {ex.coverUrl ? (
-                              <img
-                                src={getCoverProxyUrl(ex.coverUrl)}
-                                alt={rec.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center p-1.5 text-[11px] font-black text-slate-500 break-words">
-                                {rec.title}
-                              </div>
-                            )}
+                          <div className="relative w-full aspect-[3/4]">
+                            {/* Top-left straddling mini medal on the cover */}
+                            <span
+                              className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-md ring-2 ring-white"
+                              style={{ backgroundColor: tone.ring }}
+                              aria-hidden="true"
+                            >
+                              <Award size={13} />
+                            </span>
+                            <div className="w-full h-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-sm">
+                              {ex.coverUrl ? (
+                                <img
+                                  src={getCoverProxyUrl(ex.coverUrl)}
+                                  alt={rec.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center p-1.5 text-[11px] font-black text-slate-500 break-words">
+                                  {rec.title}
+                                </div>
+                              )}
+                            </div>
                           </div>
                           <span
-                            className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold leading-tight break-words max-w-full"
+                            className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold leading-tight break-words max-w-full mt-0.5"
                             style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                           >
                             {award.title}
