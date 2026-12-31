@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {CalendarDays} from 'lucide-react'
 import {MemoryDate} from './MemoryDate'
 import {stepDay} from './memoryModel'
@@ -27,23 +27,69 @@ export function PastYearSelect({
   onChange: (year: string) => void
 }) {
   const pastYears = years.filter((y) => y < thisYear)
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
   if (pastYears.length === 0) return null
+  const isPastActive = /^\d{4}$/.test(range) && Number(range) < thisYear
+
   return (
-    <select
-      aria-label="往年"
-      value={/^\d{4}$/.test(range) ? range : ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-600 focus:outline-none focus:border-blue-300"
-    >
-      <option value="" disabled>
-        往年
-      </option>
-      {pastYears.map((y) => (
-        <option key={y} value={String(y)}>
-          {y} 年
-        </option>
-      ))}
-    </select>
+    <div ref={wrapRef} className="relative inline-block">
+      <button
+        type="button"
+        aria-label="往年"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+          isPastActive
+            ? 'text-white border-transparent shadow-sm'
+            : 'bg-gray-50 text-gray-500 border-gray-100 hover:bg-gray-100'
+        }`}
+        style={isPastActive ? { backgroundColor: 'var(--space, #2563eb)' } : undefined}
+      >
+        {isPastActive ? `${range} 年` : '往年'}
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full mt-1.5 z-50 min-w-[96px] rounded-xl bg-white border border-slate-200/90 shadow-lg p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150">
+          {pastYears.map((y) => {
+            const active = range === String(y)
+            return (
+              <button
+                key={y}
+                type="button"
+                onClick={() => {
+                  onChange(String(y))
+                  setOpen(false)
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold text-left transition-colors ${
+                  active ? 'text-white' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+                style={active ? { backgroundColor: 'var(--space, #2563eb)' } : undefined}
+              >
+                {y} 年
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
