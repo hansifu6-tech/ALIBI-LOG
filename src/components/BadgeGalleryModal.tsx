@@ -110,7 +110,7 @@ export function BadgeGalleryModal({ isOpen, onClose, badges }: BadgeGalleryModal
             </div>
             <div>
               <h3 className="text-[17px] font-extrabold text-slate-800 tracking-tight leading-tight">
-                纪念章图鉴
+                纪念贴纸图鉴
               </h3>
               <p className="text-[11px] font-semibold text-slate-400">
                 已点亮 <span className="text-rose-500 font-bold">{unlockedCount}</span> / {badges.length} 枚

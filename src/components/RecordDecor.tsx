@@ -54,7 +54,7 @@ export type ThemeId = 'all' | 'badge' | 'basic' | 'alibi' | 'pet' | 'scifi' | 'f
 
 export const DECOR_THEMES: { id: ThemeId; name: string; emoji: string }[] = [
   { id: 'all', name: '全部', emoji: '🗂️' },
-  { id: 'badge', name: '纪念章', emoji: '🏅' },
+  { id: 'badge', name: '纪念贴纸', emoji: '🏅' },
   { id: 'basic', name: '基础', emoji: '🏷️' },
   { id: 'alibi', name: '推理', emoji: '🔍' },
   { id: 'pet', name: '猫狗', emoji: '🐾' },
@@ -598,7 +598,11 @@ export function RecordDecorOverlay({
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute -top-5 -right-4 w-[54px] h-[54px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+          className={
+            sticker.theme === 'badge'
+              ? 'absolute -top-6 -right-5 w-[68px] h-[68px] object-contain rotate-12 drop-shadow-[0_3px_6px_rgba(15,23,42,0.12)]'
+              : 'absolute -top-5 -right-4 w-[54px] h-[54px] object-contain rotate-12 drop-shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
+          }
         />
       )}
       {stamp && (

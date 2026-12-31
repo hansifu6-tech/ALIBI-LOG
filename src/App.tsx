@@ -395,7 +395,7 @@ function App() {
                     {isFoodMode && <button data-tone="orange" onClick={()=>navigate('/food-summary')}><Utensils className="text-orange-500"/>美食总结</button>}
                     {isTravelMode && <button data-tone="green" onClick={()=>navigate('/travel-summary')}><Palmtree className="text-emerald-500"/>旅行总结</button>}
                     {isMediaMode && <button data-tone="amber" onClick={()=>navigate('/media-summary')}><Glasses className="text-rose-500"/>书影音总结</button>}
-                    <button data-tone="rose" onClick={()=>{setPanel(null);setIsBadgeGalleryOpen(true)}}><Award className="text-amber-500"/>纪念章图鉴</button>
+                    <button data-tone="rose" onClick={()=>{setPanel(null);setIsBadgeGalleryOpen(true)}}><Award className="text-amber-500"/>纪念贴纸图鉴</button>
                     {!(isHabitMode||isTheaterMode||isFoodMode||isTravelMode||isMediaMode) && <button onClick={()=>setIsFunctionHubOpen(true)}>开启记录模式以查看总结</button>}
                   </> : <>
                     <p className="truncate text-slate-500 pb-3 border-b border-slate-400/20">{userEmail}</p>
@@ -494,7 +494,7 @@ function App() {
                 </span>
                 <div>
                   <div className="text-xs font-extrabold text-slate-800">
-                    解锁纪念章 · {badgeToast.name}
+                    解锁纪念贴纸 · {badgeToast.name}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
                     点击打开图鉴查看 ({badgeToast.threshold}{badgeToast.unit})
