@@ -163,25 +163,20 @@ export function MediaAwardsSection({ records, periodKey }: MediaAwardsSectionPro
   return (
     <>
       {groupedShowcase.length === 0 ? (
-        <div className="export-hide p-5 rounded-3xl bg-gradient-to-r from-amber-50/80 via-rose-50/50 to-white border border-amber-200/70 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-rose-400 text-white shadow-md shadow-amber-300/30 flex items-center justify-center shrink-0">
-              <Trophy size={21} />
-            </div>
-            <div>
-              <h2 className="text-base font-black text-slate-800">私人颁奖台</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                为本期书影音评选年度书王、票价血赚、含登量超标或自定义脑洞奖项
-              </p>
-            </div>
+        <div className="export-hide px-5 py-4 rounded-3xl bg-white border border-slate-200/70 shadow-sm flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
+              <Trophy size={16} className="text-rose-500" />
+              私人颁奖台
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">为本期书影音评选专属奖项</p>
           </div>
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white text-xs font-extrabold shadow-md shadow-rose-400/20 hover:brightness-105 active:scale-[0.98] transition-all"
+            className="shrink-0 px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100/80 text-rose-600 border border-rose-200/80 text-xs font-bold transition-colors"
           >
-            <Sparkles size={14} />
-            进入颁奖台
+            开始颁奖
           </button>
         </div>
       ) : (
@@ -446,8 +441,8 @@ function MediaAwardsModal({
               <Trophy size={18} />
             </div>
             <div>
-              <h3 className="text-[16px] font-black text-slate-800 leading-tight">私人颁奖台</h3>
-              <p className="text-[11px] font-medium text-slate-400">
+              <h3 className="text-lg font-black text-slate-800 leading-tight">私人颁奖台</h3>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
                 <span className="hidden sm:inline">把下方作品封面拖进奖项槽，或点选槽位后点击作品颁奖</span>
                 <span className="sm:hidden">点选奖项槽，再点下方作品封面即可颁奖</span>
               </p>
@@ -477,7 +472,7 @@ function MediaAwardsModal({
                     setActiveSlotId(null);
                     setShowAddMenu(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold border transition-all ${
                     active
                       ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
                       : 'bg-white text-slate-600 border-slate-200 hover:border-rose-200'
@@ -643,7 +638,7 @@ function MediaAwardsModal({
 
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <span
-                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold"
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-extrabold"
                       style={{ backgroundColor: tone.badgeBg, color: tone.badgeText }}
                     >
                       {slot.title}
@@ -704,8 +699,8 @@ function MediaAwardsModal({
                           type="text"
                           value={slot.blurb || ''}
                           onChange={(e) => updateBlurb(slot.id, e.target.value)}
-                          placeholder="写一句颁奖词或锐评（选填）"
-                          className="flex-1 px-2.5 py-1.5 rounded-xl bg-white/90 border border-slate-200/80 text-xs text-slate-700 focus:outline-none focus:border-amber-400"
+                          placeholder="写一句颁奖词（选填）"
+                          className="flex-1 px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200/80 text-[13px] text-slate-700 focus:outline-none focus:border-amber-400"
                         />
                         {defaultThought && !slot.blurb && (
                           <button
@@ -721,7 +716,7 @@ function MediaAwardsModal({
                       </div>
                     </div>
                   ) : (
-                    <div className="py-4 text-center text-xs font-semibold text-slate-400">
+                    <div className="py-4 text-center text-[13px] font-semibold text-slate-400">
                       <span className="hidden sm:inline">拖入下方作品封面，或点击此处选中后点击作品颁奖</span>
                       <span className="sm:hidden">点击此处选中，再点击下方作品封面颁奖</span>
                     </div>
@@ -816,7 +811,7 @@ function MediaAwardsModal({
                         <GripVertical size={11} />
                       </span>
                     </div>
-                    <div className="text-[11px] font-bold text-slate-700 truncate">{r.title}</div>
+                    <div className="text-xs font-bold text-slate-700 truncate">{r.title}</div>
                   </div>
                 );
               })}
