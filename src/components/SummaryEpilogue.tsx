@@ -222,14 +222,14 @@ export function SummaryEpilogue({
 
   if (!saved) {
     return (
-      <section className="memory-card export-hide !py-4 !px-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-base font-black text-slate-800">
-              <Feather size={16} style={{ color: 'var(--space, #f43f5e)' }} />
+      <section className="memory-card export-hide" style={{ padding: '24px 28px' }}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '9px' }}>
+              <Feather size={20} style={{ color: 'var(--space, #6366f1)', flexShrink: 0 }} />
               <span>总结寄语</span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            </h2>
+            <p className="memory-muted text-sm m-0">
               结合本时间段的记录与感想，为你写一封专属回顾信笺
             </p>
           </div>
@@ -239,9 +239,9 @@ export function SummaryEpilogue({
             onClick={generate}
             className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all disabled:opacity-60"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--space, #f43f5e) 10%, white)',
-              color: 'var(--space, #f43f5e)',
-              borderColor: 'color-mix(in srgb, var(--space, #f43f5e) 25%, white)',
+              backgroundColor: 'color-mix(in srgb, var(--space, #6366f1) 10%, white)',
+              color: 'var(--space, #6366f1)',
+              borderColor: 'color-mix(in srgb, var(--space, #6366f1) 25%, white)',
             }}
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : 'hidden'} />
@@ -256,7 +256,15 @@ export function SummaryEpilogue({
   const ROTATIONS = ['-rotate-6', 'rotate-3', '-rotate-3', 'rotate-6', '-rotate-6', 'rotate-3'];
 
   return (
-    <section className="memory-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <section
+      className="memory-card"
+      style={{
+        padding: '28px 32px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '18px',
+      }}
+    >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
         <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '9px' }}>
           <Feather size={20} style={{ color: 'var(--space, #6366f1)', flexShrink: 0 }} />
