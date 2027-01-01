@@ -103,23 +103,23 @@ export function SummaryEpilogue({
         .map((r) => ({ r, s: extractScore(r) }))
         .filter((x): x is { r: EventRecord; s: number } => x.s != null);
       const topRated = [...scored]
+        .filter((x) => x.s >= 4)
         .sort((a, b) => b.s - a.s)
-        .slice(0, 6)
-        .map((x) => compactRecord(x.r));
-      const lowRatedOrSalty = [...scored]
-        .filter((x) => x.s <= 3.5)
-        .sort((a, b) => a.s - b.s)
-        .slice(0, 4)
+        .slice(0, 8)
         .map((x) => compactRecord(x.r));
 
-      // Prioritize records that have rich reflections so AI captures real emotions
-      const withNotes = rows.filter((r) => {
+      // Filter out low-rated records (< 3.5) from highlights so the epilogue stays warm & positive
+      const positiveRows = rows.filter((r) => {
+        const s = extractScore(r);
+        return s == null || s >= 3.5;
+      });
+      const withNotes = positiveRows.filter((r) => {
         const ex = (r.extra_data || {}) as Record<string, unknown>;
         return String(r.reflection || ex.thought || ex.comment || '').trim().length > 4;
       });
-      const withoutNotes = rows.filter((r) => !withNotes.includes(r));
-      const highlights = [...withNotes.slice(0, 18), ...withoutNotes.slice(0, 8)]
-        .slice(0, 24)
+      const withoutNotes = positiveRows.filter((r) => !withNotes.includes(r));
+      const highlights = [...withNotes.slice(0, 14), ...withoutNotes.slice(0, 6)]
+        .slice(0, 20)
         .map(compactRecord);
 
       const res = await fetch('/api/summary-epilogue', {
@@ -132,7 +132,6 @@ export function SummaryEpilogue({
           habits: habits.filter((h) => h.total > 0).slice(0, 8),
           cities: cities.slice(0, 12),
           topRated,
-          lowRatedOrSalty,
           highlights,
         }),
       });
