@@ -256,146 +256,134 @@ export function SummaryEpilogue({
   const ROTATIONS = ['-rotate-6', 'rotate-3', '-rotate-3', 'rotate-6', '-rotate-6', 'rotate-3'];
 
   return (
-    <section
-      className="memory-card relative !py-7 !px-6 sm:!px-8 space-y-5 overflow-visible"
-      style={{
-        background: 'linear-gradient(180deg, #fffdf9 0%, #ffffff 100%)',
-        border: '1px solid #f1ece4',
-      }}
-    >
-      {/* Top-center pastel washi tape accent */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 w-36 sm:w-44 h-6 -rotate-[1.2deg] opacity-95 drop-shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(90deg, rgba(254, 243, 199, 0.92) 0 6px, rgba(251, 191, 36, 0.25) 6px 12px)',
-          clipPath:
-            'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 38%, 100% 56%, 97.5% 76%, 100% 100%, 2% 100%, 0% 80%, 2.5% 60%, 0% 40%, 2.5% 20%)',
-        }}
-      />
+    <section className="memory-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '9px' }}>
+          <Feather size={20} style={{ color: 'var(--space, #6366f1)', flexShrink: 0 }} />
+          <span>{editing ? '编辑总结寄语' : saved.title}</span>
+        </h2>
 
-      <div className="rounded-2xl border border-dashed border-amber-200/70 p-4 sm:p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
-              <Feather size={13} style={{ color: 'var(--space, #f43f5e)' }} />
-              <span>{rangeLabel}</span>
-            </div>
-            {!editing && (
-              <h3 className="text-lg font-black text-slate-800 tracking-tight">{saved.title}</h3>
-            )}
-          </div>
+        <div className="export-hide flex items-center gap-1 shrink-0">
+          {!editing && (
+            <>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={generate}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                title="重新生成"
+              >
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={startEdit}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                title="微调文字"
+              >
+                <Pencil size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={clear}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                title="移除寄语"
+              >
+                <Trash2 size={14} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
 
-          <div className="export-hide flex items-center gap-1 shrink-0">
-            {!editing && (
-              <>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={generate}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                  title="重新生成"
-                >
-                  <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-                </button>
-                <button
-                  type="button"
-                  onClick={startEdit}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                  title="微调文字"
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={clear}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
-                  title="移除寄语"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </>
-            )}
+      {editing ? (
+        <div className="space-y-2.5 export-hide">
+          <input
+            type="text"
+            value={draftTitle}
+            onChange={(e) => setDraftTitle(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-800 focus:outline-none focus:border-slate-400"
+            placeholder="专属标题"
+          />
+          <textarea
+            value={draftBody}
+            onChange={(e) => setDraftBody(e.target.value)}
+            rows={7}
+            className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-slate-400"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={commitEdit}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white"
+              style={{ backgroundColor: 'var(--space, #6366f1)' }}
+            >
+              <Check size={13} /> 保存修改
+            </button>
           </div>
         </div>
+      ) : (
+        <div
+          style={{
+            background: '#f8fafc',
+            borderRadius: '16px',
+            padding: '18px 20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            fontSize: '14.5px',
+            lineHeight: 1.9,
+            color: '#334155',
+          }}
+        >
+          {saved.paragraphs.map((p, i) => (
+            <p key={i} style={{ margin: 0 }}>
+              {p}
+            </p>
+          ))}
+        </div>
+      )}
 
-        {editing ? (
-          <div className="space-y-2.5 export-hide">
-            <input
-              type="text"
-              value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-800 focus:outline-none focus:border-slate-400"
-              placeholder="专属标题"
+      {/* Period Stickers Parade */}
+      {periodStickers.length > 0 && (
+        <div
+          style={{
+            paddingTop: '12px',
+            borderTop: '1px solid #f1f5f9',
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '18px',
+            flexWrap: 'wrap',
+          }}
+        >
+          {periodStickers.map((src, idx) => (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              aria-hidden="true"
+              width={42}
+              height={42}
+              style={{
+                width: '42px',
+                height: '42px',
+                objectFit: 'contain',
+                flexShrink: 0,
+              }}
+              className={ROTATIONS[idx % ROTATIONS.length]}
             />
-            <textarea
-              value={draftBody}
-              onChange={(e) => setDraftBody(e.target.value)}
-              rows={7}
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-slate-400"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={commitEdit}
-                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white"
-                style={{ backgroundColor: 'var(--space, #f43f5e)' }}
-              >
-                <Check size={13} /> 保存修改
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3.5 text-[14.5px] text-slate-700 leading-8 font-normal">
-            {saved.paragraphs.map((p, i) => (
-              <p key={i} className="m-0">
-                {p}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {/* Period Stickers Parade */}
-        {periodStickers.length > 0 && (
-          <div
-            className="pt-3 border-t border-dashed border-amber-200/60"
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '16px',
-              flexWrap: 'wrap',
-            }}
-          >
-            {periodStickers.map((src, idx) => (
-              <img
-                key={src}
-                src={src}
-                alt=""
-                aria-hidden="true"
-                width={42}
-                height={42}
-                style={{
-                  width: '42px',
-                  height: '42px',
-                  objectFit: 'contain',
-                  flexShrink: 0,
-                }}
-                className={`drop-shadow-[0_2px_4px_rgba(15,23,42,0.08)] ${ROTATIONS[idx % ROTATIONS.length]}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       {error && <p className="text-xs text-rose-500 font-semibold">{error}</p>}
     </section>
