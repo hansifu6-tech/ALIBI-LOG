@@ -264,7 +264,11 @@ export function MediaFormSection({
       const existingCreators = creatorNamesText(value.creators);
       if (existingCreators) params.set('creators', existingCreators);
       if (value.year) params.set('year', String(value.year));
-      const resp = await fetch(`/api/media-search?${params.toString()}`);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      const resp = await fetch(`/api/media-search?${params.toString()}`, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      });
       const json = await resp.json();
       if (!resp.ok || !json?.item) {
         setSearchError(json?.error || 'AI 补全失败，请检查 Vercel 是否配置 DEEPSEEK_API_KEY');

@@ -1,6 +1,8 @@
 const NEODB_BASE = 'https://neodb.social';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
+import { checkAndConsumeAiQuota } from './_aiGuard';
+
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 
 const STANDARD_BOOK_GENRES = [
@@ -480,6 +482,10 @@ export default async function handler(req: any, res: any) {
       if (!title) return res.status(400).json({ error: '请先输入作品名称' });
       if (!process.env.DEEPSEEK_API_KEY) {
         return res.status(400).json({ error: '尚未在 Vercel 配置 DEEPSEEK_API_KEY' });
+      }
+      const quota = await checkAndConsumeAiQuota(req, 'media', 20);
+      if (!quota.ok) {
+        return res.status(quota.status).json({ error: quota.error });
       }
       const ai = await cleanWithDeepSeek({ category, title, rawCreators, rawYear });
       if (!ai) return res.status(502).json({ error: 'AI 补全暂时不可用，请手动填写' });

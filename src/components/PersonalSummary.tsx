@@ -9,6 +9,7 @@ import {dayKey, eventSpan, stepDay, summarizeMemories, validDay} from './memoryM
 import {computeHabitProgress, getHabitStart} from './habitStats'
 import {MemoryDetail,Card,FootprintMap,Heatmap,Stat} from './SharedMemories'
 import {MemoryThemes} from './MemoryThemes'
+import {SummaryEpilogue} from './SummaryEpilogue'
 import {PersonalWordCloud} from './PersonalWordCloud'
 import './MemoryMoments.css'
 import './PersonalSummary.css'
@@ -111,6 +112,13 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
             <PersonalWordCloud rows={cloudRows} places={cloudPlaces}/>
           </Card>
         </div>
+        <SummaryEpilogue
+          mode="personal"
+          rangeLabel={`${start} 至 ${end}`}
+          rows={rows}
+          cities={stats.cities.map(c=>c.name)}
+          habits={enabled('打卡模式')?progress.map(h=>({name:h.name,total:h.total,longest:h.longest})):[]}
+        />
       </>}
     </div>
     {photo&&<dialog className="memory-output" aria-label="照片预览" ref={node=>{if(node&&!node.open)node.showModal()}} onClose={()=>setPhoto(undefined)} onClick={event=>{if(event.target===event.currentTarget)setPhoto(undefined)}}>

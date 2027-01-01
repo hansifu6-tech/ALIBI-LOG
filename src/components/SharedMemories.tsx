@@ -2,6 +2,7 @@ import {SummaryFilter} from './SummaryFilter'
 import {MemoryExport} from './MemoryExport'
 import {MemoryMoments} from './MemoryMoments'
 import {MemoryThemes} from './MemoryThemes'
+import {SummaryEpilogue} from './SummaryEpilogue'
 import {PastYearSelect,SummaryDateRange,SummaryFilterPanel,summaryPresetsWithAll} from './SummaryDateRange'
 import {createMarkerContent} from './mapMarker'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
@@ -149,6 +150,14 @@ export function SharedMemories({space,events,enabled,close,error,preview}:Props)
       </Card>
       <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={preview}/>
       <MemoryMoments rows={rows} start={start} end={end} today={today} choose={setDetail}/>
+      <SummaryEpilogue
+        mode="shared"
+        scopeId={space.id}
+        spaceName={space.name}
+        rangeLabel={range==='all'?'所有回忆':`${start} 至 ${end}`}
+        rows={rows}
+        cities={stats.cities.map(c=>c.name)}
+      />
       {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>
