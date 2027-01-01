@@ -39,7 +39,8 @@ async function inlinePhoto(img:HTMLImageElement){
   c.getContext('2d')!.drawImage(photo,0,0,c.width,c.height)
   photo.close()
   img.loading='eager'
-  img.src=c.toDataURL('image/jpeg',.9)
+  const keepAlpha = /\.webp(\?|$)|\.png(\?|$)|\/decor\//i.test(img.getAttribute('src') || img.src || '');
+  img.src = keepAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9)
 }
 
 export async function renderMemory(source:HTMLElement,member:string,personal=false){

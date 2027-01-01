@@ -266,7 +266,7 @@ export function SummaryEpilogue({
       {/* Top-center pastel washi tape accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 w-28 h-5 -rotate-[1.2deg] opacity-90"
+        className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 w-36 sm:w-44 h-6 -rotate-[1.2deg] opacity-95 drop-shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
         style={{
           backgroundImage:
             'repeating-linear-gradient(90deg, rgba(254, 243, 199, 0.92) 0 6px, rgba(251, 191, 36, 0.25) 6px 12px)',
@@ -365,14 +365,32 @@ export function SummaryEpilogue({
 
         {/* Period Stickers Parade */}
         {periodStickers.length > 0 && (
-          <div className="pt-3 border-t border-dashed border-amber-200/60 flex items-center justify-center gap-3 sm:gap-5 flex-wrap">
+          <div
+            className="pt-3 border-t border-dashed border-amber-200/60"
+            style={{
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '16px',
+              flexWrap: 'wrap',
+            }}
+          >
             {periodStickers.map((src, idx) => (
               <img
                 key={src}
                 src={src}
                 alt=""
                 aria-hidden="true"
-                className={`w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-[0_2px_4px_rgba(15,23,42,0.08)] ${ROTATIONS[idx % ROTATIONS.length]}`}
+                width={42}
+                height={42}
+                style={{
+                  width: '42px',
+                  height: '42px',
+                  objectFit: 'contain',
+                  flexShrink: 0,
+                }}
+                className={`drop-shadow-[0_2px_4px_rgba(15,23,42,0.08)] ${ROTATIONS[idx % ROTATIONS.length]}`}
               />
             ))}
           </div>

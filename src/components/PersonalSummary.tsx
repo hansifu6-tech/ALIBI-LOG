@@ -102,13 +102,6 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
         </Card>}
         </div>
         <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={setPhoto} personal/>
-        <SummaryEpilogue
-          mode="personal"
-          rangeLabel={`${start} 至 ${end}`}
-          rows={rows}
-          cities={stats.cities.map(c=>c.name)}
-          habits={enabled('打卡模式')?progress.map(h=>({name:h.name,total:h.total,longest:h.longest})):[]}
-        />
         <div className="personal-columns">
           <section className="memory-card memory-days">
             <h2><Bookmark size={22}/>值得翻看的日子</h2>
@@ -119,6 +112,13 @@ export function PersonalSummary({records,enabled}:{records:CalendarRecord[];enab
             <PersonalWordCloud rows={cloudRows} places={cloudPlaces}/>
           </Card>
         </div>
+        <SummaryEpilogue
+          mode="personal"
+          rangeLabel={`${start} 至 ${end}`}
+          rows={rows}
+          cities={stats.cities.map(c=>c.name)}
+          habits={enabled('打卡模式')?progress.map(h=>({name:h.name,total:h.total,longest:h.longest})):[]}
+        />
       </>}
     </div>
     {photo&&<dialog className="memory-output" aria-label="照片预览" ref={node=>{if(node&&!node.open)node.showModal()}} onClose={()=>setPhoto(undefined)} onClick={event=>{if(event.target===event.currentTarget)setPhoto(undefined)}}>
