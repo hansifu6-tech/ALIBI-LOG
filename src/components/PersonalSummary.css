@@ -81,4 +81,4 @@
 .personal-slices .theme-record-title small{white-space:nowrap}
 .personal-theme-thought-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .personal-thought-toggle{margin-top:5px;font-size:12px;color:var(--theme-accent)}
-@media(max-width:640px){.personal-slice-column{display:contents}.personal-slices .normal{order:0}.personal-slices .food{order:1}.personal-slices .theatre{order:2}.personal-slices .travel{order:3}}
+@media(max-width:640px){.personal-slice-column{display:contents}.personal-slices .normal{order:0}.personal-slices .food{order:1}.personal-slices .theatre{order:2}.personal-slices .travel{order:3}.personal-slices .media{order:4}}
