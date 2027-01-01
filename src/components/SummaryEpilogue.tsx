@@ -332,10 +332,6 @@ export function SummaryEpilogue({
       ) : (
         <div
           style={{
-            background: 'color-mix(in srgb, var(--space, #6366f1) 6%, white)',
-            border: '1px solid color-mix(in srgb, var(--space, #6366f1) 14%, white)',
-            borderRadius: '16px',
-            padding: '18px 20px',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
