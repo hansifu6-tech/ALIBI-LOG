@@ -1,6 +1,6 @@
 import {makeSelection} from './components/spaceFilter'
 import {FUNCTION_MAP} from './types'
-import {useSharedJournal} from './components/sharedJournal'
+import {useSharedJournal, isJoint} from './components/sharedJournal'
 import { JournalNav } from './components/JournalNav'
 import { Spaces } from './components/Spaces'
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
@@ -213,8 +213,11 @@ function App() {
     for (const r of shared.personal) {
       map.set(r.id, r);
     }
-    return evaluateBadges([...map.values()], userId || undefined);
-  }, [records, shared.personal, userId, badgeSyncTick]);
+    const sharedDates = shared.entries
+      .filter((e) => isJoint(e))
+      .map((e) => e.facts.dateStr || '');
+    return evaluateBadges([...map.values()], userId || undefined, sharedDates);
+  }, [records, shared.personal, shared.entries, userId, badgeSyncTick]);
 
   useEffect(() => {
     if (badgeEvaluation.newlyUnlocked.length > 0 && records.length > 0) {

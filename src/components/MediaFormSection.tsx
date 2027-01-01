@@ -673,9 +673,9 @@ export function MediaFormSection({
 
       {/* 5. 图书阅读语言 / 电影观看方式 */}
       {value.category === 'book' && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-gray-600 shrink-0">阅读语言</span>
-          <div className="flex flex-wrap justify-end gap-1.5">
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold text-gray-600">阅读语言</div>
+          <div className="flex flex-wrap gap-1.5">
             {READING_LANGUAGES.map((lang) => {
               const active = (value.readingLanguage || '中文') === lang;
               return (

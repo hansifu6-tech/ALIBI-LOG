@@ -172,7 +172,10 @@ function extractCityNames(record: EventRecord): string[] {
   return out;
 }
 
-export function computeBadgeMilestones(records: EventRecord[]): {
+export function computeBadgeMilestones(
+  records: EventRecord[],
+  sharedDates?: string[],
+): {
   counts: Record<BadgeCategoryId, number>;
   dates: Record<BadgeCategoryId, string[]>;
 } {
@@ -193,13 +196,17 @@ export function computeBadgeMilestones(records: EventRecord[]): {
     if (r.parent_tag === '书影音模式') dates.media.push(d);
     if (r.parent_tag === '美食模式') dates.food.push(d);
     if (r.parent_tag === '演出模式') dates.show.push(d);
-    if (r.participants && r.participants.length > 1) dates.shared.push(d);
+    if (!sharedDates && r.participants && r.participants.length > 1) dates.shared.push(d);
     for (const c of extractCityNames(r)) {
       if (!cities.has(c)) {
         cities.add(c);
         dates.travel.push(d);
       }
     }
+  }
+
+  if (sharedDates) {
+    dates.shared = [...sharedDates].sort((a, b) => (a || '').localeCompare(b || ''));
   }
 
   return {
@@ -296,8 +303,9 @@ export async function pushCloudUnlockedMap(map: Record<string, string>, userId?:
 export function evaluateBadges(
   records: EventRecord[],
   userId?: string,
+  sharedDates?: string[],
 ): { badges: EvaluatedBadge[]; newlyUnlocked: EvaluatedBadge[] } {
-  const { counts, dates } = computeBadgeMilestones(records);
+  const { counts, dates } = computeBadgeMilestones(records, sharedDates);
   const stored = loadUnlockedMap(userId);
   const today = new Date().toISOString().slice(0, 10);
   const newlyUnlocked: EvaluatedBadge[] = [];
