@@ -1,9 +1,78 @@
 const NEODB_BASE = 'https://neodb.social';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
-import { checkAndConsumeAiQuota } from './_aiGuard';
-
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
+const mediaAiCounters = new Map<string, number>();
+
+async function checkAndConsumeAiQuota(
+  req: VercelRequest,
+  kind: 'epilogue' | 'media',
+  dailyLimit: number,
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+  if (!supabaseUrl || !supabaseAnonKey) return { ok: true };
+  if (!token) return { ok: false, status: 401, error: '请先登录后再使用 AI 功能' };
+  let userId = '';
+  try {
+    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: supabaseAnonKey },
+    });
+    if (!userRes.ok) return { ok: false, status: 401, error: '登录状态已失效，请刷新页面重新登录' };
+    const userData = (await userRes.json()) as { id?: string };
+    userId = userData.id || '';
+    if (!userId) return { ok: false, status: 401, error: '无法验证用户身份' };
+  } catch {
+    return { ok: false, status: 502, error: '身份校验服务暂时不可用，请稍后重试' };
+  }
+  const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  const restHeaders = {
+    Authorization: `Bearer ${token}`,
+    apikey: supabaseAnonKey,
+    'Content-Type': 'application/json',
+  };
+  try {
+    const queryUrl = `${supabaseUrl}/rest/v1/summary_awards?user_id=eq.${encodeURIComponent(
+      userId,
+    )}&scope=eq.ai_quota&period_key=eq.${encodeURIComponent(day)}&select=awards`;
+    const getRes = await fetch(queryUrl, { headers: restHeaders });
+    if (getRes.ok) {
+      const rows = (await getRes.json()) as Array<{ awards?: Record<string, number> }>;
+      const currentObj: Record<string, number> =
+        rows[0]?.awards && typeof rows[0].awards === 'object' && !Array.isArray(rows[0].awards)
+          ? { ...rows[0].awards }
+          : {};
+      const used = Number(currentObj[kind] || 0);
+      if (used >= dailyLimit) {
+        return { ok: false, status: 429, error: `今日书影音 AI 补全次数已达上限（${dailyLimit} 次/天），明天再来吧` };
+      }
+      currentObj[kind] = used + 1;
+      await fetch(`${supabaseUrl}/rest/v1/summary_awards?on_conflict=user_id,scope,period_key`, {
+        method: 'POST',
+        headers: { ...restHeaders, Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify({
+          user_id: userId,
+          scope: 'ai_quota',
+          period_key: day,
+          awards: currentObj,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      return { ok: true };
+    }
+  } catch {
+    // fallback
+  }
+  const memKey = `${userId}:${kind}:${day}`;
+  const used = mediaAiCounters.get(memKey) || 0;
+  if (used >= dailyLimit) {
+    return { ok: false, status: 429, error: `今日书影音 AI 补全次数已达上限（${dailyLimit} 次/天），明天再来吧` };
+  }
+  mediaAiCounters.set(memKey, used + 1);
+  return { ok: true };
+}
 
 const STANDARD_BOOK_GENRES = [
   '小说', '文学', '社科', '历史', '哲学', '传记', '科幻',
