@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Feather, RefreshCw, Pencil, Check, Trash2 } from 'lucide-react';
 import type { EventRecord } from '../types';
+import { supabase } from '../supabase';
+import { STICKER_OPTIONS } from './RecordDecor';
+import { ALL_BADGES } from '../config/badgesConfig';
 
 interface SavedEpilogue {
   title: string;
@@ -93,6 +96,41 @@ export function SummaryEpilogue({
     setError('');
   }, [key]);
 
+  const periodStickers = useMemo(() => {
+    const imgs: string[] = [];
+    const seen = new Set<string>();
+    const pushImg = (src?: string) => {
+      if (src && !seen.has(src)) {
+        seen.add(src);
+        imgs.push(src);
+      }
+    };
+    for (const r of rows) {
+      const decor = (r.extra_data as { decor?: { sticker?: string } } | undefined)?.decor;
+      const sid = decor?.sticker;
+      if (!sid) continue;
+      const foundSticker = STICKER_OPTIONS.find((s) => s.id === sid);
+      if (foundSticker) {
+        pushImg(foundSticker.img);
+      } else {
+        const foundBadge = ALL_BADGES.find((b) => b.id === sid);
+        if (foundBadge) pushImg(foundBadge.image);
+      }
+      if (imgs.length >= 6) break;
+    }
+    // Fallback: pick 3–4 matching basic stickers based on modes present in this period
+    if (imgs.length === 0) {
+      const modes = new Set(rows.map((r) => r.parent_tag || '普通模式'));
+      if (modes.has('书影音模式')) pushImg('/decor/basic/notebook.webp');
+      if (modes.has('演出模式')) pushImg('/decor/basic/ticket.webp');
+      if (modes.has('美食模式')) pushImg('/decor/basic/coffee.webp');
+      if (modes.has('旅行模式')) pushImg('/decor/basic/suitcase.webp');
+      if (imgs.length < 3) pushImg('/decor/basic/calendar.webp');
+      if (imgs.length < 3) pushImg('/decor/basic/camera.webp');
+    }
+    return imgs.slice(0, 6);
+  }, [rows]);
+
   if (rows.length === 0 && habits.length === 0) return null;
 
   const generate = async () => {
@@ -122,9 +160,15 @@ export function SummaryEpilogue({
         .slice(0, 20)
         .map(compactRecord);
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
       const res = await fetch('/api/summary-epilogue', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify({
           mode,
           spaceName,
@@ -209,94 +253,132 @@ export function SummaryEpilogue({
     );
   }
 
+  const ROTATIONS = ['-rotate-6', 'rotate-3', '-rotate-3', 'rotate-6', '-rotate-6', 'rotate-3'];
+
   return (
-    <section className="memory-card !py-6 !px-6 space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
-            <Feather size={13} style={{ color: 'var(--space, #f43f5e)' }} />
-            <span>{rangeLabel}</span>
+    <section
+      className="memory-card relative !py-7 !px-6 sm:!px-8 space-y-5 overflow-visible"
+      style={{
+        background: 'linear-gradient(180deg, #fffdf9 0%, #ffffff 100%)',
+        border: '1px solid #f1ece4',
+      }}
+    >
+      {/* Top-center pastel washi tape accent */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 w-28 h-5 -rotate-[1.2deg] opacity-90"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(90deg, rgba(254, 243, 199, 0.92) 0 6px, rgba(251, 191, 36, 0.25) 6px 12px)',
+          clipPath:
+            'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 38%, 100% 56%, 97.5% 76%, 100% 100%, 2% 100%, 0% 80%, 2.5% 60%, 0% 40%, 2.5% 20%)',
+        }}
+      />
+
+      <div className="rounded-2xl border border-dashed border-amber-200/70 p-4 sm:p-5 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
+              <Feather size={13} style={{ color: 'var(--space, #f43f5e)' }} />
+              <span>{rangeLabel}</span>
+            </div>
+            {!editing && (
+              <h3 className="text-lg font-black text-slate-800 tracking-tight">{saved.title}</h3>
+            )}
           </div>
-          {!editing && (
-            <h3 className="text-lg font-black text-slate-800 tracking-tight">{saved.title}</h3>
-          )}
+
+          <div className="export-hide flex items-center gap-1 shrink-0">
+            {!editing && (
+              <>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={generate}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                  title="重新生成"
+                >
+                  <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                </button>
+                <button
+                  type="button"
+                  onClick={startEdit}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                  title="微调文字"
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                  title="移除寄语"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="export-hide flex items-center gap-1 shrink-0">
-          {!editing && (
-            <>
+        {editing ? (
+          <div className="space-y-2.5 export-hide">
+            <input
+              type="text"
+              value={draftTitle}
+              onChange={(e) => setDraftTitle(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-800 focus:outline-none focus:border-slate-400"
+              placeholder="专属标题"
+            />
+            <textarea
+              value={draftBody}
+              onChange={(e) => setDraftBody(e.target.value)}
+              rows={7}
+              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-slate-400"
+            />
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                disabled={loading}
-                onClick={generate}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                title="重新生成"
+                onClick={() => setEditing(false)}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100"
               >
-                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                取消
               </button>
               <button
                 type="button"
-                onClick={startEdit}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                title="微调文字"
+                onClick={commitEdit}
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white"
+                style={{ backgroundColor: 'var(--space, #f43f5e)' }}
               >
-                <Pencil size={14} />
+                <Check size={13} /> 保存修改
               </button>
-              <button
-                type="button"
-                onClick={clear}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
-                title="移除寄语"
-              >
-                <Trash2 size={14} />
-              </button>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3.5 text-[14.5px] text-slate-700 leading-8 font-normal">
+            {saved.paragraphs.map((p, i) => (
+              <p key={i} className="m-0">
+                {p}
+              </p>
+            ))}
+          </div>
+        )}
+
+        {/* Period Stickers Parade */}
+        {periodStickers.length > 0 && (
+          <div className="pt-3 border-t border-dashed border-amber-200/60 flex items-center justify-center gap-3 sm:gap-5 flex-wrap">
+            {periodStickers.map((src, idx) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                aria-hidden="true"
+                className={`w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-[0_2px_4px_rgba(15,23,42,0.08)] ${ROTATIONS[idx % ROTATIONS.length]}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {editing ? (
-        <div className="space-y-2.5 export-hide">
-          <input
-            type="text"
-            value={draftTitle}
-            onChange={(e) => setDraftTitle(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-black text-slate-800 focus:outline-none focus:border-slate-400"
-            placeholder="专属标题"
-          />
-          <textarea
-            value={draftBody}
-            onChange={(e) => setDraftBody(e.target.value)}
-            rows={6}
-            className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-slate-400"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={commitEdit}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white"
-              style={{ backgroundColor: 'var(--space, #f43f5e)' }}
-            >
-              <Check size={13} /> 保存修改
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3 text-[14.5px] text-slate-700 leading-8 font-normal">
-          {saved.paragraphs.map((p, i) => (
-            <p key={i} className="m-0">
-              {p}
-            </p>
-          ))}
-        </div>
-      )}
       {error && <p className="text-xs text-rose-500 font-semibold">{error}</p>}
     </section>
   );

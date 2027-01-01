@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { checkAndConsumeAiQuota } from './_aiGuard';
 
 function extractJsonObject(text: string): { title?: string; paragraphs?: string[] } {
   const trimmed = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
@@ -11,13 +12,18 @@ function extractJsonObject(text: string): { title?: string; paragraphs?: string[
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) {
     return res.status(503).json({ error: '尚未在 Vercel 配置 DEEPSEEK_API_KEY' });
+  }
+
+  const quota = await checkAndConsumeAiQuota(req, 'epilogue', 5);
+  if (!quota.ok) {
+    return res.status(quota.status).json({ error: quota.error });
   }
 
   try {

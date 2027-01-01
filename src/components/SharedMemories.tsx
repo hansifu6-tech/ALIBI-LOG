@@ -141,14 +141,6 @@ export function SharedMemories({space,events,enabled,close,error,preview}:Props)
       <section className="memory-hero"><div className="memory-hero-main"><div><span className="memory-hero-caption">{space.icon} {space.name} · {range==='all'?'所有回忆':fmt(start)+' – '+fmt(end)}</span><h2>一起逃离日常的<span><strong>{rows.length}</strong> 条不在场证明</span></h2></div><div className="memory-heart" aria-hidden="true"><Heart size={45}/><span>{space.icon}</span><Heart size={25}/></div></div>
         <div className="memory-stats"><Stat number={stats.days.size} label="天有共同记录"/><Stat number={stats.cities.length} label="座已识别城市"/><Stat number={stats.places.length} label="个地点"/>{enabled('旅行模式')&&<Stat number={stats.trips} label="次旅行"/>}</div>
       </section>
-      <SummaryEpilogue
-        mode="shared"
-        scopeId={space.id}
-        spaceName={space.name}
-        rangeLabel={range==='all'?'所有回忆':`${start} 至 ${end}`}
-        rows={rows}
-        cities={stats.cities.map(c=>c.name)}
-      />
       <Card title="相聚的日子" icon={<CalendarDays size={22}/>}>
         <div className="memory-heat-heading"><span className="memory-muted">颜色越深，记录越丰富</span><div><button aria-label="上一年" disabled={year<=minY} onClick={()=>{setHeatYear(year-1);setDetail(undefined)}}><ChevronLeft size={18}/></button><b>{year}年</b><button aria-label="下一年" disabled={year>=maxY} onClick={()=>{setHeatYear(year+1);setDetail(undefined)}}><ChevronRight size={18}/></button></div></div>
         <Heatmap year={year} start={start} end={end} days={stats.days} choose={setDetail}/>
@@ -158,6 +150,14 @@ export function SharedMemories({space,events,enabled,close,error,preview}:Props)
       </Card>
       <MemoryThemes rows={rows} enabled={enabled} start={start} end={end} preview={preview}/>
       <MemoryMoments rows={rows} start={start} end={end} today={today} choose={setDetail}/>
+      <SummaryEpilogue
+        mode="shared"
+        scopeId={space.id}
+        spaceName={space.name}
+        rangeLabel={range==='all'?'所有回忆':`${start} 至 ${end}`}
+        rows={rows}
+        cities={stats.cities.map(c=>c.name)}
+      />
       {!rows.length&&<div className="memory-empty"><Heart size={24}/><b>这里还没有共同回忆</b><span>在当前日期和成员范围内暂无符合条件的记录。</span></div>}
       </>}
     </div>
