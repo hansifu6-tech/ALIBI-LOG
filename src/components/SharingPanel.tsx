@@ -28,7 +28,7 @@ function SharingPanel({expanded,sharing,mode,personal,setPersonal,entry,audience
  const count=new Set(Object.values(audience).flat()).size
  const chip='inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-semibold border-slate-100 bg-white text-slate-500 aria-pressed:border-indigo-200 aria-pressed:bg-indigo-100 aria-pressed:text-indigo-700'
  return <section className="mb-4 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white text-slate-700">
-   <button type="button" aria-expanded={open} className="flex w-full items-center gap-2 p-3 text-sm font-bold" onClick={()=>setOpen(!open)}>
+   <button type="button" aria-expanded={open} className="flex w-full items-center gap-2 p-3 text-sm font-bold outline-none focus:outline-none" onClick={()=>setOpen(!open)}>
      {count?<Users size={17} className="text-indigo-500"/>:<LockKeyhole size={16}/>}
      <span className="truncate">保存到 · {selected.length>1?(personal?'我的空间和':'')+selected.length+' 个共享空间':[...(personal?['🏠 我的空间']:[]),...selected.map(s=>s.icon+' '+s.name)].join('、')||'请选择'}</span>
      <span className="ml-auto shrink-0 text-xs text-indigo-600">{count?count+' 人参与':'共享到空间'}</span><ChevronDown size={15}/>

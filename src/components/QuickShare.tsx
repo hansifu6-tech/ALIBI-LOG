@@ -82,7 +82,7 @@ function ShareSheet({sharing,record,converted,close}:{sharing:Sharing;record:Eve
    }catch(e){if(!(e instanceof DOMException&&e.name==='AbortError'))warn(e instanceof Error?e.message:'保存失败，请重试')}
    finally{setBusy(false)}
  }
- return <dialog className="quick-sheet" aria-label="快捷分享" ref={el=>{if(el&&!el.open)el.showModal()}}
+ return <dialog className="quick-sheet outline-none" tabIndex={-1} aria-label="快捷分享" ref={el=>{if(el&&!el.open){el.showModal();el.focus({preventScroll:true})}}}
    onCancel={e=>{e.preventDefault();if(!busy)close()}}>
    <fieldset disabled={busy} className="min-w-0">
      <h2 className="font-bold truncate mb-3">{record.title}</h2>
