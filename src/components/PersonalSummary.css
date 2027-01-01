@@ -50,7 +50,7 @@
 .personal-slice-toggle{display:grid;place-items:center;margin-left:auto;width:30px;height:30px;border:0;border-radius:9px;background:#ffffffb0;color:inherit}
 .personal-slice-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
 
-.personal-habits li{padding:12px 14px;border:1px solid #e4edfa;border-radius:17px;background:linear-gradient(145deg,#fff 30%,#f1f6ff);box-shadow:0 3px 10px #35598a08}
+.personal-habits li{padding:12px 14px;border:1px solid #dbeafe;border-radius:17px;background:#fff}
 .personal-habits li .habit-card-heading{justify-content:flex-start;gap:9px;align-items:center;flex-wrap:nowrap}
 .habit-card-heading b{font-size:14px;min-width:0;overflow-wrap:anywhere}
 .habit-card-heading strong{margin-left:auto;color:#2563eb;font-size:14px;font-variant-numeric:tabular-nums}
