@@ -95,7 +95,7 @@ const SKY_V2_RAW: Array<{ n: number; name: string; rarity: GachaRarity; bgPos?: 
   { n: 14, name: '粉橘朝霞', rarity: 'R' },
   // SR · 稀有 (7 卷 · 30%)
   { n: 15, name: '铃兰晨露', rarity: 'SR', bgPos: '54% center' },
-  { n: 16, name: '夏夜萤火', rarity: 'SR', bgPos: '42% center' },
+  { n: 16, name: '夏夜萤火', rarity: 'SR' },
   { n: 17, name: '海浪白鸥', rarity: 'SR' },
   { n: 18, name: '晚霞云山', rarity: 'SR' },
   { n: 19, name: '落日橘海', rarity: 'SR' },
