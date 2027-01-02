@@ -29,12 +29,12 @@ export interface GachaState {
   unlocked: Record<string, GachaUnlockedEntry>;
   totalDrawsUsed: number;
   dupStreakBySeries: Record<string, number>;
+  /** Start date (user's real local date when feature first activated); only full-habit days >= launchDate earn draws */
+  launchDate?: string;
   updatedAt?: string;
 }
 
 export const GACHA_PITY_THRESHOLD = 3;
-/** Only full-habit days on or after this launch date earn gacha draws */
-export const GACHA_LAUNCH_DATE = '2027-01-02';
 
 const BOTANICAL_V1_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> = [
   // R · 常规 (14 枚 · 60%)
@@ -109,14 +109,15 @@ export function getTodayStr(): string {
  * Counts how many distinct days the user completed ALL active habits.
  * Each fully completed day earns 1 gacha draw ticket.
  */
-export function countFullHabitDays(dailyRecords: DailyRecord[], sinceDate = GACHA_LAUNCH_DATE): number {
+export function countFullHabitDays(dailyRecords: DailyRecord[], sinceDate?: string): number {
   const totalHabits = dailyRecords.length;
   if (totalHabits === 0) return 0;
+  const cutoff = sinceDate || getTodayStr();
   const dateCounts = new Map<string, number>();
   for (const habit of dailyRecords) {
     const uniqueDates = new Set(habit.completedDates || []);
     for (const d of uniqueDates) {
-      if (d < sinceDate) continue;
+      if (d < cutoff) continue;
       dateCounts.set(d, (dateCounts.get(d) || 0) + 1);
     }
   }
@@ -140,6 +141,7 @@ export function loadLocalGachaState(userId?: string | null): GachaState {
         parsed.dupStreakBySeries && typeof parsed.dupStreakBySeries === 'object'
           ? parsed.dupStreakBySeries
           : {},
+      launchDate: typeof parsed.launchDate === 'string' ? parsed.launchDate : undefined,
       updatedAt: parsed.updatedAt,
     };
   } catch {
@@ -191,10 +193,17 @@ function mergeGachaStates(a: GachaState, b: GachaState): GachaState {
     }
   }
   const useB = (b.updatedAt || '') > (a.updatedAt || '');
+  const launchDate =
+    a.launchDate && b.launchDate
+      ? a.launchDate < b.launchDate
+        ? a.launchDate
+        : b.launchDate
+      : a.launchDate || b.launchDate;
   return {
     unlocked,
     totalDrawsUsed: Math.max(a.totalDrawsUsed, b.totalDrawsUsed),
     dupStreakBySeries: useB ? { ...b.dupStreakBySeries } : { ...a.dupStreakBySeries },
+    launchDate,
     updatedAt: useB ? b.updatedAt : a.updatedAt,
   };
 }
@@ -210,7 +219,14 @@ export async function syncGachaStateFromCloud(userId: string): Promise<GachaStat
       .eq('period_key', CLOUD_PERIOD_KEY)
       .maybeSingle();
 
-    if (error || !data?.awards) return local;
+    if (error || !data?.awards) {
+      if (!local.launchDate) {
+        const initialized: GachaState = { ...local, launchDate: getTodayStr() };
+        void persistGachaState(userId, initialized);
+        return initialized;
+      }
+      return local;
+    }
     const cloud = data.awards as Partial<GachaState>;
     const normalized: GachaState = {
       unlocked: cloud.unlocked && typeof cloud.unlocked === 'object' ? cloud.unlocked : {},
@@ -219,12 +235,23 @@ export async function syncGachaStateFromCloud(userId: string): Promise<GachaStat
         cloud.dupStreakBySeries && typeof cloud.dupStreakBySeries === 'object'
           ? cloud.dupStreakBySeries
           : {},
+      launchDate: typeof cloud.launchDate === 'string' ? cloud.launchDate : undefined,
       updatedAt: cloud.updatedAt,
     };
     const merged = mergeGachaStates(local, normalized);
-    saveLocalGachaState(userId, merged);
+    if (!merged.launchDate) {
+      merged.launchDate = getTodayStr();
+      void persistGachaState(userId, merged);
+    } else {
+      saveLocalGachaState(userId, merged);
+    }
     return merged;
   } catch {
+    if (!local.launchDate) {
+      const initialized: GachaState = { ...local, launchDate: getTodayStr() };
+      saveLocalGachaState(userId, initialized);
+      return initialized;
+    }
     return local;
   }
 }
@@ -302,6 +329,7 @@ export function performGachaDraw(state: GachaState, seriesId: string): GachaDraw
       ...state.dupStreakBySeries,
       [seriesId]: isNew ? 0 : prevStreak + 1,
     },
+    launchDate: state.launchDate || today,
     updatedAt: new Date().toISOString(),
   };
 
