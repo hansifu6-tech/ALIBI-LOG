@@ -14,8 +14,6 @@ interface CalendarProps {
   hideAllSpecialEvents: boolean;
   showRainbowBorder: boolean;
   isHabitMode: boolean;
-  fortuneIcons?: Record<string, string>;
-  onOpenFortune?: (dateStr: string) => void;
 }
 
 // --- Sub-components (Memoized) ---
@@ -109,8 +107,6 @@ interface DayCellProps {
   travelIsFirst?: boolean;
   travelIsLast?: boolean;
   dayStamp?: string;
-  fortuneIcon?: string;
-  onOpenFortune?: (dateStr: string) => void;
   onOpenStamp: (dateStr: string) => void;
   onOpenModal: (date: Date | null, recordToEdit?: { record: CalendarRecord, dateStr: string }) => void;
   onUpdateRecord: (record: CalendarRecord) => void;
@@ -127,8 +123,6 @@ const DesktopDayCell = memo(({
   showRainbowBorder, 
   isHabitMode,
   dayStamp,
-  fortuneIcon,
-  onOpenFortune,
   onOpenStamp,
   onOpenModal, 
   onUpdateRecord,
@@ -163,26 +157,10 @@ const DesktopDayCell = memo(({
     >
       <CalendarDayStamp stampId={dayStamp} size={68} />
       <div className="flex justify-between items-start w-full px-1 md:px-1.5 pt-1.5 md:pt-2 mb-0.5 md:mb-1 shrink-0 z-10">
-        <div className="flex items-center gap-1">
-          <span className="text-[11px] md:text-lg font-bold leading-none"
-                style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
-            {date.getDate()}
-          </span>
-          {fortuneIcon && onOpenFortune && (
-            <button
-              type="button"
-              title="查看当日运势签"
-              aria-label="查看当日运势签"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenFortune(dateStr);
-              }}
-              className="w-4 h-4 md:w-[18px] md:h-[18px] rounded-full overflow-hidden shrink-0 transition-transform hover:scale-115 active:scale-95 focus:outline-none"
-            >
-              <img src={fortuneIcon} alt="" className="w-full h-full object-contain" />
-            </button>
-          )}
-        </div>
+        <span className="text-[11px] md:text-lg font-bold leading-none"
+              style={{ color: isToday ? 'var(--today-weekday-text)' : 'var(--cell-text)' }}>
+          {date.getDate()}
+        </span>
         <button
           type="button"
           title={dayStamp ? '更换或清除今日印章' : '给这一天盖个章'}
@@ -249,8 +227,6 @@ const MobileDayCell = memo(({
   travelIsFirst = true,
   travelIsLast = true,
   dayStamp,
-  fortuneIcon,
-  onOpenFortune,
   onOpenStamp,
   onOpenModal, 
   onUpdateRecord,
@@ -309,20 +285,6 @@ const MobileDayCell = memo(({
               style={isToday ? { color: 'var(--today-weekday-text)' } : { color: 'var(--weekday-text)' }}>
           {shortWeekday}
         </span>
-        {fortuneIcon && onOpenFortune && (
-          <button
-            type="button"
-            title="查看当日运势签"
-            aria-label="查看当日运势签"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenFortune(dateStr);
-            }}
-            className="mt-1.5 w-[18px] h-[18px] rounded-full overflow-hidden shrink-0 transition-transform active:scale-90 focus:outline-none"
-          >
-            <img src={fortuneIcon} alt="" className="w-full h-full object-contain" />
-          </button>
-        )}
       </div>
 
       <div className="relative flex-1 flex flex-col min-w-0 bg-[var(--cell-bg)] overflow-hidden rounded-r-xl">
@@ -373,9 +335,7 @@ function CalendarInner({
   hideAllSpecialEvents,
   showRainbowBorder,
   isHabitMode,
-  spaceId = 'personal',
-  fortuneIcons,
-  onOpenFortune,
+  spaceId = 'personal'
 }: CalendarProps) {
   const { currentMonth, weeks, setCurrentMonth, prevMonth, nextMonth } = useCalendarData();
 
@@ -814,8 +774,6 @@ function CalendarInner({
                       showRainbowBorder={showRainbowBorder}
                       isHabitMode={isHabitMode}
                       dayStamp={dayStamps[dateStr]}
-                      fortuneIcon={fortuneIcons?.[dateStr]}
-                      onOpenFortune={onOpenFortune}
                       onOpenStamp={setStampDate}
                       onOpenModal={onOpenModal}
                       onUpdateRecord={onUpdateRecord}
@@ -875,8 +833,6 @@ function CalendarInner({
                   travelIsFirst={travelIsFirst}
                   travelIsLast={travelIsLast}
                   dayStamp={dayStamps[dateStr]}
-                  fortuneIcon={fortuneIcons?.[dateStr]}
-                  onOpenFortune={onOpenFortune}
                   onOpenStamp={setStampDate}
                   onOpenModal={onOpenModal}
                   onUpdateRecord={onUpdateRecord}

@@ -14,21 +14,6 @@ import './journal.css'
 import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award } from 'lucide-react';
 import { evaluateBadges, fetchCloudUnlockedMap, type EvaluatedBadge } from './config/badgesConfig';
 import { BadgeGalleryModal } from './components/BadgeGalleryModal';
-import {
-  FORTUNE_CARDS,
-  FORTUNE_CARD_MAP,
-  type FortuneState,
-  createEmptyFortuneState,
-  getTodayDateStr,
-  loadLocalFortuneState,
-  syncFortuneStateFromCloud,
-  persistFortuneState,
-  performFortuneDraw,
-  markFortuneSkipped,
-  getDateFortuneCards,
-} from './config/fortuneConfig';
-import { FortuneModal } from './components/FortuneModal';
-import { FortuneGalleryModal } from './components/FortuneGalleryModal';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { FunctionHub } from './components/FunctionHub';
@@ -204,85 +189,6 @@ function App() {
     localStorage.setItem('alibi_media_mode', isMediaMode.toString());
   }, [isMediaMode]);
 
-  // -- Daily Fortune Mode Global Toggle (default ON) --
-  const [isFortuneMode, setIsFortuneMode] = useState<boolean>(() => {
-    const saved = localStorage.getItem('alibi_fortune_mode');
-    return saved === null ? true : saved === 'true';
-  });
-
-  useEffect(() => {
-    localStorage.setItem('alibi_fortune_mode', isFortuneMode.toString());
-  }, [isFortuneMode]);
-
-  const [fortuneState, setFortuneState] = useState<FortuneState>(() => createEmptyFortuneState());
-  const [fortuneSynced, setFortuneSynced] = useState(false);
-  const [fortuneDrawTrigger, setFortuneDrawTrigger] = useState<'login' | 'record' | null>(null);
-  const [fortuneViewDate, setFortuneViewDate] = useState<string | null>(null);
-  const [isFortuneGalleryOpen, setIsFortuneGalleryOpen] = useState(false);
-
-  useEffect(() => {
-    if (!userId) {
-      setFortuneState(createEmptyFortuneState());
-      setFortuneSynced(false);
-      return;
-    }
-    setFortuneState(loadLocalFortuneState(userId));
-    let active = true;
-    syncFortuneStateFromCloud(userId).then((merged) => {
-      if (!active) return;
-      setFortuneState(merged);
-      setFortuneSynced(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-
-  // Auto-open daily login fortune once per day on personal home
-  useEffect(() => {
-    if (!isFortuneMode || !userId || !fortuneSynced) return;
-    if (location.pathname !== '/') return;
-    const today = getTodayDateStr();
-    if (!fortuneState.daily[today]?.loginPrompted) {
-      setFortuneDrawTrigger('login');
-    }
-  }, [isFortuneMode, userId, fortuneSynced, location.pathname, fortuneState.daily]);
-
-  const handleFortuneDraw = (trigger: 'login' | 'record') => {
-    const result = performFortuneDraw(fortuneState, trigger);
-    setFortuneState(result.nextState);
-    if (userId) void persistFortuneState(userId, result.nextState);
-    return { card: result.card, isNew: result.isNew, triggeredPity: result.triggeredPity };
-  };
-
-  const handleFortuneSkip = (trigger: 'login' | 'record') => {
-    const next = markFortuneSkipped(fortuneState, trigger);
-    setFortuneState(next);
-    if (userId) void persistFortuneState(userId, next);
-  };
-
-  const handleAddRecordWithFortune = async (record: Parameters<typeof addRecord>[0]) => {
-    await addRecord(record);
-    if (isFortuneMode && userId) {
-      const today = getTodayDateStr();
-      if (!fortuneState.daily[today]?.recordPrompted) {
-        setFortuneDrawTrigger('record');
-      }
-    }
-  };
-
-  const fortuneIcons = useMemo(() => {
-    if (!isFortuneMode) return undefined;
-    const map: Record<string, string> = {};
-    for (const [dateStr, entry] of Object.entries(fortuneState.daily)) {
-      const lastId = entry.draws?.[entry.draws.length - 1];
-      if (lastId && FORTUNE_CARD_MAP[lastId]) {
-        map[dateStr] = FORTUNE_CARD_MAP[lastId].icon;
-      }
-    }
-    return map;
-  }, [isFortuneMode, fortuneState.daily]);
-
   // -- Commemorative Badges & Gallery --
   const [isBadgeGalleryOpen, setIsBadgeGalleryOpen] = useState(false);
   const [badgeToast, setBadgeToast] = useState<EvaluatedBadge | null>(null);
@@ -444,7 +350,7 @@ function App() {
               sharing={{...shared,space}}
               onClose={handleCloseModal}
               selectedDate={selectedDate}
-              onAddRecord={handleAddRecordWithFortune}
+              onAddRecord={addRecord}
               onUpdateRecord={updateRecord}
               onDeleteRecord={removeRecord}
               onConverted={fetchRecords}
@@ -640,59 +546,6 @@ function App() {
                         </button>
                       );
                     })()}
-
-                    {/* Tier 3b: Daily Fortune Card Gallery */}
-                    {isFortuneMode && (() => {
-                      const collectedCount = FORTUNE_CARDS.filter((c) => Boolean(fortuneState.collection[c.id])).length;
-                      const total = FORTUNE_CARDS.length;
-                      const pct = Math.round((collectedCount / total) * 100);
-                      const recentIcons = Object.entries(fortuneState.collection)
-                        .sort((a, b) => b[1].firstDate.localeCompare(a[1].firstDate))
-                        .slice(0, 3)
-                        .map(([id]) => FORTUNE_CARD_MAP[id])
-                        .filter(Boolean);
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => { setPanel(null); setIsFortuneGalleryOpen(true); }}
-                          className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-purple-50/40 to-slate-50/70 border border-indigo-200/70 hover:border-indigo-300 text-left transition-all active:scale-[0.99] flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <span className="w-9 h-9 rounded-xl bg-white text-indigo-500 border border-indigo-100 shadow-sm flex items-center justify-center shrink-0">
-                              <Sparkles size={18} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-[13.5px] font-extrabold text-slate-800">运势签图鉴</span>
-                                <span className="text-[10.5px] font-bold text-indigo-700 bg-indigo-100/80 px-1.5 py-0.5 rounded-full">
-                                  {collectedCount}/{total}
-                                </span>
-                              </div>
-                              <div className="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-indigo-100/90 overflow-hidden">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-purple-400 transition-all"
-                                  style={{ width: `${Math.max(pct, collectedCount > 0 ? 8 : 0)}%` }}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                          {recentIcons.length > 0 ? (
-                            <div className="flex items-center -space-x-1.5 shrink-0 pr-0.5">
-                              {recentIcons.map((c) => (
-                                <img
-                                  key={c.id}
-                                  src={c.icon}
-                                  alt={c.name}
-                                  className="w-7 h-7 rounded-full object-contain ring-2 ring-white shadow-sm"
-                                />
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-indigo-400 text-base font-bold pr-1">›</span>
-                          )}
-                        </button>
-                      );
-                    })()}
                   </div>
                 ) : (
                 <div className="journal-options grid gap-2.5 text-sm font-bold">
@@ -734,8 +587,6 @@ function App() {
                   hideAllSpecialEvents={false}
                   showRainbowBorder={showRainbowBorder}
                   isHabitMode={isHabitMode}
-                  fortuneIcons={fortuneIcons}
-                  onOpenFortune={setFortuneViewDate}
                 />
               ) : viewMode === 'timeline' ? (
                 <TimelineView
@@ -744,8 +595,6 @@ function App() {
                   onPreviewImage={setPreviewImage}
                   hideAllSpecialEvents={false}
                   isTheaterMode={isTheaterMode||shared.personal.some(r=>r.parent_tag==='演出模式')}
-                  fortuneIcons={fortuneIcons}
-                  onOpenFortune={setFortuneViewDate}
                 />
               ) : (
                 <TableView
@@ -774,8 +623,6 @@ function App() {
                 setIsTravelMode={setIsTravelMode}
                 isMediaMode={isMediaMode}
                 setIsMediaMode={setIsMediaMode}
-                isFortuneMode={isFortuneMode}
-                setIsFortuneMode={setIsFortuneMode}
                 onClose={() => setIsFunctionHubOpen(false)}
               />
             )}
@@ -785,33 +632,6 @@ function App() {
               onClose={() => setIsBadgeGalleryOpen(false)}
               badges={badgeEvaluation.badges}
             />
-
-            {isFortuneMode && fortuneDrawTrigger && (
-              <FortuneModal
-                mode="draw"
-                trigger={fortuneDrawTrigger}
-                onDraw={() => handleFortuneDraw(fortuneDrawTrigger)}
-                onSkip={() => handleFortuneSkip(fortuneDrawTrigger)}
-                onClose={() => setFortuneDrawTrigger(null)}
-              />
-            )}
-
-            {isFortuneMode && fortuneViewDate && (
-              <FortuneModal
-                mode="view"
-                cards={getDateFortuneCards(fortuneState, fortuneViewDate)}
-                dateLabel={fortuneViewDate}
-                onClose={() => setFortuneViewDate(null)}
-              />
-            )}
-
-            {isFortuneMode && isFortuneGalleryOpen && (
-              <FortuneGalleryModal
-                state={fortuneState}
-                onDrawToday={() => handleFortuneDraw('login')}
-                onClose={() => setIsFortuneGalleryOpen(false)}
-              />
-            )}
 
             {badgeToast && (
               <button
