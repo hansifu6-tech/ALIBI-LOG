@@ -189,14 +189,14 @@ export async function syncFortuneStateFromCloud(userId: string): Promise<Fortune
   try {
     const { data, error } = await supabase
       .from('summary_awards')
-      .select('data')
+      .select('awards')
       .eq('user_id', userId)
       .eq('scope', CLOUD_SCOPE)
       .eq('period_key', CLOUD_PERIOD_KEY)
       .maybeSingle();
 
-    if (error || !data?.data) return local;
-    const cloud = data.data as Partial<FortuneState>;
+    if (error || !data?.awards) return local;
+    const cloud = data.awards as Partial<FortuneState>;
     const normalizedCloud: FortuneState = {
       collection: cloud.collection && typeof cloud.collection === 'object' ? cloud.collection : {},
       daily: cloud.daily && typeof cloud.daily === 'object' ? cloud.daily : {},
@@ -220,7 +220,7 @@ export async function persistFortuneState(userId: string, state: FortuneState): 
         user_id: userId,
         scope: CLOUD_SCOPE,
         period_key: CLOUD_PERIOD_KEY,
-        data: next,
+        awards: next,
         updated_at: next.updatedAt,
       },
       { onConflict: 'user_id,scope,period_key' },

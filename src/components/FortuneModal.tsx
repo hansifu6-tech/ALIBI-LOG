@@ -44,11 +44,13 @@ export const FortuneModal: React.FC<FortuneModalProps> = ({
   const [flipping, setFlipping] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
+  const cardsKey = cards.map((c) => c.id).join(',');
+
   useEffect(() => {
     setActiveIndex(0);
     setDrawn(null);
     setFlipping(false);
-  }, [mode, cards, trigger]);
+  }, [mode, cardsKey, trigger]);
 
   const handleFlip = () => {
     if (flipping || drawn || !onDraw) return;
