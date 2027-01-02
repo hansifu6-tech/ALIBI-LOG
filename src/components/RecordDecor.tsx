@@ -300,7 +300,7 @@ export const STICKER_OPTIONS: StickerOption[] = [
   { id: 'basic-sticker-moyu', label: '摸鱼', theme: 'basic', img: '/decor/basic/moyu.webp' },
   { id: 'basic-sticker-shower', label: '泡泡浴', theme: 'basic', img: '/decor/basic/shower.webp' },
   { id: 'basic-sticker-sleep-cloud', label: '瞌睡云朵', theme: 'basic', img: '/decor/basic/sleep_cloud.webp' },
-  // ── 推理主题（8 枚透明底 WebP） ──
+  // ── 推理主题（12 枚透明底 WebP） ──
   { id: 'alibi-sticker-magnifier', label: '放大镜', theme: 'alibi', img: '/decor/alibi/magnifier.webp' },
   { id: 'alibi-sticker-cat', label: '侦探小猫', theme: 'alibi', img: '/decor/alibi/cat.webp' },
   { id: 'alibi-sticker-letter', label: '爱心密函', theme: 'alibi', img: '/decor/alibi/letter.webp' },
@@ -309,7 +309,11 @@ export const STICKER_OPTIONS: StickerOption[] = [
   { id: 'alibi-sticker-clip', label: '档案夹', theme: 'alibi', img: '/decor/alibi/folder.webp' },
   { id: 'alibi-sticker-watch', label: '复古怀表', theme: 'alibi', img: '/decor/alibi/watch.webp' },
   { id: 'alibi-sticker-note', label: '线索便签', theme: 'alibi', img: '/decor/alibi/note.webp' },
-  // ── 猫狗主题（8 枚透明底 WebP） ──
+  { id: 'alibi-sticker-fingerprint', label: '指纹卡片', theme: 'alibi', img: '/decor/alibi/fingerprint.webp' },
+  { id: 'alibi-sticker-glasses', label: '圆框眼镜', theme: 'alibi', img: '/decor/alibi/glasses.webp' },
+  { id: 'alibi-sticker-padlock', label: '密码挂锁', theme: 'alibi', img: '/decor/alibi/padlock.webp' },
+  { id: 'alibi-sticker-pipe', label: '泡泡烟斗', theme: 'alibi', img: '/decor/alibi/pipe.webp' },
+  // ── 猫狗主题（12 枚透明底 WebP） ──
   { id: 'pet-sticker-cat-heart', label: '贴贴小猫', theme: 'pet', img: '/decor/pet/cat_heart.webp' },
   { id: 'pet-sticker-puppy', label: '开心小狗', theme: 'pet', img: '/decor/pet/puppy.webp' },
   { id: 'pet-sticker-paw', label: '粉色肉垫', theme: 'pet', img: '/decor/pet/paw.webp' },
@@ -318,7 +322,11 @@ export const STICKER_OPTIONS: StickerOption[] = [
   { id: 'pet-sticker-bone', label: '蝴蝶骨头', theme: 'pet', img: '/decor/pet/bone.webp' },
   { id: 'pet-sticker-bento', label: '猫猫便当', theme: 'pet', img: '/decor/pet/bento.webp' },
   { id: 'pet-sticker-star-duo', label: '一起看星', theme: 'pet', img: '/decor/pet/star_duo.webp' },
-  // ── 科幻主题（8 枚透明底 WebP） ──
+  { id: 'pet-sticker-fish', label: '小鱼干', theme: 'pet', img: '/decor/pet/fish.webp' },
+  { id: 'pet-sticker-collar', label: '铃铛项圈', theme: 'pet', img: '/decor/pet/collar.webp' },
+  { id: 'pet-sticker-can', label: '猫咪罐头', theme: 'pet', img: '/decor/pet/can.webp' },
+  { id: 'pet-sticker-bed', label: '软萌猫窝', theme: 'pet', img: '/decor/pet/bed.webp' },
+  // ── 科幻主题（12 枚透明底 WebP） ──
   { id: 'scifi-sticker-rocket', label: '小火箭', theme: 'scifi', img: '/decor/scifi/rocket.webp' },
   { id: 'scifi-sticker-saturn', label: '土星环', theme: 'scifi', img: '/decor/scifi/saturn.webp' },
   { id: 'scifi-sticker-astro-cat', label: '宇航小猫', theme: 'scifi', img: '/decor/scifi/astro_cat.webp' },
@@ -327,7 +335,11 @@ export const STICKER_OPTIONS: StickerOption[] = [
   { id: 'scifi-sticker-capsule', label: '能量胶囊', theme: 'scifi', img: '/decor/scifi/capsule.webp' },
   { id: 'scifi-sticker-radar', label: '星空雷达', theme: 'scifi', img: '/decor/scifi/radar.webp' },
   { id: 'scifi-sticker-ticket', label: '星际船票', theme: 'scifi', img: '/decor/scifi/ticket.webp' },
-  // ── 西幻魔法主题（8 枚透明底 WebP） ──
+  { id: 'scifi-sticker-robot', label: '迷你机器人', theme: 'scifi', img: '/decor/scifi/robot.webp' },
+  { id: 'scifi-sticker-helmet', label: '宇航头盔', theme: 'scifi', img: '/decor/scifi/helmet.webp' },
+  { id: 'scifi-sticker-laser', label: '激光小枪', theme: 'scifi', img: '/decor/scifi/laser.webp' },
+  { id: 'scifi-sticker-satellite', label: '迷你卫星', theme: 'scifi', img: '/decor/scifi/satellite.webp' },
+  // ── 西幻魔法主题（12 枚透明底 WebP） ──
   { id: 'fantasy-sticker-potion', label: '爱心魔药', theme: 'fantasy', img: '/decor/fantasy/potion.webp' },
   { id: 'fantasy-sticker-spellbook', label: '魔法书', theme: 'fantasy', img: '/decor/fantasy/spellbook.webp' },
   { id: 'fantasy-sticker-wand', label: '星星魔杖', theme: 'fantasy', img: '/decor/fantasy/wand.webp' },
@@ -336,6 +348,10 @@ export const STICKER_OPTIONS: StickerOption[] = [
   { id: 'fantasy-sticker-witch-hat', label: '巫师尖帽', theme: 'fantasy', img: '/decor/fantasy/witch_hat.webp' },
   { id: 'fantasy-sticker-broom', label: '飞天扫帚', theme: 'fantasy', img: '/decor/fantasy/broom.webp' },
   { id: 'fantasy-sticker-moon', label: '月亮挂坠', theme: 'fantasy', img: '/decor/fantasy/moon.webp' },
+  { id: 'fantasy-sticker-candle', label: '魔法蜡烛', theme: 'fantasy', img: '/decor/fantasy/candle.webp' },
+  { id: 'fantasy-sticker-egg', label: '小龙蛋', theme: 'fantasy', img: '/decor/fantasy/egg.webp' },
+  { id: 'fantasy-sticker-scroll', label: '魔法卷轴', theme: 'fantasy', img: '/decor/fantasy/scroll.webp' },
+  { id: 'fantasy-sticker-chest', label: '星星宝箱', theme: 'fantasy', img: '/decor/fantasy/chest.webp' },
 ];
 
 export const STAMP_OPTIONS: StampOption[] = [
