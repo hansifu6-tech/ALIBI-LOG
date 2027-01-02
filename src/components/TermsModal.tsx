@@ -36,41 +36,44 @@ export function TermsModal({ isOpen, onClose }: TermsModalProps) {
           <h3 className="text-lg font-black text-slate-800  text-center">
             ALIBI LOG 个人项目用户协议与隐私政策
           </h3>
-          <p className="text-xs text-gray-400 text-center">最后更新日期：2026年3月22日</p>
+          <p className="text-xs text-gray-400 text-center">最后更新日期：2027年1月2日</p>
 
           <section className="space-y-2">
-            <h4 className="text-sm font-black text-slate-700">1. 特别申明：项目性质</h4>
+            <h4 className="text-sm font-black text-slate-700">1. 特别声明：项目性质</h4>
             <ul className="list-disc pl-5 space-y-1 text-xs">
-              <li><strong>非营利性：</strong>ALIBI LOG（以下简称"本站"）是一个由个人开发者出于学术研究、技术交流及兴趣爱好开发的私人技术演示项目。</li>
-              <li><strong>无商业化：</strong>本站不包含任何形式的广告推广、付费服务或数据变现逻辑。</li>
-              <li><strong>非公众产品：</strong>本站目前仅供开发者自用及特定受众（如朋友、技术同行）进行交互演示，不属于《高德地图开放平台服务协议》中所定义的"商业目的"或"公众服务产品"。</li>
+              <li><strong>非营利性：</strong>ALIBI LOG（以下简称“本站”）是一个由个人开发者出于学术研究、技术交流及兴趣爱好开发的私人技术演示项目。</li>
+              <li><strong>无商业化：</strong>本站不包含任何形式的广告推广、付费服务或数据变现逻辑，采用预约/邀请制注册。</li>
+              <li><strong>非公众产品：</strong>本站目前仅供开发者自用及特定受众（如朋友、技术同行）进行交互体验，不属于商业用途或面向公众的互联网信息服务产品。</li>
             </ul>
           </section>
 
           <section className="space-y-2">
-            <h4 className="text-sm font-black text-slate-700">2. 地图服务与知识产权说明</h4>
+            <h4 className="text-sm font-black text-slate-700">2. 第三方服务与知识产权说明</h4>
             <ul className="list-disc pl-5 space-y-1 text-xs">
-              <li><strong>服务来源：</strong>本站所调用的地图显示、地点联想及地理编码服务均由<strong>高德地图（AutoNavi）</strong>提供。</li>
-              <li><strong>权利归属：</strong>所有地图底图、POI（地点）数据、品牌标志及其相关的知识产权均归属于北京高德图强科技有限公司及其关联方。本站仅在 API 授权范围内进行调用。</li>
-              <li><strong>严禁滥用：</strong>用户不得利用本站接口进行非法抓取、逆向工程或大规模自动化请求，否则由此产生的法律责任由用户自行承担。</li>
+              <li><strong>地图与地理服务：</strong>由<strong>高德地图（AutoNavi）</strong>提供地图底图、地点联想及地理编码服务，其底图、POI 数据及品牌标志的知识产权归北京高德图强科技有限公司及其关联方所有。</li>
+              <li><strong>书影音元数据服务：</strong>由 <strong>TMDB（The Movie Database）</strong>、<strong>NeoDB</strong> 及 <strong>Apple iTunes Search API</strong> 提供影视、图书、音乐等条目信息与封面图片，相关作品信息与海报版权归原作者及对应平台所有。</li>
+              <li><strong>AI 辅助生成服务：</strong>由 <strong>DeepSeek</strong> 提供书影音信息智能补全及阶段性「总结寄语」文本生成能力。AI 生成内容仅供参考与纪念，不代表本站立场。</li>
+              <li><strong>严禁滥用：</strong>用户不得利用本站接口进行非法抓取、逆向工程、恶意刷量或大规模自动化请求，否则由此产生的法律责任与费用损失由用户自行承担。为保障服务可用性，本站对每位用户的 AI 接口调用设有每日频次上限。</li>
             </ul>
           </section>
 
           <section className="space-y-2">
-            <h4 className="text-sm font-black text-slate-700">3. 隐私保护与数据流转</h4>
+            <h4 className="text-sm font-black text-slate-700">3. 隐私保护、数据存储与流转</h4>
             <ul className="list-disc pl-5 space-y-1 text-xs">
-              <li><strong>本地存储：</strong>本站优先采用本地存储（如 LocalStorage）或受保护的私有数据库。您的"感想"、"评分"、"标签"等私人评价内容不会同步给高德或其他第三方。</li>
-              <li><strong>地理位置数据：</strong>当您使用"自动定位"功能时，本站会通过浏览器的 Geolocation API <strong>请求您的设备定位权限</strong>，以获取精确的地理坐标（经纬度）。该坐标将发送至高德地图服务器进行逆地理编码（将坐标转换为省/市地名）。若您拒绝授权或设备不支持定位，系统将自动回退至基于 IP 地址的城市级粗略定位。<strong>本站不会存储您的实时 GPS 坐标数据</strong>，仅保留您选择的城市/地点名称。当您使用"搜索店名"功能时，查询关键词将发送至高德服务器以获取联想结果。</li>
-              <li><strong>不追踪原则：</strong>本站不会记录或存储您的实时行动轨迹。</li>
+              <li><strong>云端存储与安全：</strong>本站使用 <strong>Supabase</strong> 提供账号认证、数据库存储及图片托管服务，并结合浏览器本地存储（LocalStorage）优化加载体验。所有个人记录、照片、手账装饰、纪念贴纸及私人颁奖台数据均受数据库访问权限控制（RLS）保护，默认仅您本人可见。</li>
+              <li><strong>共享空间与共同回忆：</strong>当您主动创建/加入共享空间并将记录分享至该空间时，您所勾选公开的内容（如标签、评分、感想及关联照片）将对同空间内的其他参与者可见。您可随时修改单条记录的可见范围或退出共享。</li>
+              <li><strong>地理位置数据：</strong>当您使用“自动定位”功能时，本站会通过浏览器 Geolocation API <strong>请求您的设备定位权限</strong>，获取经纬度并发送至高德地图服务器进行逆地理编码（转换为省/市地名）；若拒绝授权，则回退至基于 IP 的城市级粗略定位。<strong>本站不追踪、不存储您的实时行动轨迹</strong>，仅保存您主动确认记录的地点信息。使用“搜索地点”时，查询关键词将发送至高德服务器以获取联想结果。</li>
+              <li><strong>AI 数据处理说明：</strong>仅当您主动点击使用“AI 补全”或“生成总结寄语”功能时，本站才会将对应的检索词或所选时间段内的记录文本摘要发送至 DeepSeek 接口用于生成结果。除上述主动触发的场景外，您的私人感想与记录不会同步给任何其他第三方。</li>
+              <li><strong>海报导出：</strong>总结海报均在您的浏览器本地渲染生成，不会上传至额外第三方服务器。</li>
             </ul>
           </section>
 
           <section className="space-y-2">
-            <h4 className="text-sm font-black text-slate-700">4. 免责声明（重要）</h4>
+            <h4 className="text-sm font-black text-slate-700">4. 免责声明</h4>
             <ul className="list-disc pl-5 space-y-1 text-xs">
-              <li><strong>准确性风险：</strong>由于地图数据存在滞后性或技术处理误差，本站展示的地点、坐标、人均价格等信息仅供参考。请勿将本站信息作为行驶、导航、专业决策的唯一依据。</li>
-              <li><strong>技术稳定性：</strong>作为一个个人实验项目，本站不承诺 7x24 小时的稳定性。因服务器迁移、接口调整或不可抗力导致的数据丢失，本站不承担赔偿责任。</li>
-              <li><strong>安全风险：</strong>建议用户在受信任的网络环境中使用。</li>
+              <li><strong>信息准确性：</strong>由于第三方地图数据、书影音数据库存在滞后性，且 AI 生成内容可能存在偏差，本站展示的地点坐标、人均价格、作品信息及 AI 文案仅供参考，请勿作为导航、消费或专业决策的唯一依据。</li>
+              <li><strong>技术稳定性与数据备份：</strong>作为一个个人实验项目，本站不承诺 7×24 小时的不间断服务。因第三方接口调整、停服、服务器迁移或不可抗力导致的功能异常或数据丢失，本站不承担赔偿责任，建议您定期自行留存重要回忆与照片。</li>
+              <li><strong>账号与网络安全：</strong>请妥善保管您的账号密码，并在受信任的网络环境中使用本站。</li>
             </ul>
           </section>
         </div>
