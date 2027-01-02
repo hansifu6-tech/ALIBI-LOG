@@ -612,7 +612,7 @@ function App() {
                         >
                           {availableGachaDraws > 0 && (
                             <span className="absolute -top-2 right-3 text-[10px] font-extrabold text-white bg-emerald-500 px-2 py-0.5 rounded-full shadow-sm">
-                              可拆 {availableGachaDraws} 次
+                              可抽 {availableGachaDraws} 次
                             </span>
                           )}
                           <div className="flex items-center gap-3 min-w-0 flex-1">

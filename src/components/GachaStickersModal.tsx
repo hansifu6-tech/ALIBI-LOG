@@ -78,6 +78,7 @@ export function GachaStickersModal({
   );
   const totalGachaCount = GACHA_SERIES.reduce((sum, s) => sum + s.stickers.length, 0);
   const seriesUnlockedCount = activeSeries.stickers.filter((st) => Boolean(gachaUnlockedMap[st.id])).length;
+  const seriesCompleted = seriesUnlockedCount >= activeSeries.stickers.length;
   const currentDupStreak = gachaState.dupStreakBySeries?.[activeSeries.id] || 0;
   const seriesCanDraw = isSeriesUnlocked(activeSeries, gachaState);
   const reqSeries = activeSeries.requiresSeriesId
@@ -86,7 +87,7 @@ export function GachaStickersModal({
   const isTapeSeries = activeSeries.kind === 'tape';
 
   const handlePull = () => {
-    if (availableDraws <= 0 || !seriesCanDraw) return;
+    if (availableDraws <= 0 || !seriesCanDraw || seriesCompleted) return;
     const res = onDrawGacha(activeSeries.id);
     if (res) setDrawReveal(res);
   };
@@ -166,12 +167,14 @@ export function GachaStickersModal({
             </div>
             <button
               type="button"
-              disabled={availableDraws <= 0 || !seriesCanDraw}
+              disabled={availableDraws <= 0 || !seriesCanDraw || seriesCompleted}
               onClick={handlePull}
               className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 transition-all active:scale-95 shadow-sm"
             >
-              {seriesCanDraw ? <Gift size={14} /> : <Lock size={13} />}
-              <span>{seriesCanDraw ? '拆 1 个盲盒' : '未解锁'}</span>
+              {!seriesCanDraw ? <Lock size={13} /> : <Gift size={14} />}
+              <span>
+                {!seriesCanDraw ? '未解锁' : seriesCompleted ? '本辑已集齐' : '抽奖 1 次'}
+              </span>
             </button>
           </div>
 
@@ -313,13 +316,13 @@ export function GachaStickersModal({
                 >
                   收下
                 </button>
-                {availableDraws > 0 && (
+                {availableDraws > 0 && !seriesCompleted && (
                   <button
                     type="button"
                     onClick={handlePull}
                     className="flex-1 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
                   >
-                    再拆 1 个 ({availableDraws})
+                    再抽 1 次 ({availableDraws})
                   </button>
                 )}
               </div>
