@@ -102,7 +102,7 @@ export function GachaStickersModal({
             </div>
             <div>
               <h3 className="text-[17px] font-extrabold text-slate-800 tracking-tight leading-tight">
-                打卡贴纸盲盒
+                打卡奖励图鉴
               </h3>
               <p className="text-[11px] font-semibold text-slate-400">
                 已收集 <span className="text-emerald-600 font-bold">{totalGachaUnlocked}</span> / {totalGachaCount} 枚

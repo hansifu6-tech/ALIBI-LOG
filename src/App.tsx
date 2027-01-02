@@ -616,7 +616,7 @@ function App() {
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[13.5px] font-extrabold text-slate-800">打卡贴纸盲盒</span>
+                                <span className="text-[13.5px] font-extrabold text-slate-800">打卡奖励图鉴</span>
                                 <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded-full">
                                   {unlockedIds.length}/{total}
                                 </span>
@@ -690,7 +690,7 @@ function App() {
                   tags={tags}
                   onUpdateRecord={updateRecord}
                   hideAllSpecialEvents={false}
-                  showRainbowBorder={showRainbowBorder}
+                  showRainbowBorder={false}
                   isHabitMode={isHabitMode}
                 />
               ) : viewMode === 'timeline' ? (

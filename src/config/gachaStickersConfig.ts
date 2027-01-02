@@ -69,7 +69,7 @@ const BOTANICAL_V1_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> 
 export const GACHA_SERIES: GachaSeries[] = [
   {
     id: 'botanical_v1',
-    name: '植物与四季标本',
+    name: '第一辑 · 植物与四季标本',
     subtitle: 'Vol.1 · Botanical Specimens',
     accent: '#10b981',
     stickers: BOTANICAL_V1_RAW.map((item) => {
