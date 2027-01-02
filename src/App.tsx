@@ -608,23 +608,23 @@ function App() {
                         <button
                           type="button"
                           onClick={() => { setPanel(null); setIsGachaModalOpen(true); }}
-                          className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50/80 via-teal-50/35 to-white border border-emerald-200/70 hover:border-emerald-300 text-left transition-all active:scale-[0.99] flex items-center justify-between gap-3"
+                          className="relative w-full p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50/80 via-teal-50/35 to-white border border-emerald-200/70 hover:border-emerald-300 text-left transition-all active:scale-[0.99] flex items-center justify-between gap-3"
                         >
+                          {availableGachaDraws > 0 && (
+                            <span className="absolute -top-2 right-3 text-[10px] font-extrabold text-white bg-emerald-500 px-2 py-0.5 rounded-full shadow-sm">
+                              可拆 {availableGachaDraws} 次
+                            </span>
+                          )}
                           <div className="flex items-center gap-3 min-w-0 flex-1">
                             <span className="w-9 h-9 rounded-xl bg-white text-emerald-600 border border-emerald-100 shadow-sm flex items-center justify-center shrink-0">
                               <Gift size={18} />
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
+                              <div className="flex items-center gap-2">
                                 <span className="text-[13.5px] font-extrabold text-slate-800">打卡奖励图鉴</span>
                                 <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded-full">
                                   {unlockedIds.length}/{total}
                                 </span>
-                                {availableGachaDraws > 0 && (
-                                  <span className="text-[10.5px] font-extrabold text-white bg-emerald-500 px-2 py-0.5 rounded-full shadow-xs">
-                                    可拆 {availableGachaDraws} 次
-                                  </span>
-                                )}
                               </div>
                               <div className="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-emerald-100/90 overflow-hidden">
                                 <div
