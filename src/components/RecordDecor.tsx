@@ -584,7 +584,26 @@ export function RecordDecorOverlay({
   if (!d) return null;
   const showTop = mode === 'all' || mode === 'top';
   const showStamp = mode === 'all' || mode === 'stamp';
-  const tape = showTop && d.tape ? TAPE_OPTIONS.find((t) => t.id === d.tape) : undefined;
+  const tape =
+    showTop && d.tape
+      ? TAPE_OPTIONS.find((t) => t.id === d.tape) ||
+        (() => {
+          const g = GACHA_STICKER_MAP[d.tape];
+          if (g && g.kind === 'tape') {
+            return {
+              id: g.id,
+              label: g.name,
+              theme: `gacha:${g.seriesId}` as ThemeId,
+              style: {
+                backgroundImage: `url(${g.image})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              } as React.CSSProperties,
+            };
+          }
+          return undefined;
+        })()
+      : undefined;
   const mappedStickerId = showTop && d.sticker ? (LEGACY_STICKER_MAP[d.sticker] || d.sticker) : undefined;
   const sticker = mappedStickerId
     ? STICKER_OPTIONS.find((s) => s.id === mappedStickerId) ||
@@ -795,15 +814,38 @@ export function RecordDecorPicker({
   };
 
   const unlockedBadges = getUnlockedBadgeOptions();
-  const unlockedGacha = getUnlockedGachaStickersFromStorage();
+  const unlockedGachaStickers = getUnlockedGachaStickersFromStorage('sticker');
+  const unlockedGachaTapes = getUnlockedGachaStickersFromStorage('tape');
+
+  const gachaTapeOptions: TapeOption[] = unlockedGachaTapes.map((g) => ({
+    id: g.id,
+    label: g.name,
+    theme: `gacha:${g.seriesId}` as ThemeId,
+    style: {
+      backgroundImage: `url(${g.image})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    },
+  }));
+
   const gachaThemePills: { id: ThemeId; name: string; emoji: string }[] =
     tab === 'sticker'
-      ? GACHA_SERIES.filter((s) => unlockedGacha.some((g) => g.seriesId === s.id)).map((s) => ({
+      ? GACHA_SERIES.filter(
+          (s) => s.kind === 'sticker' && unlockedGachaStickers.some((g) => g.seriesId === s.id),
+        ).map((s) => ({
           id: `gacha:${s.id}` as ThemeId,
           name: s.shortName,
-          emoji: '🌿',
+          emoji: s.emoji,
         }))
-      : [];
+      : tab === 'tape'
+        ? GACHA_SERIES.filter(
+            (s) => s.kind === 'tape' && unlockedGachaTapes.some((g) => g.seriesId === s.id),
+          ).map((s) => ({
+            id: `gacha:${s.id}` as ThemeId,
+            name: s.shortName,
+            emoji: s.emoji,
+          }))
+        : [];
 
   const availableThemes = [
     ...DECOR_THEMES.filter((t) => {
@@ -825,7 +867,8 @@ export function RecordDecorPicker({
   const isGachaTheme = activeTheme.startsWith('gacha:');
   const activeGachaSeriesId = isGachaTheme ? activeTheme.slice('gacha:'.length) : null;
 
-  const tapes = activeTheme === 'all' ? TAPE_OPTIONS : TAPE_OPTIONS.filter((x) => x.theme === activeTheme);
+  const allTapes = [...TAPE_OPTIONS, ...gachaTapeOptions];
+  const tapes = activeTheme === 'all' ? allTapes : allTapes.filter((x) => x.theme === activeTheme);
   const stickers =
     activeTheme === 'badge' || isGachaTheme
       ? []
@@ -836,9 +879,9 @@ export function RecordDecorPicker({
   const visibleGachaStickers =
     tab === 'sticker'
       ? activeTheme === 'all'
-        ? unlockedGacha
+        ? unlockedGachaStickers
         : activeGachaSeriesId
-          ? unlockedGacha.filter((g) => g.seriesId === activeGachaSeriesId)
+          ? unlockedGachaStickers.filter((g) => g.seriesId === activeGachaSeriesId)
           : []
       : [];
   const stamps = activeTheme === 'all' ? STAMP_OPTIONS : STAMP_OPTIONS.filter((x) => x.theme === activeTheme);

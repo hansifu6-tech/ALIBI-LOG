@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Gift, Sparkles, X } from 'lucide-react';
+import { Gift, Lock, Sparkles, X } from 'lucide-react';
 import {
   GACHA_SERIES,
   GACHA_PITY_THRESHOLD,
+  isSeriesUnlocked,
   type GachaRarity,
   type GachaState,
   type GachaSticker,
@@ -78,9 +79,14 @@ export function GachaStickersModal({
   const totalGachaCount = GACHA_SERIES.reduce((sum, s) => sum + s.stickers.length, 0);
   const seriesUnlockedCount = activeSeries.stickers.filter((st) => Boolean(gachaUnlockedMap[st.id])).length;
   const currentDupStreak = gachaState.dupStreakBySeries?.[activeSeries.id] || 0;
+  const seriesCanDraw = isSeriesUnlocked(activeSeries, gachaState);
+  const reqSeries = activeSeries.requiresSeriesId
+    ? GACHA_SERIES.find((s) => s.id === activeSeries.requiresSeriesId)
+    : undefined;
+  const isTapeSeries = activeSeries.kind === 'tape';
 
   const handlePull = () => {
-    if (availableDraws <= 0) return;
+    if (availableDraws <= 0 || !seriesCanDraw) return;
     const res = onDrawGacha(activeSeries.id);
     if (res) setDrawReveal(res);
   };
@@ -124,19 +130,23 @@ export function GachaStickersModal({
           <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
             {GACHA_SERIES.map((series) => {
               const active = series.id === activeSeries.id;
+              const unlocked = isSeriesUnlocked(series, gachaState);
               const count = series.stickers.filter((st) => Boolean(gachaUnlockedMap[st.id])).length;
               return (
                 <button
                   key={series.id}
                   type="button"
                   onClick={() => setActiveSeriesId(series.id)}
-                  className={`shrink-0 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
                     active
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                       : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
                   }`}
                 >
-                  {series.name} · {count}/{series.stickers.length}
+                  {!unlocked && <Lock size={12} className="text-slate-400" />}
+                  <span>
+                    {series.name} · {count}/{series.stickers.length}
+                  </span>
                 </button>
               );
             })}
@@ -149,22 +159,24 @@ export function GachaStickersModal({
                 可用抽奖次数：<span className="text-emerald-600 text-[15px]">{availableDraws}</span> 次
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                每打齐 1 天全部习惯自动 +1 抽 · 连续 {GACHA_PITY_THRESHOLD} 次重复必出新贴纸
+                {!seriesCanDraw && reqSeries
+                  ? `集齐《${reqSeries.name}》(${reqSeries.stickers.length}/${reqSeries.stickers.length}) 后解锁本辑抽奖`
+                  : `每打齐 1 天全部习惯自动 +1 抽 · 连续 ${GACHA_PITY_THRESHOLD} 次重复必出新${isTapeSeries ? '胶带' : '贴纸'}`}
               </p>
             </div>
             <button
               type="button"
-              disabled={availableDraws <= 0}
+              disabled={availableDraws <= 0 || !seriesCanDraw}
               onClick={handlePull}
               className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 transition-all active:scale-95 shadow-sm"
             >
-              <Gift size={14} />
-              <span>拆 1 个盲盒</span>
+              {seriesCanDraw ? <Gift size={14} /> : <Lock size={13} />}
+              <span>{seriesCanDraw ? '拆 1 个盲盒' : '未解锁'}</span>
             </button>
           </div>
 
-          {/* 24 Stickers Grid */}
-          <div className="grid grid-cols-4 gap-2.5">
+          {/* 24 Items Grid (4-col for stickers, 2/3-col horizontal strips for tapes) */}
+          <div className={isTapeSeries ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5' : 'grid grid-cols-4 gap-2.5'}>
             {activeSeries.stickers.map((st) => {
               const entry = gachaUnlockedMap[st.id];
               const unlocked = Boolean(entry);
@@ -172,16 +184,39 @@ export function GachaStickersModal({
               return (
                 <div
                   key={st.id}
-                  className={`relative rounded-2xl border p-2.5 flex flex-col items-center gap-1 text-center ${
+                  className={`relative rounded-2xl border p-2.5 flex flex-col items-center gap-1.5 text-center ${
                     unlocked ? `${rStyle.border} ${rStyle.bg}` : 'bg-slate-50/80 border-slate-100'
                   }`}
                 >
                   <span
-                    className={`absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold ${rStyle.pill}`}
+                    className={`absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold z-10 ${rStyle.pill}`}
                   >
                     {rStyle.label}
                   </span>
-                  {unlocked ? (
+                  {isTapeSeries ? (
+                    <div className="w-full pt-3 pb-0.5 flex items-center justify-center">
+                      {unlocked ? (
+                        <div
+                          className="w-full h-8 rounded-[3px] shadow-xs"
+                          style={{
+                            backgroundImage: `url(${st.image})`,
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center',
+                            clipPath:
+                              'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className="w-full h-8 rounded-[3px] bg-slate-200/80"
+                          style={{
+                            clipPath:
+                              'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',
+                          }}
+                        />
+                      )}
+                    </div>
+                  ) : unlocked ? (
                     <img
                       src={st.image}
                       alt={st.name}
@@ -231,14 +266,27 @@ export function GachaStickersModal({
               </div>
 
               <div className="my-5 flex justify-center">
-                <div className="relative">
-                  <img
-                    src={drawReveal.sticker.image}
-                    alt={drawReveal.sticker.name}
-                    className="w-28 h-28 object-contain drop-shadow-md"
-                  />
+                <div className="relative flex justify-center w-full">
+                  {drawReveal.sticker.kind === 'tape' ? (
+                    <div
+                      className="w-52 h-11 rounded-[4px] shadow-md"
+                      style={{
+                        backgroundImage: `url(${drawReveal.sticker.image})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        clipPath:
+                          'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={drawReveal.sticker.image}
+                      alt={drawReveal.sticker.name}
+                      className="w-28 h-28 object-contain drop-shadow-md"
+                    />
+                  )}
                   {drawReveal.isNew && (
-                    <span className="absolute -top-2 -right-4 inline-flex items-center gap-0.5 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 shadow-sm">
+                    <span className="absolute -top-3 right-3 inline-flex items-center gap-0.5 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 shadow-sm">
                       <Sparkles size={10} />
                       NEW
                     </span>
@@ -249,7 +297,7 @@ export function GachaStickersModal({
               <h4 className="text-base font-extrabold text-slate-800">{drawReveal.sticker.name}</h4>
               <p className="mt-1 text-xs text-slate-500">
                 {drawReveal.isNew
-                  ? '新贴纸已解锁，可在写记录时直接贴上！'
+                  ? `新${drawReveal.sticker.kind === 'tape' ? '纸胶带' : '贴纸'}已解锁，可在写记录时直接使用！`
                   : `已拥有 ×${gachaUnlockedMap[drawReveal.sticker.id]?.count || 1}${
                       seriesUnlockedCount < activeSeries.stickers.length
                         ? `（再重复 ${Math.max(0, GACHA_PITY_THRESHOLD - currentDupStreak)} 次必出新）`

@@ -2,10 +2,12 @@ import { supabase } from '../supabase';
 import type { DailyRecord } from '../types';
 
 export type GachaRarity = 'R' | 'SR' | 'SSR';
+export type GachaItemKind = 'sticker' | 'tape';
 
 export interface GachaSticker {
   id: string;
   seriesId: string;
+  kind: GachaItemKind;
   num: string;
   name: string;
   rarity: GachaRarity;
@@ -16,8 +18,12 @@ export interface GachaSeries {
   id: string;
   name: string;
   shortName: string;
+  emoji: string;
+  kind: GachaItemKind;
   subtitle: string;
   accent: string;
+  /** If set, all items in the required series must be collected before drawing this series */
+  requiresSeriesId?: string;
   stickers: GachaSticker[];
 }
 
@@ -69,11 +75,43 @@ const BOTANICAL_V1_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> 
   { n: 24, name: '新月月光花', rarity: 'SSR' },
 ];
 
+const SKY_V2_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> = [
+  // R · 常规 (14 卷 · 60%)
+  { n: 1, name: '雾蓝格纹', rarity: 'R' },
+  { n: 2, name: '樱云水彩', rarity: 'R' },
+  { n: 3, name: '青叶细纹', rarity: 'R' },
+  { n: 4, name: '暖阳波点', rarity: 'R' },
+  { n: 5, name: '晴空棉花云', rarity: 'R' },
+  { n: 6, name: '春日樱吹雪', rarity: 'R' },
+  { n: 7, name: '薄荷夏雨', rarity: 'R' },
+  { n: 8, name: '微风气泡', rarity: 'R' },
+  { n: 9, name: '秋日银杏', rarity: 'R' },
+  { n: 10, name: '落叶红枫', rarity: 'R' },
+  { n: 11, name: '金色麦浪', rarity: 'R' },
+  { n: 12, name: '冬日初雪', rarity: 'R' },
+  { n: 13, name: '紫雾黄昏', rarity: 'R' },
+  { n: 14, name: '粉橘朝霞', rarity: 'R' },
+  // SR · 稀有 (7 卷 · 30%)
+  { n: 15, name: '铃兰花藤', rarity: 'SR' },
+  { n: 16, name: '复古蕾丝', rarity: 'SR' },
+  { n: 17, name: '夏日海浪', rarity: 'SR' },
+  { n: 18, name: '晚霞远山', rarity: 'SR' },
+  { n: 19, name: '落日橘海', rarity: 'SR' },
+  { n: 20, name: '星月流苏', rarity: 'SR' },
+  { n: 21, name: '春日野花', rarity: 'SR' },
+  // SSR · 珍藏 (3 卷 · 10%)
+  { n: 22, name: '鎏金星河', rarity: 'SSR' },
+  { n: 23, name: '莫奈睡莲', rarity: 'SSR' },
+  { n: 24, name: '梦幻极光', rarity: 'SSR' },
+];
+
 export const GACHA_SERIES: GachaSeries[] = [
   {
     id: 'botanical_v1',
     name: '第一辑 · 四季植物',
     shortName: '植物',
+    emoji: '🌿',
+    kind: 'sticker',
     subtitle: 'Vol.1 · Botanical Specimens',
     accent: '#10b981',
     stickers: BOTANICAL_V1_RAW.map((item) => {
@@ -81,6 +119,7 @@ export const GACHA_SERIES: GachaSeries[] = [
       return {
         id: `gacha-botanical_v1-${num}`,
         seriesId: 'botanical_v1',
+        kind: 'sticker' as const,
         num,
         name: item.name,
         rarity: item.rarity,
@@ -88,7 +127,36 @@ export const GACHA_SERIES: GachaSeries[] = [
       };
     }),
   },
+  {
+    id: 'sky_v2',
+    name: '第二辑 · 天色织梦',
+    shortName: '天色',
+    emoji: '🌌',
+    kind: 'tape',
+    subtitle: 'Vol.2 · Sky & Seasons Washi',
+    accent: '#6366f1',
+    requiresSeriesId: 'botanical_v1',
+    stickers: SKY_V2_RAW.map((item) => {
+      const num = String(item.n).padStart(2, '0');
+      return {
+        id: `gacha-sky_v2-${num}`,
+        seriesId: 'sky_v2',
+        kind: 'tape' as const,
+        num,
+        name: item.name,
+        rarity: item.rarity,
+        image: `/decor/gacha/sky_v2/${num}.webp`,
+      };
+    }),
+  },
 ];
+
+export function isSeriesUnlocked(series: GachaSeries, state: GachaState): boolean {
+  if (!series.requiresSeriesId) return true;
+  const req = GACHA_SERIES.find((s) => s.id === series.requiresSeriesId);
+  if (!req) return true;
+  return req.stickers.every((st) => Boolean(state.unlocked[st.id]));
+}
 
 export const ALL_GACHA_STICKERS: GachaSticker[] = GACHA_SERIES.flatMap((s) => s.stickers);
 
@@ -161,8 +229,8 @@ export function saveLocalGachaState(userId: string, state: GachaState): void {
   }
 }
 
-/** Helper used by RecordDecor to read unlocked gacha stickers without prop drilling */
-export function getUnlockedGachaStickersFromStorage(): GachaSticker[] {
+/** Helper used by RecordDecor to read unlocked gacha stickers/tapes without prop drilling */
+export function getUnlockedGachaStickersFromStorage(kind: GachaItemKind = 'sticker'): GachaSticker[] {
   const ids = new Set<string>();
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -180,7 +248,7 @@ export function getUnlockedGachaStickersFromStorage(): GachaSticker[] {
   } catch {
     // ignore
   }
-  return ALL_GACHA_STICKERS.filter((s) => ids.has(s.id));
+  return ALL_GACHA_STICKERS.filter((s) => s.kind === kind && ids.has(s.id));
 }
 
 function mergeGachaStates(a: GachaState, b: GachaState): GachaState {
@@ -310,6 +378,7 @@ export interface GachaDrawResult {
 export function performGachaDraw(state: GachaState, seriesId: string): GachaDrawResult | null {
   const series = GACHA_SERIES.find((s) => s.id === seriesId);
   if (!series || series.stickers.length === 0) return null;
+  if (!isSeriesUnlocked(series, state)) return null;
 
   const unowned = series.stickers.filter((s) => !state.unlocked[s.id]);
   const prevStreak = state.dupStreakBySeries[seriesId] || 0;
