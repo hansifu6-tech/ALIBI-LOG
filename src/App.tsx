@@ -228,9 +228,9 @@ function App() {
   const availableGachaDraws = useMemo(() => {
     if (!isHabitMode) return 0;
     const dailyRecords = records.filter((r): r is DailyRecord => r.type === 'daily');
-    const fullDays = countFullHabitDays(dailyRecords, gachaState.launchDate);
+    const fullDays = countFullHabitDays(dailyRecords);
     return Math.max(0, fullDays - gachaState.totalDrawsUsed);
-  }, [isHabitMode, records, gachaState.launchDate, gachaState.totalDrawsUsed]);
+  }, [isHabitMode, records, gachaState.totalDrawsUsed]);
 
   const handleDrawGacha = (seriesId: string) => {
     if (availableGachaDraws <= 0) return null;

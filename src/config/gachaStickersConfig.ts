@@ -35,6 +35,8 @@ export interface GachaState {
 }
 
 export const GACHA_PITY_THRESHOLD = 3;
+/** Launch date for habit gacha draws (only full-habit days in [launchDate, today] count) */
+export const GACHA_LAUNCH_DATE = '2026-10-01';
 
 const BOTANICAL_V1_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> = [
   // R · 常规 (14 枚 · 60%)
@@ -109,15 +111,15 @@ export function getTodayStr(): string {
  * Counts how many distinct days the user completed ALL active habits.
  * Each fully completed day earns 1 gacha draw ticket.
  */
-export function countFullHabitDays(dailyRecords: DailyRecord[], sinceDate?: string): number {
+export function countFullHabitDays(dailyRecords: DailyRecord[], sinceDate = GACHA_LAUNCH_DATE): number {
   const totalHabits = dailyRecords.length;
   if (totalHabits === 0) return 0;
-  const cutoff = sinceDate || getTodayStr();
+  const today = getTodayStr();
   const dateCounts = new Map<string, number>();
   for (const habit of dailyRecords) {
     const uniqueDates = new Set(habit.completedDates || []);
     for (const d of uniqueDates) {
-      if (d < cutoff) continue;
+      if (d < sinceDate || d > today) continue;
       dateCounts.set(d, (dateCounts.get(d) || 0) + 1);
     }
   }
