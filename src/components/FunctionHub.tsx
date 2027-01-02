@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Settings, CheckCircle2, Theater, X, Utensils, Shield, Palmtree, Glasses } from 'lucide-react';
+import { Settings, CheckCircle2, Theater, X, Utensils, Shield, Palmtree, Glasses, Sparkles } from 'lucide-react';
 import { TermsModal } from './TermsModal';
 
 interface FunctionHubProps {
@@ -14,6 +14,8 @@ interface FunctionHubProps {
   setIsTravelMode: (val: boolean) => void;
   isMediaMode: boolean;
   setIsMediaMode: (val: boolean) => void;
+  isFortuneMode?: boolean;
+  setIsFortuneMode?: (val: boolean) => void;
   onClose: () => void;
 }
 
@@ -29,6 +31,8 @@ export function FunctionHub({
   setIsTravelMode,
   isMediaMode,
   setIsMediaMode,
+  isFortuneMode = true,
+  setIsFortuneMode,
   onClose 
 }: FunctionHubProps) {
   const [showTerms, setShowTerms] = useState(false);
@@ -200,6 +204,32 @@ export function FunctionHub({
                 <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isMediaMode ? 'left-5' : 'left-1'}`} />
               </div>
             </div>
+
+            {!shared && setIsFortuneMode && (
+            <div 
+              onClick={() => setIsFortuneMode(!isFortuneMode)}
+              className={`group flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all ${
+                isFortuneMode 
+                  ? 'bg-indigo-50 border border-indigo-200/80 ring-1 ring-indigo-500/15'
+                  : 'bg-slate-50 border border-transparent'
+              }`}
+            >
+              <div className="flex items-center gap-4">
+                <div className={`p-3 rounded-xl transition-all ${
+                  isFortuneMode ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/30' : 'bg-white text-slate-400'
+                }`}>
+                  <Sparkles size={20} />
+                </div>
+                <div>
+                  <div className="text-sm font-black text-slate-800">每日运势签</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">Daily Alibi Fortune</div>
+                </div>
+              </div>
+              <div className={`w-10 h-6 rounded-full relative transition-colors ${isFortuneMode ? 'bg-indigo-500' : 'bg-slate-200'}`}>
+                <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isFortuneMode ? 'left-5' : 'left-1'}`} />
+              </div>
+            </div>
+            )}
           </div>
 
           {/* Legal Notice Link */}

@@ -31,6 +31,8 @@ interface TimelineViewProps {
   onPreviewImage: (url: string) => void;
   hideAllSpecialEvents: boolean;
   isTheaterMode: boolean;
+  fortuneIcons?: Record<string, string>;
+  onOpenFortune?: (dateStr: string) => void;
 }
 
 // ── Highlight Component ─────────────────────────────────────────
@@ -82,7 +84,9 @@ function TimelineViewInner({
   onEditRecord, 
   onPreviewImage,
   hideAllSpecialEvents,
-  isTheaterMode
+  isTheaterMode,
+  fortuneIcons,
+  onOpenFortune,
 }: TimelineViewProps) {
   // ── Search state ──────────────────────────────────────────────
   const [searchInput, setSearchInput] = useState('');
@@ -928,6 +932,20 @@ function TimelineViewInner({
                   </span>
                   <span className="text-xl font-bold text-slate-400  italic tracking-tight uppercase">{monthName}</span>
                   <span className="text-xs font-bold text-slate-300  uppercase letter-spacing-[0.1em]">{weekday}</span>
+                  {fortuneIcons?.[dateStr] && onOpenFortune && (
+                    <button
+                      type="button"
+                      title="查看当日运势签"
+                      aria-label="查看当日运势签"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenFortune(dateStr);
+                      }}
+                      className="self-center w-5 h-5 rounded-full overflow-hidden shrink-0 transition-transform hover:scale-115 active:scale-95 focus:outline-none"
+                    >
+                      <img src={fortuneIcons[dateStr]} alt="" className="w-full h-full object-contain" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Card Container — each record as an independent card with breathing room */}
