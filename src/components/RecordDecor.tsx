@@ -800,7 +800,7 @@ export function RecordDecorPicker({
     tab === 'sticker'
       ? GACHA_SERIES.filter((s) => unlockedGacha.some((g) => g.seriesId === s.id)).map((s) => ({
           id: `gacha:${s.id}` as ThemeId,
-          name: s.name,
+          name: s.shortName,
           emoji: '🌿',
         }))
       : [];
