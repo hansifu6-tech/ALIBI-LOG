@@ -11,10 +11,13 @@ import { AuthView } from './components/AuthView';
 import { useSupabaseData } from './hooks/useSupabaseData';
 import { supabase } from './supabase';
 import './journal.css'
-import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award, Gift } from 'lucide-react';
 import { evaluateBadges, fetchCloudUnlockedMap, type EvaluatedBadge } from './config/badgesConfig';
 import { BadgeGalleryModal } from './components/BadgeGalleryModal';
+import { GachaStickersModal } from './components/GachaStickersModal';
 import {
+  ALL_GACHA_STICKERS,
+  GACHA_STICKER_MAP,
   type GachaState,
   createEmptyGachaState,
   countFullHabitDays,
@@ -205,6 +208,7 @@ function App() {
 
   // -- Habit Gacha Stickers (auto-enabled with isHabitMode) --
   const [gachaState, setGachaState] = useState<GachaState>(() => createEmptyGachaState());
+  const [isGachaModalOpen, setIsGachaModalOpen] = useState(false);
 
   useEffect(() => {
     if (!userId) {
@@ -563,11 +567,6 @@ function App() {
                                 <span className="text-[10.5px] font-bold text-amber-700 bg-amber-100/80 px-1.5 py-0.5 rounded-full">
                                   {unlocked.length}/{total}
                                 </span>
-                                {isHabitMode && availableGachaDraws > 0 && (
-                                  <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded-full">
-                                    盲盒 +{availableGachaDraws}
-                                  </span>
-                                )}
                               </div>
                               <div className="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-amber-100/90 overflow-hidden">
                                 <div
@@ -590,6 +589,64 @@ function App() {
                             </div>
                           ) : (
                             <span className="text-amber-400 text-base font-bold pr-1">›</span>
+                          )}
+                        </button>
+                      );
+                    })()}
+
+                    {/* Tier 3b: Independent Habit Gacha Stickers Entry */}
+                    {isHabitMode && (() => {
+                      const total = ALL_GACHA_STICKERS.length;
+                      const unlockedIds = Object.keys(gachaState.unlocked).filter((id) => Boolean(GACHA_STICKER_MAP[id]));
+                      const pct = total > 0 ? Math.round((unlockedIds.length / total) * 100) : 0;
+                      const preview = unlockedIds
+                        .sort((a, b) => (gachaState.unlocked[b]?.firstDate || '').localeCompare(gachaState.unlocked[a]?.firstDate || ''))
+                        .slice(0, 3)
+                        .map((id) => GACHA_STICKER_MAP[id])
+                        .filter(Boolean);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => { setPanel(null); setIsGachaModalOpen(true); }}
+                          className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50/80 via-teal-50/35 to-white border border-emerald-200/70 hover:border-emerald-300 text-left transition-all active:scale-[0.99] flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <span className="w-9 h-9 rounded-xl bg-white text-emerald-600 border border-emerald-100 shadow-sm flex items-center justify-center shrink-0">
+                              <Gift size={18} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[13.5px] font-extrabold text-slate-800">打卡贴纸盲盒</span>
+                                <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded-full">
+                                  {unlockedIds.length}/{total}
+                                </span>
+                                {availableGachaDraws > 0 && (
+                                  <span className="text-[10.5px] font-extrabold text-white bg-emerald-500 px-2 py-0.5 rounded-full shadow-xs">
+                                    可拆 {availableGachaDraws} 次
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-emerald-100/90 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all"
+                                  style={{ width: `${Math.max(pct, unlockedIds.length > 0 ? 8 : 0)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          {preview.length > 0 ? (
+                            <div className="flex items-center -space-x-2 shrink-0 pr-0.5">
+                              {preview.map((st) => (
+                                <img
+                                  key={st.id}
+                                  src={st.image}
+                                  alt={st.name}
+                                  className="w-8 h-8 object-contain drop-shadow-sm"
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-emerald-400 text-base font-bold pr-1">›</span>
                           )}
                         </button>
                       );
@@ -679,11 +736,17 @@ function App() {
               isOpen={isBadgeGalleryOpen}
               onClose={() => setIsBadgeGalleryOpen(false)}
               badges={badgeEvaluation.badges}
-              enableGacha={isHabitMode}
-              gachaState={gachaState}
-              availableDraws={availableGachaDraws}
-              onDrawGacha={handleDrawGacha}
             />
+
+            {isHabitMode && (
+              <GachaStickersModal
+                isOpen={isGachaModalOpen}
+                onClose={() => setIsGachaModalOpen(false)}
+                gachaState={gachaState}
+                availableDraws={availableGachaDraws}
+                onDrawGacha={handleDrawGacha}
+              />
+            )}
 
             {badgeToast && (
               <button
