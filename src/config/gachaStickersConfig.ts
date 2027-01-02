@@ -94,17 +94,17 @@ const SKY_V2_RAW: Array<{ n: number; name: string; rarity: GachaRarity; bgPos?: 
   { n: 13, name: '紫雾黄昏', rarity: 'R' },
   { n: 14, name: '粉橘朝霞', rarity: 'R' },
   // SR · 稀有 (7 卷 · 30%)
-  { n: 15, name: '铃兰花藤', rarity: 'SR' },
-  { n: 16, name: '复古蕾丝', rarity: 'SR' },
-  { n: 17, name: '夏日海浪', rarity: 'SR' },
-  { n: 18, name: '晚霞远山', rarity: 'SR' },
+  { n: 15, name: '铃兰晨露', rarity: 'SR', bgPos: '42% center' },
+  { n: 16, name: '夏夜萤火', rarity: 'SR', bgPos: '28% center' },
+  { n: 17, name: '海浪白鸥', rarity: 'SR', bgPos: '38% center' },
+  { n: 18, name: '晚霞云山', rarity: 'SR', bgPos: '62% center' },
   { n: 19, name: '落日橘海', rarity: 'SR' },
   { n: 20, name: '星月流苏', rarity: 'SR' },
-  { n: 21, name: '春日野花', rarity: 'SR' },
+  { n: 21, name: '春日花海', rarity: 'SR', bgPos: '42% center' },
   // SSR · 珍藏 (3 卷 · 10%)
   { n: 22, name: '鎏金星河', rarity: 'SSR' },
-  { n: 23, name: '莫奈睡莲', rarity: 'SSR', bgPos: '28% center' },
-  { n: 24, name: '梦幻极光', rarity: 'SSR' },
+  { n: 23, name: '莫奈睡莲', rarity: 'SSR' },
+  { n: 24, name: '极光雪夜', rarity: 'SSR' },
 ];
 
 export const GACHA_SERIES: GachaSeries[] = [
