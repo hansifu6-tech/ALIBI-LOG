@@ -597,7 +597,7 @@ export function RecordDecorOverlay({
               style: {
                 backgroundImage: `url(${g.image})`,
                 backgroundSize: 'auto 100%',
-                backgroundPosition: 'center',
+                backgroundPosition: g.bgPos || 'center',
                 backgroundRepeat: 'no-repeat',
               } as React.CSSProperties,
             };
@@ -825,7 +825,7 @@ export function RecordDecorPicker({
     style: {
       backgroundImage: `url(${g.image})`,
       backgroundSize: 'auto 100%',
-      backgroundPosition: 'center',
+      backgroundPosition: g.bgPos || 'center',
       backgroundRepeat: 'no-repeat',
     },
   }));

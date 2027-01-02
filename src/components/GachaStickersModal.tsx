@@ -204,7 +204,7 @@ export function GachaStickersModal({
                           style={{
                             backgroundImage: `url(${st.image})`,
                             backgroundSize: 'auto 100%',
-                            backgroundPosition: 'center',
+                            backgroundPosition: st.bgPos || 'center',
                             backgroundRepeat: 'no-repeat',
                             clipPath:
                               'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',
@@ -277,7 +277,7 @@ export function GachaStickersModal({
                       style={{
                         backgroundImage: `url(${drawReveal.sticker.image})`,
                         backgroundSize: 'auto 100%',
-                        backgroundPosition: 'center',
+                        backgroundPosition: drawReveal.sticker.bgPos || 'center',
                         backgroundRepeat: 'no-repeat',
                         clipPath:
                           'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',

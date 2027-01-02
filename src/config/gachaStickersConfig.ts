@@ -12,6 +12,8 @@ export interface GachaSticker {
   name: string;
   rarity: GachaRarity;
   image: string;
+  /** Optional CSS backgroundPosition for horizontal-cropped tapes (defaults to 'center') */
+  bgPos?: string;
 }
 
 export interface GachaSeries {
@@ -75,7 +77,7 @@ const BOTANICAL_V1_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> 
   { n: 24, name: '新月月光花', rarity: 'SSR' },
 ];
 
-const SKY_V2_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> = [
+const SKY_V2_RAW: Array<{ n: number; name: string; rarity: GachaRarity; bgPos?: string }> = [
   // R · 常规 (14 卷 · 60%)
   { n: 1, name: '雾蓝格纹', rarity: 'R' },
   { n: 2, name: '樱云水彩', rarity: 'R' },
@@ -101,7 +103,7 @@ const SKY_V2_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> = [
   { n: 21, name: '春日野花', rarity: 'SR' },
   // SSR · 珍藏 (3 卷 · 10%)
   { n: 22, name: '鎏金星河', rarity: 'SSR' },
-  { n: 23, name: '莫奈睡莲', rarity: 'SSR' },
+  { n: 23, name: '莫奈睡莲', rarity: 'SSR', bgPos: '28% center' },
   { n: 24, name: '梦幻极光', rarity: 'SSR' },
 ];
 
@@ -146,6 +148,7 @@ export const GACHA_SERIES: GachaSeries[] = [
         name: item.name,
         rarity: item.rarity,
         image: `/decor/gacha/sky_v2/${num}.webp`,
+        bgPos: item.bgPos,
       };
     }),
   },
