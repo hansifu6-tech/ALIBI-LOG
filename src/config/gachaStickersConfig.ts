@@ -1,0 +1,306 @@
+import { supabase } from '../supabase';
+import type { DailyRecord } from '../types';
+
+export type GachaRarity = 'R' | 'SR' | 'SSR';
+
+export interface GachaSticker {
+  id: string;
+  seriesId: string;
+  num: string;
+  name: string;
+  rarity: GachaRarity;
+  image: string;
+}
+
+export interface GachaSeries {
+  id: string;
+  name: string;
+  subtitle: string;
+  accent: string;
+  stickers: GachaSticker[];
+}
+
+export interface GachaUnlockedEntry {
+  firstDate: string;
+  count: number;
+}
+
+export interface GachaState {
+  unlocked: Record<string, GachaUnlockedEntry>;
+  totalDrawsUsed: number;
+  dupStreakBySeries: Record<string, number>;
+  updatedAt?: string;
+}
+
+export const GACHA_PITY_THRESHOLD = 3;
+
+const BOTANICAL_V1_RAW: Array<{ n: number; name: string; rarity: GachaRarity }> = [
+  // R · 常规 (14 枚 · 60%)
+  { n: 1, name: '四叶草', rarity: 'R' },
+  { n: 2, name: '小雏菊', rarity: 'R' },
+  { n: 3, name: '蒲公英', rarity: 'R' },
+  { n: 4, name: '三色堇', rarity: 'R' },
+  { n: 5, name: '胖胖多肉', rarity: 'R' },
+  { n: 6, name: '红点蘑菇', rarity: 'R' },
+  { n: 7, name: '银杏叶', rarity: 'R' },
+  { n: 8, name: '秋日枫叶', rarity: 'R' },
+  { n: 9, name: '小松果', rarity: 'R' },
+  { n: 10, name: '小橡果', rarity: 'R' },
+  { n: 11, name: '无花果', rarity: 'R' },
+  { n: 12, name: '双樱桃', rarity: 'R' },
+  { n: 13, name: '柠檬片', rarity: 'R' },
+  { n: 14, name: '薰衣草束', rarity: 'R' },
+  // SR · 稀有 (7 枚 · 30%)
+  { n: 15, name: '铃兰花环', rarity: 'SR' },
+  { n: 16, name: '蝶恋绣球', rarity: 'SR' },
+  { n: 17, name: '郁金香花篮', rarity: 'SR' },
+  { n: 18, name: '花洒嫩芽', rarity: 'SR' },
+  { n: 19, name: '压花相框', rarity: 'SR' },
+  { n: 20, name: '樱花风铃', rarity: 'SR' },
+  { n: 21, name: '麻绳吊兰', rarity: 'SR' },
+  // SSR · 珍藏 (3 枚 · 10%)
+  { n: 22, name: '暖灯玻璃房', rarity: 'SSR' },
+  { n: 23, name: '星光生态瓶', rarity: 'SSR' },
+  { n: 24, name: '新月月光花', rarity: 'SSR' },
+];
+
+export const GACHA_SERIES: GachaSeries[] = [
+  {
+    id: 'botanical_v1',
+    name: '植物与四季标本',
+    subtitle: 'Vol.1 · Botanical Specimens',
+    accent: '#10b981',
+    stickers: BOTANICAL_V1_RAW.map((item) => {
+      const num = String(item.n).padStart(2, '0');
+      return {
+        id: `gacha-botanical_v1-${num}`,
+        seriesId: 'botanical_v1',
+        num,
+        name: item.name,
+        rarity: item.rarity,
+        image: `/decor/gacha/botanical_v1/${num}.webp`,
+      };
+    }),
+  },
+];
+
+export const ALL_GACHA_STICKERS: GachaSticker[] = GACHA_SERIES.flatMap((s) => s.stickers);
+
+export const GACHA_STICKER_MAP: Record<string, GachaSticker> = Object.fromEntries(
+  ALL_GACHA_STICKERS.map((s) => [s.id, s]),
+);
+
+const STORAGE_KEY_PREFIX = 'alibi_gacha_stickers_v1_';
+const CLOUD_SCOPE = 'gacha_stickers_v1';
+const CLOUD_PERIOD_KEY = 'global';
+
+export function createEmptyGachaState(): GachaState {
+  return { unlocked: {}, totalDrawsUsed: 0, dupStreakBySeries: {} };
+}
+
+export function getTodayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Counts how many distinct days the user completed ALL active habits.
+ * Each fully completed day earns 1 gacha draw ticket.
+ */
+export function countFullHabitDays(dailyRecords: DailyRecord[]): number {
+  const totalHabits = dailyRecords.length;
+  if (totalHabits === 0) return 0;
+  const dateCounts = new Map<string, number>();
+  for (const habit of dailyRecords) {
+    const uniqueDates = new Set(habit.completedDates || []);
+    for (const d of uniqueDates) {
+      dateCounts.set(d, (dateCounts.get(d) || 0) + 1);
+    }
+  }
+  let fullDays = 0;
+  for (const count of dateCounts.values()) {
+    if (count >= totalHabits) fullDays += 1;
+  }
+  return fullDays;
+}
+
+export function loadLocalGachaState(userId?: string | null): GachaState {
+  if (!userId) return createEmptyGachaState();
+  try {
+    const raw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${userId}`);
+    if (!raw) return createEmptyGachaState();
+    const parsed = JSON.parse(raw) as Partial<GachaState>;
+    return {
+      unlocked: parsed.unlocked && typeof parsed.unlocked === 'object' ? parsed.unlocked : {},
+      totalDrawsUsed: typeof parsed.totalDrawsUsed === 'number' ? parsed.totalDrawsUsed : 0,
+      dupStreakBySeries:
+        parsed.dupStreakBySeries && typeof parsed.dupStreakBySeries === 'object'
+          ? parsed.dupStreakBySeries
+          : {},
+      updatedAt: parsed.updatedAt,
+    };
+  } catch {
+    return createEmptyGachaState();
+  }
+}
+
+export function saveLocalGachaState(userId: string, state: GachaState): void {
+  try {
+    localStorage.setItem(`${STORAGE_KEY_PREFIX}${userId}`, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** Helper used by RecordDecor to read unlocked gacha stickers without prop drilling */
+export function getUnlockedGachaStickersFromStorage(): GachaSticker[] {
+  const ids = new Set<string>();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(STORAGE_KEY_PREFIX)) {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<GachaState>;
+          if (parsed.unlocked) {
+            for (const id of Object.keys(parsed.unlocked)) ids.add(id);
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return ALL_GACHA_STICKERS.filter((s) => ids.has(s.id));
+}
+
+function mergeGachaStates(a: GachaState, b: GachaState): GachaState {
+  const unlocked: Record<string, GachaUnlockedEntry> = { ...a.unlocked };
+  for (const [id, entry] of Object.entries(b.unlocked)) {
+    const prev = unlocked[id];
+    if (!prev) {
+      unlocked[id] = { ...entry };
+    } else {
+      unlocked[id] = {
+        firstDate: prev.firstDate < entry.firstDate ? prev.firstDate : entry.firstDate,
+        count: Math.max(prev.count, entry.count),
+      };
+    }
+  }
+  const useB = (b.updatedAt || '') > (a.updatedAt || '');
+  return {
+    unlocked,
+    totalDrawsUsed: Math.max(a.totalDrawsUsed, b.totalDrawsUsed),
+    dupStreakBySeries: useB ? { ...b.dupStreakBySeries } : { ...a.dupStreakBySeries },
+    updatedAt: useB ? b.updatedAt : a.updatedAt,
+  };
+}
+
+export async function syncGachaStateFromCloud(userId: string): Promise<GachaState> {
+  const local = loadLocalGachaState(userId);
+  try {
+    const { data, error } = await supabase
+      .from('summary_awards')
+      .select('awards')
+      .eq('user_id', userId)
+      .eq('scope', CLOUD_SCOPE)
+      .eq('period_key', CLOUD_PERIOD_KEY)
+      .maybeSingle();
+
+    if (error || !data?.awards) return local;
+    const cloud = data.awards as Partial<GachaState>;
+    const normalized: GachaState = {
+      unlocked: cloud.unlocked && typeof cloud.unlocked === 'object' ? cloud.unlocked : {},
+      totalDrawsUsed: typeof cloud.totalDrawsUsed === 'number' ? cloud.totalDrawsUsed : 0,
+      dupStreakBySeries:
+        cloud.dupStreakBySeries && typeof cloud.dupStreakBySeries === 'object'
+          ? cloud.dupStreakBySeries
+          : {},
+      updatedAt: cloud.updatedAt,
+    };
+    const merged = mergeGachaStates(local, normalized);
+    saveLocalGachaState(userId, merged);
+    return merged;
+  } catch {
+    return local;
+  }
+}
+
+export async function persistGachaState(userId: string, state: GachaState): Promise<void> {
+  const next: GachaState = { ...state, updatedAt: new Date().toISOString() };
+  saveLocalGachaState(userId, next);
+  try {
+    await supabase.from('summary_awards').upsert(
+      {
+        user_id: userId,
+        scope: CLOUD_SCOPE,
+        period_key: CLOUD_PERIOD_KEY,
+        awards: next,
+        updated_at: next.updatedAt,
+      },
+      { onConflict: 'user_id,scope,period_key' },
+    );
+  } catch {
+    // non-fatal
+  }
+}
+
+function pickStickerByRarity(pool: GachaSticker[]): GachaSticker {
+  const rPool = pool.filter((s) => s.rarity === 'R');
+  const srPool = pool.filter((s) => s.rarity === 'SR');
+  const ssrPool = pool.filter((s) => s.rarity === 'SSR');
+
+  const weights: Array<{ list: GachaSticker[]; w: number }> = [];
+  if (rPool.length) weights.push({ list: rPool, w: 0.60 });
+  if (srPool.length) weights.push({ list: srPool, w: 0.30 });
+  if (ssrPool.length) weights.push({ list: ssrPool, w: 0.10 });
+
+  const totalW = weights.reduce((acc, item) => acc + item.w, 0);
+  let roll = Math.random() * totalW;
+  for (const item of weights) {
+    roll -= item.w;
+    if (roll <= 0) {
+      return item.list[Math.floor(Math.random() * item.list.length)];
+    }
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export interface GachaDrawResult {
+  sticker: GachaSticker;
+  isNew: boolean;
+  triggeredPity: boolean;
+  nextState: GachaState;
+}
+
+export function performGachaDraw(state: GachaState, seriesId: string): GachaDrawResult | null {
+  const series = GACHA_SERIES.find((s) => s.id === seriesId);
+  if (!series || series.stickers.length === 0) return null;
+
+  const unowned = series.stickers.filter((s) => !state.unlocked[s.id]);
+  const prevStreak = state.dupStreakBySeries[seriesId] || 0;
+  const triggeredPity = prevStreak >= GACHA_PITY_THRESHOLD && unowned.length > 0;
+  const sticker = triggeredPity ? pickStickerByRarity(unowned) : pickStickerByRarity(series.stickers);
+  const isNew = !state.unlocked[sticker.id];
+  const today = getTodayStr();
+
+  const prevEntry = state.unlocked[sticker.id];
+  const nextUnlocked: Record<string, GachaUnlockedEntry> = {
+    ...state.unlocked,
+    [sticker.id]: prevEntry
+      ? { ...prevEntry, count: prevEntry.count + 1 }
+      : { firstDate: today, count: 1 },
+  };
+
+  const nextState: GachaState = {
+    unlocked: nextUnlocked,
+    totalDrawsUsed: state.totalDrawsUsed + 1,
+    dupStreakBySeries: {
+      ...state.dupStreakBySeries,
+      [seriesId]: isNew ? 0 : prevStreak + 1,
+    },
+    updatedAt: new Date().toISOString(),
+  };
+
+  return { sticker, isNew, triggeredPity, nextState };
+}

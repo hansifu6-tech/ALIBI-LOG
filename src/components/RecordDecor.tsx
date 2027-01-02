@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { ALL_BADGES, type BadgeDefinition } from '../config/badgesConfig';
+import {
+  GACHA_STICKER_MAP,
+  getUnlockedGachaStickersFromStorage,
+} from '../config/gachaStickersConfig';
 
 function getUnlockedBadgeIds(): Set<string> {
   const ids = new Set<string>();
@@ -585,7 +589,9 @@ export function RecordDecorOverlay({
     ? STICKER_OPTIONS.find((s) => s.id === mappedStickerId) ||
       (() => {
         const b = findBadgeStamp(mappedStickerId);
-        return b ? { id: b.id, label: b.name, theme: 'badge' as ThemeId, img: b.image } : undefined;
+        if (b) return { id: b.id, label: b.name, theme: 'badge' as ThemeId, img: b.image };
+        const g = GACHA_STICKER_MAP[mappedStickerId];
+        return g ? { id: g.id, label: g.name, theme: 'badge' as ThemeId, img: g.image } : undefined;
       })()
     : undefined;
   const stamp = showStamp && d.stamp ? STAMP_OPTIONS.find((s) => s.id === d.stamp) : undefined;
@@ -936,6 +942,25 @@ export function RecordDecorPicker({
                 >
                   <img src={b.image} alt={b.name} className="w-11 h-11 object-contain drop-shadow-sm" />
                   <span className="text-[10px] font-semibold text-slate-600 truncate w-full text-center">{b.name}</span>
+                </button>
+              );
+            })}
+          {showBadgeStickers &&
+            getUnlockedGachaStickersFromStorage().map((g) => {
+              const active = current.sticker === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => update('sticker', g.id)}
+                  className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border transition-all ${
+                    active
+                      ? 'border-emerald-400 bg-emerald-50/60 shadow-sm'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <img src={g.image} alt={g.name} className="w-11 h-11 object-contain drop-shadow-sm" />
+                  <span className="text-[10px] font-semibold text-slate-600 truncate w-full text-center">{g.name}</span>
                 </button>
               );
             })}

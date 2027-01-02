@@ -14,6 +14,15 @@ import './journal.css'
 import { Sparkles, LogOut, User as UserIcon, X, ArrowUp, Settings, Utensils, Theater, CalendarCheck, CalendarHeart, Palmtree, Glasses, Award } from 'lucide-react';
 import { evaluateBadges, fetchCloudUnlockedMap, type EvaluatedBadge } from './config/badgesConfig';
 import { BadgeGalleryModal } from './components/BadgeGalleryModal';
+import {
+  type GachaState,
+  createEmptyGachaState,
+  countFullHabitDays,
+  loadLocalGachaState,
+  syncGachaStateFromCloud,
+  persistGachaState,
+  performGachaDraw,
+} from './config/gachaStickersConfig';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { InvitePage } from './components/InvitePage';
 import { FunctionHub } from './components/FunctionHub';
@@ -193,6 +202,40 @@ function App() {
   const [isBadgeGalleryOpen, setIsBadgeGalleryOpen] = useState(false);
   const [badgeToast, setBadgeToast] = useState<EvaluatedBadge | null>(null);
   const [badgeSyncTick, setBadgeSyncTick] = useState(0);
+
+  // -- Habit Gacha Stickers (auto-enabled with isHabitMode) --
+  const [gachaState, setGachaState] = useState<GachaState>(() => createEmptyGachaState());
+
+  useEffect(() => {
+    if (!userId) {
+      setGachaState(createEmptyGachaState());
+      return;
+    }
+    setGachaState(loadLocalGachaState(userId));
+    let active = true;
+    syncGachaStateFromCloud(userId).then((merged) => {
+      if (active) setGachaState(merged);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  const availableGachaDraws = useMemo(() => {
+    if (!isHabitMode) return 0;
+    const dailyRecords = records.filter((r): r is DailyRecord => r.type === 'daily');
+    const fullDays = countFullHabitDays(dailyRecords);
+    return Math.max(0, fullDays - gachaState.totalDrawsUsed);
+  }, [isHabitMode, records, gachaState.totalDrawsUsed]);
+
+  const handleDrawGacha = (seriesId: string) => {
+    if (availableGachaDraws <= 0) return null;
+    const res = performGachaDraw(gachaState, seriesId);
+    if (!res) return null;
+    setGachaState(res.nextState);
+    if (userId) void persistGachaState(userId, res.nextState);
+    return { sticker: res.sticker, isNew: res.isNew, triggeredPity: res.triggeredPity };
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -520,6 +563,11 @@ function App() {
                                 <span className="text-[10.5px] font-bold text-amber-700 bg-amber-100/80 px-1.5 py-0.5 rounded-full">
                                   {unlocked.length}/{total}
                                 </span>
+                                {isHabitMode && availableGachaDraws > 0 && (
+                                  <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded-full">
+                                    盲盒 +{availableGachaDraws}
+                                  </span>
+                                )}
                               </div>
                               <div className="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-amber-100/90 overflow-hidden">
                                 <div
@@ -631,6 +679,10 @@ function App() {
               isOpen={isBadgeGalleryOpen}
               onClose={() => setIsBadgeGalleryOpen(false)}
               badges={badgeEvaluation.badges}
+              enableGacha={isHabitMode}
+              gachaState={gachaState}
+              availableDraws={availableGachaDraws}
+              onDrawGacha={handleDrawGacha}
             />
 
             {badgeToast && (
