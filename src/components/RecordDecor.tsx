@@ -596,7 +596,7 @@ export function RecordDecorOverlay({
               theme: `gacha:${g.seriesId}` as ThemeId,
               style: {
                 backgroundImage: `url(${g.image})`,
-                backgroundSize: 'cover',
+                backgroundSize: 'auto 100%',
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat',
               } as React.CSSProperties,
@@ -824,7 +824,7 @@ export function RecordDecorPicker({
     theme: `gacha:${g.seriesId}` as ThemeId,
     style: {
       backgroundImage: `url(${g.image})`,
-      backgroundSize: 'cover',
+      backgroundSize: 'auto 100%',
       backgroundPosition: 'center',
       backgroundRepeat: 'no-repeat',
     },

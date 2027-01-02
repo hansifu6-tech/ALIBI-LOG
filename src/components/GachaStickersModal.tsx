@@ -203,8 +203,9 @@ export function GachaStickersModal({
                           className="w-full h-8 rounded-[3px] shadow-xs"
                           style={{
                             backgroundImage: `url(${st.image})`,
-                            backgroundSize: 'cover',
+                            backgroundSize: 'auto 100%',
                             backgroundPosition: 'center',
+                            backgroundRepeat: 'no-repeat',
                             clipPath:
                               'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',
                           }}
@@ -275,8 +276,9 @@ export function GachaStickersModal({
                       className="w-52 h-11 rounded-[4px] shadow-md"
                       style={{
                         backgroundImage: `url(${drawReveal.sticker.image})`,
-                        backgroundSize: 'cover',
+                        backgroundSize: 'auto 100%',
                         backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
                         clipPath:
                           'polygon(0% 0%, 98% 0%, 100% 18%, 97.5% 36%, 100% 54%, 97.5% 72%, 100% 88%, 98% 100%, 2% 100%, 0% 86%, 2.5% 68%, 0% 50%, 2.5% 32%, 0% 16%)',
                       }}
