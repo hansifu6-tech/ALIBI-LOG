@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { ALL_BADGES, type BadgeDefinition } from '../config/badgesConfig';
 import {
+  GACHA_SERIES,
   GACHA_STICKER_MAP,
   getUnlockedGachaStickersFromStorage,
 } from '../config/gachaStickersConfig';
@@ -54,7 +55,7 @@ export function cleanDecor(decor?: RecordDecor | null): RecordDecor | undefined 
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export type ThemeId = 'all' | 'badge' | 'basic' | 'alibi' | 'pet' | 'scifi' | 'fantasy';
+export type ThemeId = 'all' | 'badge' | 'basic' | 'alibi' | 'pet' | 'scifi' | 'fantasy' | `gacha:${string}`;
 
 export const DECOR_THEMES: { id: ThemeId; name: string; emoji: string }[] = [
   { id: 'all', name: '全部', emoji: '🗂️' },
@@ -794,28 +795,52 @@ export function RecordDecorPicker({
   };
 
   const unlockedBadges = getUnlockedBadgeOptions();
-  const availableThemes = DECOR_THEMES.filter((t) => {
-    if (t.id === 'all') return true;
-    if (tab === 'tape') return TAPE_OPTIONS.some((x) => x.theme === t.id);
-    if (tab === 'sticker') {
-      if (t.id === 'badge') return unlockedBadges.length > 0;
-      return STICKER_OPTIONS.some((x) => x.theme === t.id);
-    }
-    return STAMP_OPTIONS.some((x) => x.theme === t.id);
-  });
+  const unlockedGacha = getUnlockedGachaStickersFromStorage();
+  const gachaThemePills: { id: ThemeId; name: string; emoji: string }[] =
+    tab === 'sticker'
+      ? GACHA_SERIES.filter((s) => unlockedGacha.some((g) => g.seriesId === s.id)).map((s) => ({
+          id: `gacha:${s.id}` as ThemeId,
+          name: s.name,
+          emoji: '🌿',
+        }))
+      : [];
+
+  const availableThemes = [
+    ...DECOR_THEMES.filter((t) => {
+      if (t.id === 'all') return true;
+      if (tab === 'tape') return TAPE_OPTIONS.some((x) => x.theme === t.id);
+      if (tab === 'sticker') {
+        if (t.id === 'badge') return unlockedBadges.length > 0;
+        return STICKER_OPTIONS.some((x) => x.theme === t.id);
+      }
+      return STAMP_OPTIONS.some((x) => x.theme === t.id);
+    }),
+    ...gachaThemePills,
+  ];
 
   const activeTheme = availableThemes.some((t) => t.id === theme)
     ? theme
     : 'all';
 
+  const isGachaTheme = activeTheme.startsWith('gacha:');
+  const activeGachaSeriesId = isGachaTheme ? activeTheme.slice('gacha:'.length) : null;
+
   const tapes = activeTheme === 'all' ? TAPE_OPTIONS : TAPE_OPTIONS.filter((x) => x.theme === activeTheme);
   const stickers =
-    activeTheme === 'badge'
+    activeTheme === 'badge' || isGachaTheme
       ? []
       : activeTheme === 'all'
         ? STICKER_OPTIONS
         : STICKER_OPTIONS.filter((x) => x.theme === activeTheme);
   const showBadgeStickers = tab === 'sticker' && (activeTheme === 'all' || activeTheme === 'badge');
+  const visibleGachaStickers =
+    tab === 'sticker'
+      ? activeTheme === 'all'
+        ? unlockedGacha
+        : activeGachaSeriesId
+          ? unlockedGacha.filter((g) => g.seriesId === activeGachaSeriesId)
+          : []
+      : [];
   const stamps = activeTheme === 'all' ? STAMP_OPTIONS : STAMP_OPTIONS.filter((x) => x.theme === activeTheme);
 
   return (
@@ -945,8 +970,7 @@ export function RecordDecorPicker({
                 </button>
               );
             })}
-          {showBadgeStickers &&
-            getUnlockedGachaStickersFromStorage().map((g) => {
+          {visibleGachaStickers.map((g) => {
               const active = current.sticker === g.id;
               return (
                 <button
