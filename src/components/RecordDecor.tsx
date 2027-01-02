@@ -277,6 +277,29 @@ export const TAPE_OPTIONS: TapeOption[] = [
       '24px 24px',
     ),
   },
+  // ── 临时对比测试：扁平版 15–24（无需抽卡直接可用） ──
+  ...[
+    { n: '15', label: '扁平·铃兰晨露', bgPos: '54% center' },
+    { n: '16', label: '扁平·夏夜萤火' },
+    { n: '17', label: '扁平·海浪白鸥' },
+    { n: '18', label: '扁平·晚霞云山' },
+    { n: '19', label: '扁平·落日橘海' },
+    { n: '20', label: '扁平·星月流苏' },
+    { n: '21', label: '扁平·春日花海' },
+    { n: '22', label: '扁平·鎏金星河' },
+    { n: '23', label: '扁平·莫奈睡莲' },
+    { n: '24', label: '扁平·极光雪夜' },
+  ].map((item) => ({
+    id: `test-flat-tape-${item.n}`,
+    label: item.label,
+    theme: 'basic' as ThemeId,
+    style: {
+      backgroundImage: `url(/decor/gacha/sky_v2_flat/${item.n}.webp)`,
+      backgroundSize: 'auto 100%',
+      backgroundPosition: item.bgPos || 'center',
+      backgroundRepeat: 'no-repeat',
+    } as React.CSSProperties,
+  })),
 ];
 
 export const STICKER_OPTIONS: StickerOption[] = [
